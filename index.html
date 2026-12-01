@@ -31,7 +31,7 @@ table.items{width:100%;border-collapse:collapse}
 table.items th{font-size:11.5px;color:var(--gray);font-weight:800;padding:4px 2px;text-align:center}
 table.items td{padding:3px 2px}
 table.items input{padding:7px 6px;font-size:14px;text-align:center}
-table.items .nm{min-width:130px}
+table.items .nm{min-width:100px}
 table.items .rt{font-weight:900;font-size:14px;text-align:center;white-space:nowrap}
 .del{border:0;background:#fdecec;color:var(--red);border-radius:8px;width:32px;height:32px;font-size:16px;cursor:pointer}
 .btn{border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
@@ -90,6 +90,7 @@ td.c1{text-align:right;padding-right:3mm}
 .endlogo img{height:13mm}
 
 /* polish v5 */
+.pz{display:none!important}
 .sheet{border-top:3.5mm solid var(--red);padding-top:7mm}
 .co{border-bottom:.5mm solid var(--red);letter-spacing:.2px}
 .reg{font-size:10.5pt;color:#333;font-weight:700}
@@ -144,14 +145,14 @@ table.inv tr:nth-child(even) td{background:#fbf3f3}
   <div class="card">
     <h2>الأصناف</h2>
     <div class="tscroll"><table class="items">
-      <thead><tr><th class="nm">البيان</th><th>الكمية</th><th>الوزن</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>
+      <thead><tr><th class="nm">البيان</th><th>العدد</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th></th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" id="addRow">+ إضافة صنف</button>
       <button class="btn ghost" id="saveItems">تعديل قائمة الأسعار</button>
     </div>
-    <div style="font-size:11px;color:var(--gray);margin-top:8px">اضغط على أي منتج من الكتالوج تحت عشان يتضاف، واكتب الكمية بس. السعر والوزن بيتملوا لوحدهم من قائمة الأسعار.</div>
+    <div style="font-size:11px;color:var(--gray);margin-top:8px">اضغط على أي منتج من الكتالوج تحت عشان يتضاف، واكتب الكمية (الوزن باللتر أو الكيلو) والعدد لو عايز. السعر بيتملي لوحده من قائمة الأسعار.</div>
   </div>
 
   <div class="card">
@@ -173,7 +174,7 @@ table.inv tr:nth-child(even) td{background:#fbf3f3}
   <div class="card" id="plCard">
     <h2 style="cursor:pointer" id="plHead">قائمة الأسعار (اضغط للتعديل) ▾</h2>
     <div id="plBody" style="display:none">
-      <div style="font-size:12px;color:var(--gray);margin-bottom:8px">اكتب السعر والوزن لكل منتج مرة واحدة، وبيتحفظوا على التليفون.</div>
+      <div style="font-size:12px;color:var(--gray);margin-bottom:8px">اكتب السعر لكل منتج مرة واحدة، وبيتحفظوا على التليفون.</div>
       <div id="plRows"></div>
       <div class="row" style="margin-top:10px"><button class="btn ghost" id="plAdd">+ منتج جديد</button><button class="btn dark" id="plSave">حفظ الأسعار</button></div>
       <div id="plMiss" style="font-size:12px;color:var(--red);margin-top:8px"></div>
@@ -258,12 +259,12 @@ function refreshDatalist(){const dl=document.getElementById('itemList');dl.inner
 const rowsEl=document.getElementById('rows');
 function addRow(d){const tr=document.createElement('tr');
  tr.innerHTML=`<td class="nm"><input list="itemList" class="iName" placeholder="اسم الصنف"></td>
- <td><input class="iQty" type="number" min="0" step="any" style="width:64px"></td>
- <td><input class="iSize" type="number" min="0" step="any" style="width:60px"></td>
- <td><input class="iPrice" type="number" min="0" step="any" style="width:74px"></td>
+ <td><input class="iSize" type="number" min="0" step="any" style="width:50px"></td>
+ <td><input class="iQty" type="number" min="0" step="any" style="width:62px"></td>
+ <td><input class="iPrice" type="number" min="0" step="any" style="width:58px"></td>
  <td class="rt">0</td><td><button class="del" title="حذف">×</button></td>`;
  if(d){tr.querySelector('.iName').value=d.name||'';tr.querySelector('.iQty').value=d.qty||'';tr.querySelector('.iSize').value=d.size||'';tr.querySelector('.iPrice').value=d.price||'';}
- tr.querySelector('.iName').addEventListener('change',e=>{const f=savedItems.find(x=>x.name===e.target.value);if(f){if(f.size!=null)tr.querySelector('.iSize').value=f.size;if(f.price!=null)tr.querySelector('.iPrice').value=f.price;}recalc();});
+ tr.querySelector('.iName').addEventListener('change',e=>{const f=savedItems.find(x=>x.name===e.target.value);if(f){if(f.price!=null)tr.querySelector('.iPrice').value=f.price;}recalc();});
  tr.addEventListener('input',recalc);
  tr.querySelector('.del').addEventListener('click',()=>{tr.remove();recalc();});
  rowsEl.appendChild(tr);recalc();}
@@ -319,7 +320,7 @@ function renderInvoice(){
  const c=calc();
  const g=id=>document.getElementById(id).value.trim();
  const num=g('fNum'),date=g('fDate'),cust=g('fCust'),phone=g('fPhone'),addr=g('fAddr');
- let trs='';c.items.forEach((it,i)=>{trs+=`<tr><td class="c0">${i+1}</td><td class="c1">${esc(it.name)}</td><td class="c2">${fmt(it.qty)}</td><td class="c3">${fmt(it.size)}</td><td class="c4">${fmt(it.price)}</td><td class="c5">${money(it.total)}</td></tr>`;});
+ let trs='';c.items.forEach((it,i)=>{trs+=`<tr><td class="c0">${i+1}</td><td class="c1">${esc(it.name)}</td><td class="c2">${fmt(it.size)}</td><td class="c3">${fmt(it.qty)}</td><td class="c4">${fmt(it.price)}</td><td class="c5">${money(it.total)}</td></tr>`;});
  for(let i=c.items.length;i<10;i++)trs+=`<tr><td class="c0">${i+1}</td><td class="c1"></td><td class="c2"></td><td class="c3"></td><td class="c4"></td><td class="c5"></td></tr>`;
  let sums=`<div class="trow"><div class="tl sub">الإجمالي</div><div class="tw"></div><div class="tn">${money(c.sub)}</div></div>`;
  if(c.disc>0)sums+=`<div class="trow"><div class="tl sub">الخصم</div><div class="tw"></div><div class="tn">${money(c.disc)}</div></div>`;
@@ -332,7 +333,7 @@ function renderInvoice(){
   <div class="m1"><b>أسـم العميـل :</b> <span class="v">${esc(cust)}</span>${addr?` <span style="font-size:9.5pt;color:#555">${esc(addr)}</span>`:''}</div>
   <div class="m2"><div><b>التاريخ :</b> <span class="v blue">${esc(date)}</span></div><div><b>رقم الفاتورة</b> <span class="v blue">${esc(num)}</span></div><div><b>رقم العميـل :</b> <span class="v ltr">${esc(phone)}</span></div></div>
  </div>
- <table class="inv"><thead><tr><th class="c0">م</th><th class="c1">البيان</th><th class="c2">الكـمية</th><th class="c3">الوزن</th><th class="c4">السعر<br>( جنية )</th><th class="c5">الإجمـالـي</th></tr></thead><tbody>${trs}</tbody></table>
+ <table class="inv"><thead><tr><th class="c0">م</th><th class="c1">البيان</th><th class="c2">العدد</th><th class="c3">الكـمية</th><th class="c4">السعر<br>( جنية )</th><th class="c5">الإجمـالـي</th></tr></thead><tbody>${trs}</tbody></table>
  ${sums}
  <div class="sigrow">
    <div class="sig">توقيـع مسـؤول البيـع : عـلاء الـريـان</div>
@@ -430,7 +431,7 @@ function renderPicker(){const q=pSearch.value.trim();pGroups.innerHTML='';
 function addFromItem(it){
  const first=rowsEl.querySelector('tr');
  if(rowsEl.children.length===1&&!first.querySelector('.iName').value.trim())first.remove();
- addRow({name:it.name,size:it.size,price:it.price});
+ addRow({name:it.name,price:it.price});
  const last=rowsEl.lastElementChild;last.querySelector('.iQty').focus();}
 pSearch.addEventListener('input',renderPicker);
 const plRows=document.getElementById('plRows');
