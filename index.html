@@ -78,8 +78,9 @@ td.c1{text-align:right;padding-right:3mm}
 .sigrow{display:flex;justify-content:space-between;align-items:center;margin-top:3mm;position:relative}
 .sigrow .lg{height:14mm}
 .sig{font-weight:800;font-size:11.5pt}
-.stampbox{position:relative;width:30mm;height:30mm;margin-left:4mm}
+.stampbox{position:relative;width:42mm;height:42mm;margin:-3mm 0 -3mm 0}
 .stampbox svg{width:100%;height:100%;transform:rotate(-11deg);opacity:.92}
+.stampbox img{mix-blend-mode:multiply;opacity:.95}
 .foot{margin-top:auto;border-top:.5mm solid var(--red);padding-top:3mm;font-size:11pt}
 .f1,.f2{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .f1{font-size:13pt;margin-bottom:1mm}
@@ -87,6 +88,29 @@ td.c1{text-align:right;padding-right:3mm}
 .ltr{direction:ltr;unicode-bidi:embed}
 .endlogo{display:flex;justify-content:center;margin-top:2mm}
 .endlogo img{height:13mm}
+
+/* polish v5 */
+.sheet{border-top:3.5mm solid var(--red);padding-top:7mm}
+.co{border-bottom:.5mm solid var(--red);letter-spacing:.2px}
+.reg{font-size:10.5pt;color:#333;font-weight:700}
+.title{font-size:23pt;letter-spacing:1px;display:flex;align-items:center;justify-content:center;gap:5mm;margin:2mm 0 2mm}
+.title::before,.title::after{content:"";flex:0 0 38mm;height:.4mm;background:linear-gradient(90deg,transparent,var(--red))}
+.title::after{background:linear-gradient(270deg,transparent,var(--red))}
+.meta{font-size:11pt;color:#222}
+.m1 .v,.m2 .v{border-bottom:.3mm solid #c9c9c9}
+table.inv{border-spacing:0;margin-top:2mm;border:.3mm solid #e2b6ba;border-radius:2mm;overflow:hidden}
+table.inv th{height:11mm;font-size:11.5pt;border-left:.3mm solid rgba(255,255,255,.35)}
+table.inv td{background:#fff;border-bottom:.25mm solid #eadcdc;border-left:.25mm solid #f0e4e4;font-weight:700;height:8.4mm;font-size:11pt}
+table.inv tr:nth-child(even) td{background:#fbf3f3}
+.trow{gap:0;margin-top:1.5mm;min-height:9.5mm;border-radius:1.5mm;overflow:hidden;border:.3mm solid #e2b6ba}
+.tl{background:var(--red);font-size:11.5pt}
+.tl.sub{background:#555}
+.tw,.tn{background:#fbf3f3}
+.tn{font-size:13pt;color:var(--red);border-right:.3mm solid #e2b6ba}
+.sigrow{margin-top:4mm}
+.sig{font-size:11.5pt;border-top:.3mm solid #999;padding-top:1.5mm;min-width:48mm;text-align:center}
+.foot{border-top:.3mm solid var(--red);background:linear-gradient(#fff,#fff);padding-top:3mm;color:#333}
+.foot::before{content:"";display:block;height:1.2mm;background:var(--red);margin:-3mm 0 3mm;opacity:.9}
 @media print{
   @page{size:A4;margin:0}
   body{background:#fff}
@@ -136,6 +160,16 @@ td.c1{text-align:right;padding-right:3mm}
     <div id="pGroups"></div>
   </div>
 
+  <div class="card" id="stampCard">
+    <h2>ختم الفاتورة</h2>
+    <div class="row" style="align-items:center">
+      <div id="stampPrev" style="width:70px;height:70px"></div>
+      <label class="btn ghost" style="margin:0;cursor:pointer">اختيار صورة الختم<input type="file" id="stampFile" accept="image/*" style="display:none"></label>
+      <button class="btn ghost" id="stampDel">الرجوع للختم المرسوم</button>
+    </div>
+    <div style="font-size:11px;color:var(--gray);margin-top:8px">صوّر الختم على ورقة بيضاء بإضاءة كويسة. الخلفية البيضاء بتتشال تلقائياً.</div>
+  </div>
+
   <div class="card" id="plCard">
     <h2 style="cursor:pointer" id="plHead">قائمة الأسعار (اضغط للتعديل) ▾</h2>
     <div id="plBody" style="display:none">
@@ -180,7 +214,8 @@ td.c1{text-align:right;padding-right:3mm}
 
   <div id="prevWrap">
     <div class="row noprint" style="justify-content:center;margin:8px 0">
-      <button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>
+      <button class="btn red" id="btnShare">مشاركة</button>
+      <button class="btn dark" onclick="window.print()">طباعة / حفظ PDF</button>
       <button class="btn ghost" id="btnBack">تعديل</button>
     </div>
     <div class="sheetbox" id="sheetbox"><div class="sheet" id="sheet" dir="rtl"></div></div>
@@ -267,15 +302,17 @@ function recalc(){const c=calc();
 
 /* ---- invoice render ---- */
 function stampSVG(){return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
- <defs><path id="arcT" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
- <path id="arcB" d="M100,100 m-62,0 a62,62 0 1,0 124,0 a62,62 0 1,0 -124,0"/></defs>
  <circle cx="100" cy="100" r="96" fill="none" stroke="${RED}" stroke-width="4"/>
- <circle cx="100" cy="100" r="88" fill="none" stroke="${RED}" stroke-width="1.6"/>
- <circle cx="100" cy="100" r="52" fill="none" stroke="${RED}" stroke-width="1.6"/>
- <text font-size="16.5" font-weight="800" fill="${RED}"><textPath href="#arcT" startOffset="50%" text-anchor="middle">مصنع جولدن شيلد كيم للمنظفات</textPath></text>
- <text font-size="12.5" font-weight="700" fill="${RED}"><textPath href="#arcB" startOffset="50%" text-anchor="middle">سجل تجاري 203152 - ب.ض 706-108-374</textPath></text>
- <text x="100" y="94" text-anchor="middle" font-size="17" font-weight="900" fill="${RED}">جولدن شيلد</text>
- <text x="100" y="114" text-anchor="middle" font-size="10.5" font-weight="700" fill="${RED}">GOLDEN SHIELD CHEM</text>
+ <circle cx="100" cy="100" r="88" fill="none" stroke="#111" stroke-width="1.8"/>
+ <circle cx="100" cy="100" r="64" fill="none" stroke="${RED}" stroke-width="1.5" stroke-dasharray="3 3"/>
+ <g fill="${RED}" font-weight="800" text-anchor="middle">
+ <text x="100" y="64" font-size="13">مصنع جولدن شيلد</text>
+ <text x="100" y="82" font-size="13">كيم للمنظفات</text>
+ <line x1="52" y1="92" x2="148" y2="92" stroke="${RED}" stroke-width="1.5"/>
+ <text x="100" y="112" font-size="11.5" font-weight="700">سجل تجاري 203152</text>
+ <text x="100" y="129" font-size="11.5" font-weight="700">ب.ض 706-108-374</text>
+ <text x="100" y="153" font-size="13" font-weight="800">الإسكندرية</text>
+ </g>
 </svg>`;}
 
 function renderInvoice(){
@@ -300,7 +337,7 @@ function renderInvoice(){
  <div class="sigrow">
    <div class="sig">توقيـع مسـؤول البيـع : عـلاء الـريـان</div>
    <img class="lg" src="${LOGO}">
-   <div class="stampbox">${stampSVG()}</div>
+   <div class="stampbox">${stampHTML()}</div>
  </div>
  <div class="foot"><div class="f1"><span>01006703018 &#9742;</span><span class="ltr">files.instinct.com/9bgcuh0pstvs</span></div><div class="f2"><span>طريق اسكندرية الصحراوى بعد قرية هانى للمشويات</span><span class="ltr">Goldenshieldchem714@gmail.com</span></div></div>`;}
 function esc(s){return (s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
@@ -312,6 +349,46 @@ function fitSheet(){const box=document.getElementById('sheetbox'),sh=document.ge
  const avail=document.documentElement.clientWidth-28;const full=794;
  const sc=Math.min(1,avail/full);sh.style.transform='scale('+sc+')';
  box.style.width=(full*sc)+'px';box.style.height=(1123*sc)+'px';}
+
+/* ---- stamp (swap in a real stamp: set STAMP_IMG to a PNG data URL, or upload in-app) ---- */
+const STAMP_IMG='';
+function getStamp(){try{return localStorage.getItem('gs_stamp')||STAMP_IMG;}catch(e){return STAMP_IMG;}}
+function stampHTML(){const t=getStamp();return t?`<img src="${t}" style="width:100%;height:100%;object-fit:contain;transform:rotate(-6deg)">`:stampSVG();}
+function updStamp(){document.getElementById('stampPrev').innerHTML=stampHTML();}
+document.getElementById('stampFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,500/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+  const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  for(let i=0;i<p.length;i+=4){const mn=Math.min(p[i],p[i+1],p[i+2]);p[i+3]=mn>225?0:(mn>170?Math.round((225-mn)/55*255):255);}
+  x.putImageData(d,0,0);try{localStorage.setItem('gs_stamp',c.toDataURL('image/png'));}catch(err){alert('الصورة كبيرة');return;}updStamp();alert('اتحفظ الختم');};im.src=r.result;};r.readAsDataURL(f);e.target.value='';});
+document.getElementById('stampDel').addEventListener('click',()=>{localStorage.removeItem('gs_stamp');updStamp();});
+updStamp();
+
+/* ---- share as PDF ---- */
+async function sheetToCanvas(){
+ const sh=document.getElementById('sheet');
+ let css=[...document.querySelectorAll('style')].map(x=>x.textContent).join('\n').replace(/@media print\{[\s\S]*?\n\}\n/g,'').replace(/:root/g,'.xw').replace(/(^|\n)body\{/,'$1.xw{');
+ const clone=sh.cloneNode(true);clone.style.transform='none';clone.style.boxShadow='none';
+ const W=794,H=1123,K=2;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" class="xw" dir="rtl" style="width:${W}px;height:${H}px;background:#fff"><style>${css}</style>${new XMLSerializer().serializeToString(clone)}</div></foreignObject></svg>`;
+ const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();
+ const cv=document.createElement('canvas');cv.width=W*K;cv.height=H*K;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(img,0,0,cv.width,cv.height);return cv;}
+function jpegToPdf(jpg,w,h){const enc=t=>new TextEncoder().encode(t);const parts=[],offs=[];let off=0;const push=b=>{parts.push(b);off+=b.length;};
+ push(enc('%PDF-1.4\n'));const obj=(n,body)=>{offs[n]=off;push(enc(n+' 0 obj\n'+body+'\nendobj\n'));};
+ obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+ obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>');
+ offs[4]=off;push(enc('4 0 obj\n<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>\nstream\n'));push(jpg);push(enc('\nendstream\nendobj\n'));
+ const cs='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';obj(5,'<</Length '+cs.length+'>>\nstream\n'+cs+'\nendstream');
+ const xo=off;let xr='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)xr+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ push(enc(xr+'trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xo+'\n%%EOF'));return new Blob(parts,{type:'application/pdf'});}
+async function makeInvoicePdf(){const cv=await sheetToCanvas();const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));const jpg=new Uint8Array(await b.arrayBuffer());
+ const num=(document.getElementById('fNum').value.trim()||'invoice').replace(/[^\w-]/g,'')||'invoice';
+ return new File([jpegToPdf(jpg,cv.width,cv.height)],'Golden-Shield-invoice-'+num+'.pdf',{type:'application/pdf'});}
+document.getElementById('btnShare').addEventListener('click',async()=>{const btn=document.getElementById('btnShare');const old=btn.textContent;btn.disabled=true;btn.textContent='جاري التجهيز...';
+ try{const f=await makeInvoicePdf();
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'فاتورة جولدن شيلد كيم'});}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);}
+ }catch(e){if(!(e&&e.name==='AbortError'))alert('تعذر تجهيز الملف. استخدم زر طباعة / حفظ PDF');}
+ btn.disabled=false;btn.textContent=old;});
 document.getElementById('btnBack').addEventListener('click',()=>{document.getElementById('prevWrap').style.display='none';document.getElementById('formView').style.display='block';});
 
 /* ---- saved invoices ---- */
