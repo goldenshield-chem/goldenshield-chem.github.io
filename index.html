@@ -207,6 +207,16 @@ table.inv tr:nth-child(even) td{background:#fbf3f3}
     <button class="btn dark" id="btnSave">حفظ الفاتورة</button>
   </div>
 
+  <div class="card" id="bkCard">
+    <h2>نسخة احتياطية</h2>
+    <div style="font-size:12px;color:var(--gray);margin-bottom:8px">بتحفظ كل الفواتير وقائمة الأسعار والختم في ملف واحد. ابعته لنفسك على واتساب وافتحه على أي جهاز بزرار الاسترجاع.</div>
+    <div class="row" style="justify-content:center">
+      <button class="btn red" id="btnBackup">حفظ نسخة احتياطية</button>
+      <button class="btn ghost" id="btnRestore">استرجاع نسخة</button>
+    </div>
+    <input type="file" id="restoreFile" accept=".json,application/json,text/plain" style="display:none">
+  </div>
+
   <div class="card" id="savedCard" style="display:none">
     <h2>فواتير محفوظة</h2>
     <div id="savedList"></div>
@@ -447,6 +457,23 @@ document.getElementById('plAdd').onclick=()=>plRow({name:'',group:'أخرى'});
 document.getElementById('plSave').onclick=()=>{const list=[];plRows.querySelectorAll('.row').forEach(d=>{const n=d.querySelector('.pn').value.trim();if(!n)return;
  list.push({name:n,group:d.dataset.group||'أخرى',size:parseFloat(d.querySelector('.pz').value)||null,price:parseFloat(d.querySelector('.pp').value)||null});});
  savedItems=list;localStorage.setItem('gs_items2',JSON.stringify(list));refreshDatalist();renderPicker();updMiss();alert('اتحفظت قائمة الأسعار ('+list.length+' منتج)');};
+
+/* ---- backup / restore ---- */
+document.getElementById('btnBackup').addEventListener('click',async()=>{
+ const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('gs_'))data[k]=localStorage.getItem(k);}
+ const n=Object.keys(data).filter(k=>k.startsWith('gs_inv_')).length;
+ const d=new Date().toISOString().slice(0,10);
+ const f=new File([JSON.stringify({app:'gs-invoice',v:1,date:d,data})],'GS-backup-'+d+'.json',{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'نسخة احتياطية - فواتير جولدن شيلد'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+ const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+ alert('اتنزلت النسخة الاحتياطية ('+n+' فاتورة)');});
+document.getElementById('btnRestore').addEventListener('click',()=>document.getElementById('restoreFile').click());
+document.getElementById('restoreFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const o=JSON.parse(r.result);if(!o||o.app!=='gs-invoice'||!o.data)throw 0;
+  const ks=Object.keys(o.data).filter(k=>k.startsWith('gs_'));const n=ks.filter(k=>k.startsWith('gs_inv_')).length;
+  if(!confirm('هيتم استرجاع '+n+' فاتورة مع قائمة الأسعار والختم. الفواتير اللي بنفس الرقم هتتبدل. تكمل؟'))return;
+  ks.forEach(k=>localStorage.setItem(k,o.data[k]));alert('تم الاسترجاع');location.reload();
+ }catch(x){alert('الملف ده مش نسخة احتياطية صالحة');}};r.readAsText(f);});
 
 /* ---- init ---- */
 document.getElementById('fDate').value=new Date().toISOString().slice(0,10);
