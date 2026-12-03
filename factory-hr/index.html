@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>شؤون العمال - جولدن شيلد كيم</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f3f5f8;color:#1b2a3a;padding-bottom:70px}
+header{background:#12385c;color:#fff;padding:12px 14px;font-weight:bold;font-size:18px}
+main{padding:12px;max-width:760px;margin:auto}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0002}
+h3{margin:0 0 10px;font-size:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid #ccd;z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 2px;font-size:12px;color:#557}
+nav button.on{color:#12385c;font-weight:bold;border-top:3px solid #12385c}
+input,select,textarea{font:inherit;padding:9px;border:1px solid #bcc6d2;border-radius:8px;width:100%;margin:3px 0}
+label{font-size:13px;color:#456;display:block;margin-top:6px}
+.btn{background:#12385c;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
+.btn.g{background:#2a8a4a}.btn.r{background:#b33}.btn.l{background:#e4e9f0;color:#123}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.st{display:flex;gap:5px;margin:6px 0}.st button{flex:1;padding:11px 2px;border:2px solid #ccd;background:#fff;border-radius:8px;font:inherit;font-size:14px}
+.st .on.p{background:#2a8a4a;color:#fff;border-color:#2a8a4a}.st .on.a{background:#c0392b;color:#fff;border-color:#c0392b}
+.st .on.v{background:#2b6cb0;color:#fff;border-color:#2b6cb0}.st .on.o{background:#888;color:#fff;border-color:#888}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid #e3e7ee;text-align:right}
+.tot td{font-weight:bold;border-top:2px solid #12385c}.net{font-size:22px;color:#2a8a4a;font-weight:bold}
+.muted{color:#789;font-size:12px}.neg{color:#b33}.warn{background:#fff6dd;border-radius:8px;padding:8px;font-size:13px;margin:6px 0}
+@media print{header,nav,.noprint{display:none}body{background:#fff}.card{box-shadow:none}}
+</style></head><body>
+<header>شؤون العمال · جولدن شيلد كيم</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const KEY='gsc_hr_v1';
+const $=s=>document.querySelector(s);
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{workers:[],att:{},adv:[],adj:[],set:{ot:1.35,offMult:2,monthDays:30,offDay:5,hours:9}};
+let tab='today',day=iso(new Date()),month=iso(new Date()).slice(0,7),sel=null,edit=null;
+const save=()=>localStorage.setItem(KEY,JSON.stringify(db));
+function iso(d){const z=d.getTimezoneOffset();return new Date(d-z*60000).toISOString().slice(0,10)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const f=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const AR=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const MN=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const LT={annual:'سنوية',casual:'عارضة',sick:'مرضي',unpaid:'بدون مرتب'};
+const dow=d=>new Date(d+'T12:00:00').getDay();
+const wname=id=>(db.workers.find(w=>w.id==id)||{name:'(محذوف)'}).name;
+function daysIn(m){const[y,mm]=m.split('-').map(Number);return new Date(y,mm,0).getDate()}
+function shift(d,n){const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return iso(x)}
+function shiftM(m,n){const[y,mm]=m.split('-').map(Number);const x=new Date(y,mm-1+n,1);return iso(x).slice(0,7)}
+function mlabel(m){const[y,mm]=m.split('-').map(Number);return MN[mm-1]+' '+y}
+
+function calc(w,m){
+  const S=db.set,daily=w.salary/S.monthDays,hr=daily/(w.hours||S.hours);
+  let absent=0,unpaid=0,lateMin=0,otH=0,offWork=0,present=0,leave=0,unmarked=0;
+  const n=daysIn(m),today=iso(new Date());
+  for(let i=1;i<=n;i++){const d=m+'-'+String(i).padStart(2,'0');const r=(db.att[d]||{})[w.id];const off=dow(d)==S.offDay;
+    if(w.start&&d<w.start)continue;
+    if(!r){if(!off&&d<=today)unmarked++;continue}
+    if(r.s=='a')absent++;
+    else if(r.s=='v'){if(r.lt=='unpaid')unpaid++;else leave++}
+    else if(r.s=='p'){present++;if(off)offWork++;lateMin+=+r.late||0;otH+=+r.ot||0}
+  }
+  const absD=(absent+unpaid)*daily,lateD=lateMin/60*hr,otP=otH*hr*S.ot,offP=offWork*daily*S.offMult;
+  const bon=db.adj.filter(a=>a.wid==w.id&&a.month==m&&a.type=='bon').reduce((s,a)=>s+a.amt,0);
+  const ded=db.adj.filter(a=>a.wid==w.id&&a.month==m&&a.type=='ded').reduce((s,a)=>s+a.amt,0);
+  const advs=db.adv.filter(a=>a.wid==w.id).map(a=>({a,inst:instFor(a,m)})).filter(x=>x.inst>0);
+  const advT=advs.reduce((s,x)=>s+x.inst,0);
+  const net=w.salary-absD-lateD+otP+offP+bon-ded-advT;
+  return{daily,hr,absent,unpaid,lateMin,otH,offWork,present,leave,unmarked,absD,lateD,otP,offP,bon,ded,advT,net};
+}
+function instFor(a,m){const k=(y=>y)(0);const[ys,ms]=a.start.split('-').map(Number),[y,mm]=m.split('-').map(Number);const i=(y-ys)*12+(mm-ms);if(i<0||i>=a.n)return 0;
+  const base=Math.floor(a.amt/a.n*100)/100;return i==a.n-1?Math.round((a.amt-base*(a.n-1))*100)/100:base}
+function advLeft(a){const m0=iso(new Date()).slice(0,7);let paid=0;for(let i=0;i<a.n;i++){const mm=shiftM(a.start,i);if(mm<=m0)paid+=instFor(a,mm)}return Math.max(0,a.amt-paid)}
+function leaveUsed(w,type,year){let c=0;for(const d in db.att){if(d.slice(0,4)!=year)continue;const r=db.att[d][w.id];if(r&&r.s=='v'&&r.lt==type)c++}return c}
+
+function setTab(t){tab=t;sel=null;edit=null;render()}
+function render(){
+  const T=[['today','اليوم'],['workers','العمال'],['adv','السلف'],['adj','خصومات/حوافز'],['leave','الإجازات'],['pay','المرتب']];
+  $('#nav').innerHTML=T.map(([k,l])=>`<button class="${tab==k?'on':''}" onclick="setTab('${k}')">${l}</button>`).join('');
+  $('#app').innerHTML=({today:vToday,workers:vWorkers,adv:vAdv,adj:vAdj,leave:vLeave,pay:vPay})[tab]();
+}
+function noWorkers(){return db.workers.length?'':`<div class="card">ضيف أول عامل من تبويب "العمال".<br><br><button class="btn" onclick="setTab('workers')">إضافة عامل</button></div>`}
+function wopts(){return db.workers.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('')}
+
+/* ---- today ---- */
+function vToday(){
+  const off=dow(day)==db.set.offDay;
+  let h=`<div class="card"><div class="row"><button class="btn l" onclick="day=shift(day,1);render()">◀ التالي</button><div style="text-align:center;flex:2"><b>${AR[dow(day)]}</b><br>${day}</div><button class="btn l" onclick="day=shift(day,-1);render()">السابق ▶</button></div>
+  <input type="date" value="${day}" onchange="day=this.value||day;render()">${off?'<div class="warn">النهاردة الجمعة، إجازة أسبوعية مدفوعة. سجل فقط اللي اشتغل.</div>':''}</div>`+noWorkers();
+  for(const w of db.workers){
+    if(w.start&&day<w.start)continue;
+    const r=(db.att[day]||{})[w.id]||{};
+    const b=(s,l,c)=>`<button class="${c} ${r.s==s?'on':''}" onclick="mark('${w.id}','${s}')">${l}</button>`;
+    h+=`<div class="card"><b>${esc(w.name)}</b> <span class="muted">${esc(w.job||'')}</span>
+    <div class="st">${b('p',off?'اشتغل':'حاضر','p')}${b('a','غايب','a')}${b('v','إجازة','v')}${r.s?`<button class="o" onclick="mark('${w.id}','')">مسح</button>`:''}</div>`;
+    if(r.s=='p')h+=`<div class="row"><div><label>تأخير (دقيقة)</label><input type="number" min="0" value="${r.late||''}" onchange="fld('${w.id}','late',this.value)"></div><div><label>ساعات إضافي</label><input type="number" min="0" step="0.5" value="${r.ot||''}" onchange="fld('${w.id}','ot',this.value)"></div></div>`;
+    if(r.s=='v')h+=`<label>نوع الإجازة</label><select onchange="fld('${w.id}','lt',this.value)">${Object.entries(LT).map(([k,l])=>`<option value="${k}" ${r.lt==k?'selected':''}>${l}</option>`).join('')}</select>`;
+    if(r.s)h+=`<input placeholder="ملاحظة" value="${esc(r.note||'')}" onchange="fld('${w.id}','note',this.value)">`;
+    h+='</div>';
+  }
+  return h;
+}
+function mark(id,s){db.att[day]=db.att[day]||{};if(!s)delete db.att[day][id];else{const o=db.att[day][id]||{};db.att[day][id]={...o,s,lt:s=='v'?(o.lt||'annual'):undefined}}save();render()}
+function fld(id,k,v){db.att[day][id][k]=v;save()}
+
+/* ---- workers ---- */
+function vWorkers(){
+  if(edit!==null){const w=edit=='new'?{name:'',job:'',salary:'',hours:db.set.hours,start:'',leave:{annual:21,casual:6,sick:15}}:db.workers.find(x=>x.id==edit);
+  return `<div class="card"><h3>${edit=='new'?'عامل جديد':'تعديل بيانات العامل'}</h3>
+  <label>الاسم</label><input id="wn" value="${esc(w.name)}"><label>الوظيفة</label><input id="wj" value="${esc(w.job)}">
+  <label>المرتب الشهري (ج)</label><input id="ws" type="number" value="${w.salary}"><label>ساعات العمل في اليوم</label><input id="wh" type="number" value="${w.hours}">
+  <label>تاريخ التعيين (اختياري)</label><input id="wd" type="date" value="${w.start||''}">
+  <div class="row"><div><label>رصيد سنوية</label><input id="l1" type="number" value="${w.leave.annual}"></div><div><label>عارضة</label><input id="l2" type="number" value="${w.leave.casual}"></div><div><label>مرضي</label><input id="l3" type="number" value="${w.leave.sick}"></div></div>
+  <br><div class="row"><button class="btn g" onclick="saveW('${edit}')">حفظ</button><button class="btn l" onclick="edit=null;render()">إلغاء</button></div></div>`}
+  let h=`<div class="card"><button class="btn" onclick="edit='new';render()">+ إضافة عامل</button></div>`;
+  for(const w of db.workers){const c=calc(w,iso(new Date()).slice(0,7));
+    h+=`<div class="card"><b>${esc(w.name)}</b> <span class="muted">${esc(w.job||'')}</span><table>
+    <tr><td>المرتب الشهري</td><td>${f(w.salary)} ج</td></tr><tr><td>أجر اليوم (÷${db.set.monthDays})</td><td>${f(c.daily)} ج</td></tr>
+    <tr><td>أجر الساعة (÷${w.hours} ساعات)</td><td>${f(c.hr)} ج</td></tr></table><br>
+    <div class="row"><button class="btn l" onclick="edit='${w.id}';render()">تعديل</button><button class="btn r" onclick="delW('${w.id}')">حذف</button></div></div>`}
+  h+=`<div class="card"><h3>الإعدادات العامة</h3>
+  <label>مضاعف الساعة الإضافية</label><input type="number" step="0.05" value="${db.set.ot}" onchange="db.set.ot=+this.value;save()">
+  <label>أجر العمل في يوم الإجازة (× اليوم)</label><input type="number" step="0.5" value="${db.set.offMult}" onchange="db.set.offMult=+this.value;save()">
+  <label>عدد أيام الشهر لحساب اليومية</label><input type="number" value="${db.set.monthDays}" onchange="db.set.monthDays=+this.value;save()">
+  <div class="muted">الإجازة الأسبوعية: الجمعة (مدفوعة داخل المرتب الشهري).</div></div>
+  <div class="card"><h3>نسخة احتياطية</h3><div class="muted">البيانات محفوظة على الجهاز ده فقط. خد نسخة بشكل دوري.</div><br>
+  <div class="row"><button class="btn" onclick="backup()">تنزيل نسخة</button><button class="btn l" onclick="$('#imp').click()">استرجاع نسخة</button></div>
+  <input type="file" id="imp" accept=".json" style="display:none" onchange="restore(this)"></div>`;
+  return h;
+}
+function saveW(id){const w={id:id=='new'?uid():id,name:$('#wn').value.trim(),job:$('#wj').value.trim(),salary:+$('#ws').value,hours:+$('#wh').value||9,start:$('#wd').value,leave:{annual:+$('#l1').value,casual:+$('#l2').value,sick:+$('#l3').value}};
+  if(!w.name||!w.salary){alert('اكتب الاسم والمرتب');return}
+  if(id=='new')db.workers.push(w);else db.workers[db.workers.findIndex(x=>x.id==id)]=w;save();edit=null;render()}
+function delW(id){if(confirm('حذف العامل وكل سجلاته؟')){db.workers=db.workers.filter(w=>w.id!=id);db.adv=db.adv.filter(a=>a.wid!=id);db.adj=db.adj.filter(a=>a.wid!=id);for(const d in db.att)delete db.att[d][id];save();render()}}
+function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='hr-backup-'+iso(new Date())+'.json';a.click()}
+function restore(i){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.workers)throw 0;db=d;save();render();alert('تم الاسترجاع')}catch(e){alert('ملف غير صالح')}};r.readAsText(i.files[0])}
+
+/* ---- advances ---- */
+function vAdv(){
+  let h=noWorkers();if(!db.workers.length)return h;
+  h=`<div class="card"><h3>سلفة جديدة</h3><label>العامل</label><select id="aw">${wopts()}</select>
+  <label>القيمة (ج)</label><input id="aa" type="number"><label>التاريخ</label><input id="ad" type="date" value="${iso(new Date())}">
+  <label>تتخصم على كام شهر</label><input id="an" type="number" value="1" min="1"><label>أول خصم في شهر</label><input id="am" type="month" value="${iso(new Date()).slice(0,7)}">
+  <br><button class="btn g" onclick="addAdv()">حفظ السلفة</button></div>`;
+  for(const a of [...db.adv].reverse())h+=`<div class="card"><b>${esc(wname(a.wid))}</b> · ${f(a.amt)} ج<div class="muted">${a.date} · على ${a.n} شهر من ${a.start} · القسط ${f(instFor(a,a.start))} ج</div>
+  <div>المتبقي: <b>${f(advLeft(a))} ج</b></div><br><button class="btn r" onclick="delAdv('${a.id}')">حذف</button></div>`;
+  return h;
+}
+function addAdv(){const amt=+$('#aa').value;if(!amt){alert('اكتب القيمة');return}db.adv.push({id:uid(),wid:$('#aw').value,amt,date:$('#ad').value,n:Math.max(1,+$('#an').value||1),start:$('#am').value});save();render()}
+function delAdv(id){if(confirm('حذف السلفة؟')){db.adv=db.adv.filter(a=>a.id!=id);save();render()}}
+
+/* ---- adjustments ---- */
+function vAdj(){
+  let h=noWorkers();if(!db.workers.length)return h;
+  h=`<div class="card"><h3>خصم / جزاء / حافز</h3><label>العامل</label><select id="jw">${wopts()}</select>
+  <label>النوع</label><select id="jt"><option value="ded">خصم / جزاء</option><option value="bon">حافز / مكافأة</option></select>
+  <label>القيمة (ج)</label><input id="ja" type="number"><label>الشهر</label><input id="jm" type="month" value="${month}"><label>السبب</label><input id="jn">
+  <br><button class="btn g" onclick="addAdj()">حفظ</button></div>`;
+  for(const a of [...db.adj].reverse())h+=`<div class="card"><b>${esc(wname(a.wid))}</b> · <span class="${a.type=='ded'?'neg':''}">${a.type=='ded'?'خصم':'حافز'} ${f(a.amt)} ج</span><div class="muted">${a.month} · ${esc(a.note||'')}</div><br><button class="btn r" onclick="delAdj('${a.id}')">حذف</button></div>`;
+  return h;
+}
+function addAdj(){const amt=+$('#ja').value;if(!amt){alert('اكتب القيمة');return}db.adj.push({id:uid(),wid:$('#jw').value,type:$('#jt').value,amt,month:$('#jm').value,note:$('#jn').value});save();render()}
+function delAdj(id){db.adj=db.adj.filter(a=>a.id!=id);save();render()}
+
+/* ---- leave ---- */
+function vLeave(){
+  let h=noWorkers();const y=iso(new Date()).slice(0,4);
+  for(const w of db.workers){h+=`<div class="card"><b>${esc(w.name)}</b> <span class="muted">سنة ${y}</span><table><tr><th>النوع</th><th>الرصيد</th><th>مستخدم</th><th>المتبقي</th></tr>`;
+    for(const [k,l] of [['annual','سنوية'],['casual','عارضة'],['sick','مرضي']]){const u=leaveUsed(w,k,y);const rem=w.leave[k]-u;h+=`<tr><td>${l}</td><td>${w.leave[k]}</td><td>${u}</td><td class="${rem<0?'neg':''}"><b>${rem}</b></td></tr>`}
+    h+=`<tr><td>بدون مرتب</td><td>-</td><td>${leaveUsed(w,'unpaid',y)}</td><td>-</td></tr></table><div class="muted">الإجازة بتتسجل من تبويب "اليوم" وبتنقص من الرصيد لوحدها.</div></div>`}
+  return h;
+}
+
+/* ---- payroll ---- */
+function vPay(){
+  let h=`<div class="card noprint"><div class="row"><button class="btn l" onclick="month=shiftM(month,1);render()">◀</button><div style="text-align:center;flex:2"><b>${mlabel(month)}</b></div><button class="btn l" onclick="month=shiftM(month,-1);render()">▶</button></div></div>`+noWorkers();
+  let tot=0;
+  for(const w of db.workers){const c=calc(w,month);tot+=c.net;
+    const row=(l,v,neg)=>v?`<tr><td>${l}</td><td class="${neg?'neg':''}">${neg?'-':'+'} ${f(v)}</td></tr>`:'';
+    h+=`<div class="card"><h3>قسيمة مرتب · ${esc(w.name)}</h3><div class="muted">${mlabel(month)} · ${esc(w.job||'')}</div>
+    ${c.unmarked?`<div class="warn">فيه ${c.unmarked} يوم عمل لسه ما اتسجلش حضوره. اليوم غير المسجل بيتحسب حاضر.</div>`:''}
+    <table><tr><td>المرتب الأساسي</td><td>${f(w.salary)}</td></tr>
+    ${row(`غياب (${c.absent+c.unpaid} يوم)`,c.absD,1)}${row(`تأخير (${f(c.lateMin)} دقيقة)`,c.lateD,1)}
+    ${row(`إضافي (${f(c.otH)} ساعة)`,c.otP)}${row(`عمل في الإجازة (${c.offWork} يوم)`,c.offP)}${row('حوافز',c.bon)}
+    ${row('خصومات وجزاءات',c.ded,1)}${row('أقساط سلف',c.advT,1)}
+    <tr class="tot"><td>صافي المرتب</td><td class="net">${f(c.net)} ج</td></tr></table>
+    <div class="muted">حضور ${c.present} · غياب ${c.absent} · إجازات ${c.leave+c.unpaid}</div><br>
+    <button class="btn noprint" onclick="window.print()">طباعة القسيمة</button></div>`}
+  if(db.workers.length>1)h+=`<div class="card"><b>إجمالي المرتبات: ${f(tot)} ج</b></div>`;
+  return h;
+}
+render();
+</script></body></html>
