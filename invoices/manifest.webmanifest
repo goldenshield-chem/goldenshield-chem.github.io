@@ -3,7 +3,7 @@
  "short_name": "فواتير جولدن شيلد",
  "lang": "ar",
  "dir": "rtl",
- "start_url": "/invoices/1-index.html",
+ "start_url": "/invoices/",
  "scope": "/invoices/",
  "display": "standalone",
  "background_color": "#ffffff",
