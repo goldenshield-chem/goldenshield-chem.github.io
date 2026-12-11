@@ -261,7 +261,13 @@ function fmt(n){
   return p.join(".");
 }
 function fmtNum(n){ return isFinite(n) && n ? fmt(n) : ""; }
-function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function isUuid(x){ return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(x||"")); }
+function newId(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const h = (n)=>Math.random().toString(16).slice(2, 2+n);
+  return h(8)+"-"+h(4)+"-4"+h(3)+"-8"+h(3)+"-"+h(12);
+}
+function uid(){ return newId(); }
 function todayISO(){ const d = new Date(), p = (x)=>String(x).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
 function toast(msg){
   const t = $("toast"); t.querySelector("span").textContent = msg; t.classList.add("on");
@@ -281,6 +287,13 @@ function loadDB(){
     DB.counter = Number(o.counter) || 1;
     if (typeof o.fontSize === "number" && o.fontSize >= 7 && o.fontSize <= 16) DB.fontSize = o.fontSize;
   }catch(e){}
+}
+function migrateIds(){
+  let changed = false;
+  ["products","customers","invoices"].forEach(k=>{
+    (DB[k]||[]).forEach(row=>{ if (!isUuid(row.id)){ row.id = newId(); changed = true; } });
+  });
+  if (changed) saveDBLocal();
 }
 function saveDBLocal(){ try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){ toast("مش قادر أحفظ على الجهاز"); } }
 function saveDB(){ saveDBLocal(); if (typeof sbSoon === "function") sbSoon(); }
@@ -788,7 +801,7 @@ function setFontSize(v){
 /* ---------- Supabase sync ---------- */
 const SB = {
   url: "https://rgbhjggmqlgiszabgjcf.supabase.co",
-  key: "sb_publishable_nfxWuBJEjrZWiWiDV_-mgg_T5M2Gh",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnYmhqZ2dtcWxnaXN6YWJnamNmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5OTAyNjEsImV4cCI6MjExMjU2NjI2MX0.EvE0obfWiYuRMoF-7WZWAOjzdox5_bCPw0PBtWZxprU",
   session: null,
   busy: false
 };
@@ -961,6 +974,7 @@ function loadImage(src){ return new Promise((res, rej)=>{ const im = new Image()
 
 async function init(){
   loadDB();
+  migrateIds();
   sbLoadSession();
   $("fsize").value = DB.fontSize; $("fsizeLabel").textContent = DB.fontSize.toFixed(2);
   try{ await document.fonts.load('700 40px "AlQabas"'); }catch(e){}
