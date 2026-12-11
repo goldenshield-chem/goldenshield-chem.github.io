@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
+<meta name="app-version" content="2026-12-11-B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -86,9 +87,11 @@ button.text{font:inherit;font-size:13px;font-weight:700;color:var(--muted);backg
   #view-invoice{display:grid;grid-template-columns:minmax(420px,560px) 1fr;gap:16px;align-items:start}
   .preview-card{position:sticky;top:104px;margin:0}
   #view-invoice .card{margin-bottom:0}
-  body{padding-bottom:0}
-  .actionbar{display:none}
-  .desk-actions{display:flex}
+  body{padding-bottom:78px}
+  .actionbar{display:flex;box-shadow:0 -6px 24px rgba(35,30,33,.10)}
+  .actionbar .grow{font-size:12.5px}
+  .actionbar .grow b{font-size:20px}
+  .desk-actions{display:none}
   .tabs{top:51px}
 }
 .desk-actions{display:none;gap:10px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
@@ -205,7 +208,7 @@ button.text{font:inherit;font-size:13px;font-weight:700;color:var(--muted);backg
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-11-B</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 </main>
@@ -1194,7 +1197,15 @@ async function init(){
   window.addEventListener("resize", scheduleRender);
   document.body.classList.add("ready");
   if ("serviceWorker" in navigator){
-    try{ navigator.serviceWorker.register("sw.js", {scope:"./"}).catch(()=>{}); }catch(e){}
+    try{
+      navigator.serviceWorker.register("sw.js", {scope:"./", updateViaCache:"none"}).then(function(reg){
+        try{ reg.update(); }catch(e){}
+      }).catch(function(){});
+      var swReloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", function(){
+        if (swReloaded) return; swReloaded = true; location.reload();
+      });
+    }catch(e){}
   }
 }
 
