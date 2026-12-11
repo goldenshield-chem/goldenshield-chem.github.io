@@ -261,7 +261,13 @@ function fmt(n){
   return p.join(".");
 }
 function fmtNum(n){ return isFinite(n) && n ? fmt(n) : ""; }
-function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function isUuid(x){ return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(x||"")); }
+function newId(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const h = (n)=>Math.random().toString(16).slice(2, 2+n);
+  return h(8)+"-"+h(4)+"-4"+h(3)+"-8"+h(3)+"-"+h(12);
+}
+function uid(){ return newId(); }
 function todayISO(){ const d = new Date(), p = (x)=>String(x).padStart(2,"0"); return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
 function toast(msg){
   const t = $("toast"); t.querySelector("span").textContent = msg; t.classList.add("on");
@@ -281,6 +287,13 @@ function loadDB(){
     DB.counter = Number(o.counter) || 1;
     if (typeof o.fontSize === "number" && o.fontSize >= 7 && o.fontSize <= 16) DB.fontSize = o.fontSize;
   }catch(e){}
+}
+function migrateIds(){
+  let changed = false;
+  ["products","customers","invoices"].forEach(k=>{
+    (DB[k]||[]).forEach(row=>{ if (!isUuid(row.id)){ row.id = newId(); changed = true; } });
+  });
+  if (changed) saveDBLocal();
 }
 function saveDBLocal(){ try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){ toast("مش قادر أحفظ على الجهاز"); } }
 function saveDB(){ saveDBLocal(); if (typeof sbSoon === "function") sbSoon(); }
@@ -881,8 +894,10 @@ async function sbHandleRedirect(){
 function rowProduct(p){ return { id: p.id, name: p.name, price: Number(p.price) || 0 }; }
 function rowCustomer(c){ return { id: c.id, code: c.code || "", name: c.name || "", phone: c.phone || "", address: c.address || "" }; }
 function rowInvoice(v){
-  return { id: v.id, no: String(v.no || ""), date: v.date || "", cust: { name: v.cust_name || "", phone: v.cust_contact || "", address: v.cust_addr || "", code: v.cust_code || "" },
-           items: (v.items || []).map(it=>({ pid: it.pid || "", name: it.name || "", qty: it.qty || "", price: it.price, total: it.total })), total: v.total, words: v.words || "" };
+  const c = v.cust || {};
+  return { id: v.id, no: String(v.no||""), date: v.date||"",
+           cust_name: c.name||"", cust_contact: c.phone||"", cust_addr: c.address||"", cust_code: c.code||"",
+           items: Array.isArray(v.items)? v.items : [], total: Number(v.total)||0, words: v.words||"" };
 }
 async function sbPull(){
   const [pr, cu, iv] = await Promise.all([
@@ -961,6 +976,7 @@ function loadImage(src){ return new Promise((res, rej)=>{ const im = new Image()
 
 async function init(){
   loadDB();
+  migrateIds();
   sbLoadSession();
   $("fsize").value = DB.fontSize; $("fsizeLabel").textContent = DB.fontSize.toFixed(2);
   try{ await document.fonts.load('700 40px "AlQabas"'); }catch(e){}
