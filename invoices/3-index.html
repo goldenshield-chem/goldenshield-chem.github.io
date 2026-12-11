@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-11-B">
+<meta name="app-version" content="2026-12-11-C">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -54,6 +54,15 @@ button.danger{color:var(--red);border-color:#f3b6bf;background:#fff}
 .hint{margin:10px 0 0;font-size:12.5px;color:#a2601a;background:#fff8ec;border:1px solid #f4e0bf;border-radius:9px;padding:8px 10px}
 .banner{margin-bottom:10px;font-size:12.5px;font-weight:700;color:#0f5132;background:#e9f7ef;border:1px solid #bfe3cd;border-radius:9px;padding:8px 10px}
 .preview-card{padding:8px}
+.cp-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cp-stat{background:#fafafb;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cp-stat span{display:block;font-size:11.5px;color:var(--muted);font-weight:700;margin-bottom:3px}
+.cp-stat b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.cp-stat.red b{color:var(--red)}
+.cp-line{font-size:13.5px;color:#3c3639;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cp-line b{font-weight:700}
+.cp-line a{color:var(--red);font-weight:700;text-decoration:none;direction:ltr}
+@media (max-width:420px){.cp-stat b{font-size:15px}.cp-stat{padding:9px 10px}}
 canvas#cv{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
 .actionbar{position:fixed;inset-inline:0;bottom:0;z-index:30;display:flex;gap:10px;align-items:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fffffff2;backdrop-filter:blur(8px);border-top:1px solid var(--line)}
 .actionbar .grow{flex:1;font-size:11.5px;color:var(--muted);font-weight:700}
@@ -195,13 +204,26 @@ button.text{font:inherit;font-size:13px;font-weight:700;color:var(--muted);backg
   <section id="view-archive" class="hidden">
     <div class="card">
       <h2>الأرشيف</h2>
+      <input id="a_search" type="search" inputmode="search" placeholder="اكتب اسم العميل" autocomplete="off" style="width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:#fbfbfc;color:var(--ink);margin:0 0 8px">
+      <div class="list" id="a_cust" style="margin-bottom:12px"></div>
+      <p class="hint" id="a_sum" style="margin:0 0 12px;background:#f7f7f8;border-color:var(--line);color:#3c3639;font-weight:700"></p>
       <div class="list" id="a_list"></div>
       <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap">
         <button class="mini" id="backupBtn">نسخة احتياطية (ملف)</button>
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-11-B</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-11-C</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+    </div>
+  </section>
+
+  <section id="view-customer" class="hidden">
+    <div class="card">
+      <button class="mini" id="cp_back">← رجوع للأرشيف</button>
+      <h2 id="cp_name" style="margin-top:12px">العميل</h2>
+      <div id="cp_meta" style="display:grid;gap:6px;margin:6px 0 14px"></div>
+      <div class="cp-stats" id="cp_stats"></div>
+      <div class="list" id="cp_list" style="margin-top:14px"></div>
     </div>
   </section>
 </main>
@@ -597,11 +619,161 @@ function renderCustomerList(){
     box.appendChild(d);
   });
 }
+function arDigits(n){ return String(n).replace(/[0-9]/g, d=>"٠١٢٣٤٥٦٧٨٩"[+d]); }
+function customerKey(name, code){
+  const c = (code||"").trim().toLowerCase(), n = (name||"").trim().toLowerCase();
+  return (c ? "c:" + c + "|" + n : "n:" + n);
+}
+function buildCustomerIndex(){
+  const map = new Map();
+  const ensure = (name, code)=>{
+    const key = customerKey(name, code);
+    if (!key || key === "n:") return null;
+    let c = map.get(key);
+    if (!c){ c = {key, name:name||"", code:code||"", phone:"", address:"", hasRecord:false, invoices:[]}; map.set(key, c); }
+    return c;
+  };
+  DB.customers.forEach(cu=>{
+    const c = ensure(cu.name, cu.code); if (!c) return;
+    c.hasRecord = true;
+    if (cu.name) c.name = cu.name;
+    if (cu.code) c.code = cu.code;
+    c.phone = cu.phone || c.phone;
+    c.address = cu.address || c.address;
+  });
+  DB.invoices.forEach(v=>{
+    const c = ensure(v.cust_name, v.cust_code); if (!c) return;
+    if (!c.name && v.cust_name) c.name = v.cust_name;
+    if (!c.code && v.cust_code) c.code = v.cust_code;
+    c.invoices.push(v);
+  });
+  return Array.from(map.values()).map(c=>{
+    c.invoices.sort((a,b)=>String(b.no).localeCompare(String(a.no),"ar",{numeric:true}));
+    c.count = c.invoices.length;
+    c.total = c.invoices.reduce((a,v)=>a + (Number(v.total)||0), 0);
+    const dates = c.invoices.map(v=>String(v.date||"")).filter(Boolean).sort();
+    c.first = dates.length ? dates[0] : "";
+    c.last = dates.length ? dates[dates.length-1] : "";
+    return c;
+  });
+}
+function customerMatches(q){
+  const list = buildCustomerIndex();
+  if (!q) return [];
+  return list.filter(c=>{
+    const name = String(c.name||"").toLowerCase(), code = String(c.code||"").toLowerCase();
+    return name.indexOf(q) > -1 || (code && code.indexOf(q) > -1);
+  }).sort((a,b)=>b.total - a.total);
+}
+function renderCustomerHits(q){
+  const box = $("a_cust");
+  if (!box) return;
+  if (!q){ box.innerHTML = ""; return; }
+  const hits = customerMatches(q);
+  if (!hits.length){ box.innerHTML = '<div class="empty">مفيش عميل بالاسم ده. اللستة تحت بتفلتر الفواتير زي الأول.</div>'; return; }
+  box.innerHTML = "";
+  hits.forEach(c=>{
+    const d = document.createElement("div");
+    d.className = "row-item";
+    d.style.cursor = "pointer";
+    const meta = [c.code ? esc(c.code) : "", c.phone ? esc(c.phone) : "", arDigits(c.count) + " فاتورة"].filter(Boolean).join(" · ");
+    d.innerHTML = '<div class="main"><div class="t1">' + esc(c.name || "بدون اسم") + '</div>' +
+                  '<div class="t2">' + meta + '</div></div>' +
+                  '<div class="price">' + fmt(c.total) + '</div>';
+    const open = document.createElement("button"); open.className = "mini"; open.textContent = "فتح";
+    open.addEventListener("click", (e)=>{ e.stopPropagation(); openCustomerPage(c.key); });
+    d.append(open);
+    d.addEventListener("click", ()=>openCustomerPage(c.key));
+    box.appendChild(d);
+  });
+}
+function openCustomerPage(key){
+  const c = buildCustomerIndex().find(x=>x.key === key);
+  if (!c) return;
+  $("cp_name").textContent = c.name || "بدون اسم";
+  const meta = [];
+  if (c.code) meta.push('<div class="cp-line"><span>الكود:</span> <b>' + esc(c.code) + '</b></div>');
+  if (c.phone) meta.push('<div class="cp-line"><span>التليفون:</span> <a href="tel:' + esc(String(c.phone).replace(/[^0-9+]/g,"")) + '">' + esc(c.phone) + '</a></div>');
+  if (c.address) meta.push('<div class="cp-line"><span>العنوان:</span> <b>' + esc(c.address) + '</b></div>');
+  if (!c.phone && !c.address) meta.push('<div class="cp-line" style="color:var(--muted)">مفيش بيانات اتصال محفوظة للعميل ده — البيانات دي جاية من الفواتير بس.</div>');
+  $("cp_meta").innerHTML = meta.join("");
+  $("cp_stats").innerHTML =
+    '<div class="cp-stat red"><span>إجمالي المبيعات</span><b>' + fmt(c.total) + '</b></div>' +
+    '<div class="cp-stat"><span>عدد الفواتير</span><b>' + arDigits(c.count) + '</b></div>' +
+    '<div class="cp-stat"><span>أول فاتورة</span><b>' + esc(c.first || "—") + '</b></div>' +
+    '<div class="cp-stat"><span>آخر فاتورة</span><b>' + esc(c.last || "—") + '</b></div>';
+  const box = $("cp_list");
+  box.innerHTML = c.count ? "" : '<div class="empty">مفيش فواتير محفوظة للعميل ده.</div>';
+  c.invoices.forEach(v=>{
+    const d = document.createElement("div");
+    d.className = "row-item";
+    d.innerHTML = '<div class="main"><div class="t1">فاتورة ' + esc(v.no) + '</div>' +
+                  '<div class="t2">' + esc(v.date || "") + ' · ' + (v.items ? v.items.length : 0) + ' صنف</div></div>' +
+                  '<div class="price">' + fmt(v.total) + '</div>';
+    const pdf = document.createElement("button"); pdf.className = "mini"; pdf.textContent = "PDF";
+    pdf.addEventListener("click", ()=>pdfFromArchive(v));
+    const open = document.createElement("button"); open.className = "mini"; open.textContent = "فتح";
+    open.addEventListener("click", ()=>openArchived(v.id));
+    d.append(pdf, open);
+    box.appendChild(d);
+  });
+  showView("customer");
+}
+async function pdfFromArchive(v){
+  if (!v) return;
+  const m = String(v.date||todayISO()).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const data = {
+    cust_name: v.cust_name||"", cust_contact: v.cust_contact||"", cust_addr: v.cust_addr||"",
+    cust_code: v.cust_code||"", inv_no: String(v.no||""),
+    d_day: m?m[3]:"", d_month: m?m[2]:"", d_year: m?m[1]:"",
+    items: (v.items||[]).map(it=>({name:it.name||"", qty:it.qty||"", price:Number(it.price)||0, total:Number(it.total)||0})),
+    total: Number(v.total)||0, fontSize: DB.fontSize
+  };
+  $("busy").classList.add("on");
+  try{
+    const t = document.createElement("canvas"); t.width = 800; t.height = 200;
+    const o = drawInvoice(t, data, 800); data.words = o.words;
+    const pdf = await makePdfBytes(data);
+    const url = URL.createObjectURL(new Blob([pdf], {type:"application/pdf"}));
+    const a = document.createElement("a"); a.href = url; a.download = fileName(data);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 8000);
+    toast("اتنزّلت فاتورة " + (v.no||""));
+  }catch(e){
+    toast("مش قادر أعمل PDF");
+  }finally{
+    $("busy").classList.remove("on");
+  }
+}
+
+function archiveFilter(){
+  const el = $("a_search");
+  const q = (el && el.value ? el.value : "").trim().toLowerCase();
+  if (!q) return DB.invoices.slice();
+  return DB.invoices.filter(v=>{
+    const name = String(v.cust_name||"").toLowerCase();
+    const code = String(v.cust_code||"").toLowerCase();
+    return name.indexOf(q) > -1 || code.indexOf(q) > -1;
+  });
+}
+function renderArchiveSum(list){
+  const el = $("a_sum");
+  if (!el) return;
+  const total = list.reduce((a,v)=>a + (Number(v.total)||0), 0);
+  const n = list.length;
+  const word = n === 0 ? "مفيش فواتير" : (n === 1 ? "فاتورة واحدة" : (n === 2 ? "فاتورتين" : arDigits(n) + " فواتير"));
+  el.textContent = word + " · " + fmt(total) + " جنيه";
+}
 function renderArchive(){
   const box = $("a_list");
+  const list = archiveFilter();
+  const qEl = $("a_search");
+  renderCustomerHits(qEl ? (qEl.value||"").trim().toLowerCase() : "");
+  renderArchiveSum(list);
   if (!DB.invoices.length){ box.innerHTML = '<div class="empty">مفيش فواتير محفوظة لسه. أول ما تعمل PDF الفاتورة بتتحفظ هنا.</div>'; return; }
+  if (!list.length){ box.innerHTML = '<div class="empty">مفيش فواتير للعميل ده. جرّب اسم تاني أو امسح الخانة.</div>'; return; }
   box.innerHTML = "";
-  DB.invoices.slice().sort((a,b)=>String(b.no).localeCompare(String(a.no),"ar",{numeric:true})).forEach(v=>{
+  list.sort((a,b)=>String(b.no).localeCompare(String(a.no),"ar",{numeric:true})).forEach(v=>{
     const d = document.createElement("div");
     d.className = "row-item";
     d.innerHTML = '<div class="main"><div class="t1">فاتورة ' + esc(v.no) + ' — ' + esc(v.cust_name||"بدون اسم") + '</div>' +
@@ -621,7 +793,7 @@ function renderArchive(){
 
 /* ---------- views ---------- */
 function showView(name){
-  ["invoice","products","customers","archive"].forEach(v=>{
+  ["invoice","products","customers","archive","customer"].forEach(v=>{
     $("view-"+v).classList.toggle("hidden", v !== name);
   });
   document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.view === name));
@@ -1139,6 +1311,17 @@ async function init(){
     editingCustomer = null; ["c_code","c_name","c_phone","c_addr"].forEach(id=>$(id).value = "");
     $("c_add").textContent = "إضافة عميل"; $("c_cancel").classList.add("hidden");
   });
+
+  // customer page back
+  const cpBack = $("cp_back");
+  if (cpBack) cpBack.addEventListener("click", ()=>showView("archive"));
+
+  // archive search
+  const aSearch = $("a_search");
+  if (aSearch){
+    aSearch.addEventListener("input", renderArchive);
+    aSearch.addEventListener("search", renderArchive);
+  }
 
   // backup
   $("backupBtn").addEventListener("click", backup);
