@@ -86,12 +86,24 @@ button.text{font:inherit;font-size:13px;font-weight:700;color:var(--muted);backg
 }
 .desk-actions{display:none;gap:10px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
 .desk-actions .primary{flex:1}
+
+#authGate{position:fixed;inset:0;background:#231e21cc;display:grid;place-items:center;z-index:80;padding:16px}
+.authCard{background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.authCard h2{margin:0 0 6px}
+.authCard p{font-size:13.5px;color:#4a4448;line-height:1.6;margin:0 0 12px}
+.authCard input{width:100%;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;direction:ltr;text-align:left}
+.authCard .primary{width:100%}
+.authCard .text{width:100%;margin-top:8px}
+.syncchip{font:inherit;font-size:11.5px;font-weight:700;border:1px solid var(--line);background:#f7f7f8;color:#6b6669;border-radius:999px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.syncchip.ok{color:#0f5132;background:#e9f7ef;border-color:#bfe3cd}
+.syncchip.bad{color:#a2601a;background:#fff8ec;border-color:#f4e0bf}
 </style>
 </head>
 <body>
 
 <div class="topbar">
   <div class="brand"><span class="mark">G</span> فواتير جولدن شيلد</div>
+  <button class="syncchip" id="authBtn">مش داخل</button>
   <div class="sizer" title="حجم خط الفاتورة">
     <button class="szbtn" id="minus">−</button>
     <input id="fsize" type="range" min="7" max="16" step="0.25" value="10.25">
@@ -196,6 +208,18 @@ button.text{font:inherit;font-size:13px;font-weight:700;color:var(--muted);backg
   <button class="primary" id="pdfBtn">تحميل PDF</button>
 </div>
 
+
+<div id="authGate" class="hidden">
+  <div class="authCard">
+    <h2>تسجيل الدخول للمزامنة</h2>
+    <p>اكتب إيميلك، هيجيلك لينك على الجيميل تدوس عليه وخلاص. مفيش كلمة سر، وبكده نفس العملاء والأصناف والفواتير تظهر على الموبايل واللابتوب.</p>
+    <input id="authEmail" type="email" inputmode="email" placeholder="name@gmail.com" autocomplete="email">
+    <button class="primary" id="authSend">ابعتلي لينك الدخول</button>
+    <p class="hint" id="authMsg" hidden></p>
+    <button class="text" id="authClose">كمّل من غير مزامنة دلوقتي</button>
+  </div>
+</div>
+
 <div id="busy">بيتجهّز…</div>
 <div class="toast" id="toast"><span></span></div>
 
@@ -258,7 +282,8 @@ function loadDB(){
     if (typeof o.fontSize === "number" && o.fontSize >= 7 && o.fontSize <= 16) DB.fontSize = o.fontSize;
   }catch(e){}
 }
-function saveDB(){ try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){ toast("مش قادر أحفظ على الجهاز"); } }
+function saveDBLocal(){ try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); }catch(e){ toast("مش قادر أحفظ على الجهاز"); } }
+function saveDB(){ saveDBLocal(); if (typeof sbSoon === "function") sbSoon(); }
 function nextInvoiceNo(){
   const maxSaved = DB.invoices.reduce((m,i)=>Math.max(m, Number(i.no)||0), 0);
   return Math.max(Number(DB.counter)||1, maxSaved+1);
@@ -522,7 +547,7 @@ function renderProductList(){
     const rm = document.createElement("button"); rm.className = "mini danger"; rm.textContent = "حذف";
     rm.addEventListener("click", ()=>{
       if (!confirm("تحذف الصنف «" + p.name + "» من الدليل؟")) return;
-      DB.products = DB.products.filter(x=>x.id !== p.id); saveDB(); renderProductList(); toast("اتحذف");
+      DB.products = DB.products.filter(x=>x.id !== p.id); saveDBLocal(); sbDelete("products", p.id); renderProductList(); toast("اتحذف");
     });
     d.append(ed, rm);
     box.appendChild(d);
@@ -546,7 +571,7 @@ function renderCustomerList(){
     const rm = document.createElement("button"); rm.className = "mini danger"; rm.textContent = "حذف";
     rm.addEventListener("click", ()=>{
       if (!confirm("تحذف العميل «" + c.name + "»؟")) return;
-      DB.customers = DB.customers.filter(x=>x.id !== c.id); saveDB(); renderCustomerList(); renderCustomerSelect(); toast("اتحذف");
+      DB.customers = DB.customers.filter(x=>x.id !== c.id); saveDBLocal(); sbDelete("customers", c.id); renderCustomerList(); renderCustomerSelect(); toast("اتحذف");
     });
     d.append(ed, rm);
     box.appendChild(d);
@@ -567,7 +592,7 @@ function renderArchive(){
     const rm = document.createElement("button"); rm.className = "mini danger"; rm.textContent = "حذف";
     rm.addEventListener("click", ()=>{
       if (!confirm("تحذف فاتورة رقم " + v.no + " من الأرشيف؟")) return;
-      DB.invoices = DB.invoices.filter(x=>x.id !== v.id); saveDB(); renderArchive(); toast("اتحذفت");
+      DB.invoices = DB.invoices.filter(x=>x.id !== v.id); saveDBLocal(); sbDelete("invoices", v.id); renderArchive(); toast("اتحذفت");
     });
     d.append(open, rm);
     box.appendChild(d);
@@ -759,11 +784,184 @@ function setFontSize(v){
   scheduleRender();
 }
 
+
+/* ---------- Supabase sync ---------- */
+const SB = {
+  url: "https://rgbhjggmqlgiszabgjcf.supabase.co",
+  key: "sb_publishable_nfxWuBJEjrZWiWiDV_-mgg_T5M2Gh",
+  session: null,
+  busy: false
+};
+const SB_KEY = "gs_sb_session_v1";
+
+function sbLoadSession(){
+  try{
+    const raw = localStorage.getItem(SB_KEY);
+    if (raw){ const o = JSON.parse(raw); if (o && o.access_token) SB.session = o; }
+  }catch(e){}
+}
+function sbSaveSession(){
+  try{
+    if (SB.session) localStorage.setItem(SB_KEY, JSON.stringify(SB.session));
+    else localStorage.removeItem(SB_KEY);
+  }catch(e){}
+}
+function sbChip(state, text){
+  const b = document.getElementById("authBtn");
+  if (!b) return;
+  b.className = "syncchip " + (state || "");
+  b.textContent = text;
+}
+async function sbRefresh(){
+  if (!SB.session || !SB.session.refresh_token) return false;
+  try{
+    const r = await fetch(SB.url + "/auth/v1/token?grant_type=refresh_token", {
+      method: "POST",
+      headers: { "apikey": SB.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: SB.session.refresh_token })
+    });
+    if (!r.ok) return false;
+    const d = await r.json();
+    SB.session = { access_token: d.access_token, refresh_token: d.refresh_token || SB.session.refresh_token,
+                   email: (d.user && d.user.email) || SB.session.email };
+    sbSaveSession();
+    return true;
+  }catch(e){ return false; }
+}
+async function sbReq(path, opts){
+  opts = opts || {};
+  const doFetch = async ()=>{
+    const h = { "apikey": SB.key, "Content-Type": "application/json" };
+    if (SB.session) h["Authorization"] = "Bearer " + SB.session.access_token;
+    if (opts.headers) Object.assign(h, opts.headers);
+    return fetch(SB.url + path, { method: opts.method || "GET", headers: h, body: opts.body });
+  };
+  let r = await doFetch();
+  if (r.status === 401 && SB.session){
+    const ok = await sbRefresh();
+    if (ok) r = await doFetch();
+  }
+  if (!r.ok){
+    let msg = "";
+    try{ msg = await r.text(); }catch(e){}
+    throw new Error("Supabase " + r.status + ": " + msg.slice(0, 200));
+  }
+  if (r.status === 204) return null;
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+async function sbSendLink(email){
+  const redirect = location.href.split("#")[0];
+  const r = await fetch(SB.url + "/auth/v1/otp?redirect_to=" + encodeURIComponent(redirect), {
+    method: "POST",
+    headers: { "apikey": SB.key, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: email, create_user: true })
+  });
+  if (!r.ok){
+    let m = "";
+    try{ m = await r.text(); }catch(e){}
+    throw new Error(m.slice(0, 200) || ("HTTP " + r.status));
+  }
+  return true;
+}
+async function sbHandleRedirect(){
+  if (!location.hash || location.hash.indexOf("access_token") === -1) return false;
+  const p = new URLSearchParams(location.hash.slice(1));
+  const at = p.get("access_token"), rt = p.get("refresh_token");
+  if (!at) return false;
+  SB.session = { access_token: at, refresh_token: rt, email: "" };
+  try{
+    const u = await sbReq("/auth/v1/user");
+    if (u && u.email) SB.session.email = u.email;
+  }catch(e){}
+  sbSaveSession();
+  history.replaceState(null, "", location.pathname + location.search);
+  return true;
+}
+function rowProduct(p){ return { id: p.id, name: p.name, price: Number(p.price) || 0 }; }
+function rowCustomer(c){ return { id: c.id, code: c.code || "", name: c.name || "", phone: c.phone || "", address: c.address || "" }; }
+function rowInvoice(v){
+  return { id: v.id, no: String(v.no || ""), date: v.date || "", cust: { name: v.cust_name || "", phone: v.cust_contact || "", address: v.cust_addr || "", code: v.cust_code || "" },
+           items: (v.items || []).map(it=>({ pid: it.pid || "", name: it.name || "", qty: it.qty || "", price: it.price, total: it.total })), total: v.total, words: v.words || "" };
+}
+async function sbPull(){
+  const [pr, cu, iv] = await Promise.all([
+    sbReq("/rest/v1/products?select=id,name,price"),
+    sbReq("/rest/v1/customers?select=id,code,name,phone,address"),
+    sbReq("/rest/v1/invoices?select=id,no,date,cust,items,total,words")
+  ]);
+  const remote = { products: (pr||[]).map(rowProduct), customers: (cu||[]).map(rowCustomer), invoices: (iv||[]).map(rowInvoice) };
+  const merge = (local, rem)=>{
+    const byId = new Map(rem.map(x=>[x.id, x]));
+    const out = rem.slice();
+    local.forEach(x=>{ if (!byId.has(x.id)) out.push(x); });
+    return out;
+  };
+  DB.products = merge(DB.products, remote.products);
+  DB.customers = merge(DB.customers, remote.customers);
+  DB.invoices = merge(DB.invoices, remote.invoices);
+  saveDBLocal();
+}
+async function sbPush(){
+  if (!SB.session) return;
+  const uid = null; // user_id defaults to auth.uid() server-side
+  const pr = DB.products.map(p=>({ id: p.id, name: p.name, price: Number(p.price)||0 }));
+  const cu = DB.customers.map(c=>({ id: c.id, code: c.code||"", name: c.name||"", phone: c.phone||"", address: c.address||"" }));
+  const iv = DB.invoices.map(v=>({ id: v.id, no: String(v.no||""), date: v.date||"",
+    cust: { name: v.cust_name||"", phone: v.cust_contact||"", address: v.cust_addr||"", code: v.cust_code||"" },
+    items: (v.items||[]).map(it=>({ pid: it.pid||"", name: it.name||"", qty: it.qty||"", price: it.price, total: it.total })),
+    total: Number(v.total)||0, words: v.words||"" }));
+  const up = async (table, rows)=>{
+    if (!rows.length) return;
+    await sbReq("/rest/v1/" + table + "?on_conflict=id", { method: "POST", body: JSON.stringify(rows),
+      headers: { "Prefer": "resolution=merge-duplicates,return=minimal" } });
+  };
+  await up("products", pr);
+  await up("customers", cu);
+  await up("invoices", iv);
+}
+let sbTimer = null;
+function sbSoon(){
+  if (!SB.session) return;
+  clearTimeout(sbTimer);
+  sbTimer = setTimeout(async ()=>{
+    if (SB.busy) { sbSoon(); return; }
+    SB.busy = true; sbChip("", "بيزامن…");
+    try{ await sbPush(); sbChip("ok", "متزامن"); }
+    catch(e){ sbChip("bad", "مش متزامن"); console.warn(e); }
+    finally{ SB.busy = false; }
+  }, 1200);
+}
+async function sbDelete(table, id){
+  if (!SB.session || !id) return;
+  try{ await sbReq("/rest/v1/" + table + "?id=eq." + encodeURIComponent(id), { method: "DELETE" }); }catch(e){}
+}
+async function sbAfterLogin(){
+  sbChip("", "بيزامن…");
+  try{
+    await sbPull();
+    await sbPush();
+    sbChip("ok", "متزامن");
+    startNewInvoice(); renderProductList(); renderCustomerList(); renderArchive(); renderCustomerSelect();
+  }catch(e){
+    sbChip("bad", "مش متزامن");
+    console.warn(e);
+  }
+}
+function openAuthGate(){
+  const g = document.getElementById("authGate");
+  g.classList.remove("hidden");
+  const em = document.getElementById("authEmail");
+  if (SB.session && SB.session.email) em.value = SB.session.email;
+  em.focus();
+}
+
 /* ---------- init ---------- */
 function loadImage(src){ return new Promise((res, rej)=>{ const im = new Image(); im.onload = ()=>res(im); im.onerror = rej; im.src = src; }); }
 
 async function init(){
   loadDB();
+  sbLoadSession();
   $("fsize").value = DB.fontSize; $("fsizeLabel").textContent = DB.fontSize.toFixed(2);
   try{ await document.fonts.load('700 40px "AlQabas"'); }catch(e){}
   bgImg = await loadImage(BG_SRC);
@@ -864,6 +1062,32 @@ async function init(){
   $("restoreBtn").addEventListener("click", ()=>$("restoreFile").click());
   $("restoreFile").addEventListener("change", (e)=>{ if (e.target.files[0]) restore(e.target.files[0]); e.target.value = ""; });
 
+  // auth + sync wiring
+  document.getElementById("authBtn").addEventListener("click", openAuthGate);
+  document.getElementById("authClose").addEventListener("click", ()=>document.getElementById("authGate").classList.add("hidden"));
+  document.getElementById("authSend").addEventListener("click", async ()=>{
+    const em = document.getElementById("authEmail").value.trim();
+    const msg = document.getElementById("authMsg");
+    msg.hidden = false; msg.textContent = "بيبعت…";
+    try{
+      await sbSendLink(em);
+      msg.textContent = "بعتنالك لينك على " + em + " — افتح الإيميل ودوس على اللينك، والتطبيق هيدخل لوحده.";
+    }catch(e){
+      msg.textContent = "مش قادر أبعت اللينك: " + e.message;
+    }
+  });
+
+  if (await sbHandleRedirect()){
+    document.getElementById("authGate").classList.add("hidden");
+    await sbAfterLogin();
+  } else if (SB.session){
+    sbChip("ok", SB.session.email ? "متزامن" : "متزامن");
+    sbAfterLogin();
+  } else {
+    sbChip("bad", "مش داخل");
+  }
+
+  window.addEventListener("focus", ()=>{ if (SB.session && !SB.busy) sbAfterLogin(); });
   window.addEventListener("resize", scheduleRender);
   document.body.classList.add("ready");
 }
