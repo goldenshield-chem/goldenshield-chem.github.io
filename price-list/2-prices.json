@@ -1,0 +1,115 @@
+{
+  "updated": "2026-12-15",
+  "currency": "ج.م",
+  "pack_kg": 30,
+  "groups": [
+    {
+      "title": "منظفات الغسيل",
+      "color": "teal",
+      "items": [
+        {
+          "id": "soap-yellow",
+          "name": "صابون سائل أصفر",
+          "price": 8,
+          "from": false
+        },
+        {
+          "id": "bril-yellow",
+          "name": "بريل أصفر",
+          "price": 12,
+          "from": false
+        },
+        {
+          "id": "bril-green",
+          "name": "بريل أخضر",
+          "price": 12,
+          "from": false
+        },
+        {
+          "id": "bril-super",
+          "name": "بريل سوبر بالبلسم",
+          "price": 15,
+          "from": false
+        },
+        {
+          "id": "ultra-super",
+          "name": "سوبر ألترا بالبلسم والجلسرين",
+          "price": 20,
+          "from": false
+        },
+        {
+          "id": "clothes-gel",
+          "name": "جل الملابس",
+          "price": 15,
+          "from": true
+        },
+        {
+          "id": "downy",
+          "name": "داوني — منعّم أقمشة",
+          "price": 12,
+          "from": true
+        }
+      ]
+    },
+    {
+      "title": "تنظيف وتعقيم",
+      "color": "indigo",
+      "items": [
+        {
+          "id": "dettol",
+          "name": "ديتول — معقم ومطهر أرضيات",
+          "price": 12,
+          "from": false
+        },
+        {
+          "id": "clorox-colors",
+          "name": "كلوركس الألوان",
+          "price": 15,
+          "from": true
+        },
+        {
+          "id": "glance",
+          "name": "جلانس",
+          "price": 15,
+          "from": false
+        },
+        {
+          "id": "degreaser",
+          "name": "مزيل الدهون",
+          "price": 12,
+          "from": false
+        }
+      ]
+    },
+    {
+      "title": "العناية الشخصية",
+      "color": "plum",
+      "items": [
+        {
+          "id": "handwash",
+          "name": "هاند ووش",
+          "price": 20,
+          "from": true
+        },
+        {
+          "id": "shower-gel",
+          "name": "شاور جل — لافندر / نسيم الصباح / لوكس",
+          "price": 20,
+          "from": true
+        }
+      ]
+    },
+    {
+      "title": "معطرات",
+      "color": "terra",
+      "items": [
+        {
+          "id": "fresheners",
+          "name": "معطرات جو وأرضيات — خوخ، فيتامين سي، نسيم البحر، لافندر، وروائح متعددة",
+          "price": 25,
+          "from": true
+        }
+      ]
+    }
+  ]
+}
