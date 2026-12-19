@@ -78,8 +78,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="application-name" content="تكاليف وتشغيل جولدن شيلد كيم">
-<meta name="apple-mobile-web-app-title" content="تكاليف جولدن شيلد">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تكاليف جولدن شيلد">
 <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <style>
@@ -783,7 +783,7 @@ function seed(){
    it('m_salt',1,false,'الكمية غير محددة في الورقة')
   ]};
  var s={v:34,mats,forms:[f].concat(PRODUCTS14.map(p=>emptyProduct(p.name,p.sell,p.from))).concat([formulaP001(),formulaDW001(),formulaDS001(),formulaGC001(),formulaSF001(),formulaAF001(),formulaHW001(),formulaSH001(),formulaDG001(),formulaBC200(),formulaSR001(),formulaWC001(),formulaWC002(),formulaWC003(),formulaWC004(),formulaFL001(),formulaOC001(),formulaEC001(),formulaSC001(),formulaMC001(),formulaAF002(),formulaAFR001(),formulaFC001(),formulaPL001(),formulaHG001(),formulaGYM001()]),
-  batches:[],exp:[],months:{},priceLog:[],settings:{},quotes:[],purchases:[],suppliers:[]};
+  batches:[],exp:[],months:{},priceLog:[],settings:{},quotes:[],purchases:[],suppliers:[],stock:{},stockMoves:[]};
  applyMarket(s);mergeDupes(s);return s;
 }
 let S;
@@ -1106,6 +1106,11 @@ function migrate(s){
   (s.quotes||[]).forEach(function(q){if(q.supplier)supEnsure(q.supplier)});
   s.v=43;ch=true;
  }
+ if(!(s.v>=44)){
+  s.stock=(s.stock&&typeof s.stock==='object')?s.stock:{};
+  s.stockMoves=Array.isArray(s.stockMoves)?s.stockMoves:[];
+  s.v=44;ch=true;
+ }
  return ch;
 }
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
@@ -1212,7 +1217,7 @@ function calc(f,runKg,ov,rateObj){
 let view='prods',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',purch:'purch',sups:'purch',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stkmat:'mats',purch:'purch',sups:'purch',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  $('#tabs').classList.toggle('hide',view==='card'||view==='report');
@@ -1226,6 +1231,8 @@ function render(){
  else if(view==='impact')a.innerHTML=vImpact(editId);
  else if(view==='purch')a.innerHTML=DESK?dPurch():vPurch();
  else if(view==='sups')a.innerHTML=vSups();
+ else if(view==='stock')a.innerHTML=vStock();
+ else if(view==='stkmat')a.innerHTML=vStkMat(editId);
  else if(view==='exp')a.innerHTML=DESK?dExp():vExp();
  else if(view==='report')a.innerHTML=vReport();
  else if(view==='log')a.innerHTML=DESK?dLog():vLog();
@@ -1413,7 +1420,8 @@ function lastChgHtml(){
 }
 function vMats(){
  const log=(S.priceLog||[]).slice(-5).reverse();
- let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها</h2><button class="btn red sm" onclick="addMat()">+ خامة</button></div>
+ let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها</h2><div class="row" style="gap:6px"><button class="btn dark sm" onclick="setView('stock')">المخزون</button><button class="btn red sm" onclick="addMat()">+ خامة</button></div></div>
+ <p class="note" style="color:#b00020;font-weight:800${stkLowCount()?"":""}">${stkLowCount()?"⚠ "+fnum(stkLowCount())+" خامات تحت الحد الأدنى في المخزون":""}</p>
  <p class="note">غيّر السعر هنا مرة واحدة وتتحدث كل المنتجات. «بالكيلو» = سعر الكجم، «باللتر» = سعر اللتر، «مبلغ ثابت» = تكلفة ثابتة للدفعة (لون، ملح).</p><div style="margin-top:8px">
  <div class="mat" style="font-size:11.5px;color:var(--gray);font-weight:800"><span>الاسم</span><span>السعر (ج)</span><span>الوحدة</span><span></span></div>`;
  S.mats.forEach(m=>{const mc=matCost(m);h+=`<div class="mat"><input value="${esc(m.name)}" oninput="mEdit('${m.id}','name',this.value)">
@@ -1569,7 +1577,7 @@ function makeBatch(){
  const f=frm(editId);const kg=num($('#runKg').value)||f.batchKg;const date=$('#runDate').value;
  const c=calc(f,kg);const no=nextBatchNo(date);
  const b={id:uid(),no,date,fid:f.id,name:f.name,code:f.code||'',kg,total:c.total,perKg:c.perKg,ph:f.ph,phFlag:f.phFlag,mixMin:f.mixMin,mixFlag:f.mixFlag,steps:f.steps,
-  rows:c.rows.map(x=>({name:x.m.name,type:x.m.type,balance:!!x.m.balance&&x.r.bal!==false,q:x.q,u:x.r.u,wkg:x.r.wkg,price:x.price,c:x.c,flag:x.r.flag,note:x.r.note})),
+  rows:c.rows.map(x=>({mid:x.m.id,name:x.m.name,type:x.m.type,balance:!!x.m.balance&&x.r.bal!==false,q:x.q,u:x.r.u,wkg:x.r.wkg,price:x.price,c:x.c,flag:x.r.flag,note:x.r.note})),
   labour:c.labour,remainder:c.remainder,status:'مجدولة',note:''};
  S.batches.unshift(b);save();cardState=b.id;setView('card');
 }
@@ -1616,6 +1624,7 @@ function vMore(){
  <div class="row" style="margin-top:8px"><button class="btn red sm" onclick="doExport()">تنزيل ملف نسخة</button><button class="btn dark sm" onclick="pickImport()">استيراد من ملف</button><input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="$('#bk').value=JSON.stringify(S);$('#bk').select();try{document.execCommand('copy')}catch(e){}">نسخ البيانات</button>
  <button class="btn red sm" onclick="restore()">استرجاع من النص</button><button class="btn ghost sm" onclick="resetAll()">إعادة ضبط كاملة</button></div></div>${importReport()}
+ <div class="card"><h2>مخزون الخامات</h2><p class="note">رصيد كل خامة وقيمة المخزون${stkLowCount()?' • <b style="color:#b00020">'+fnum(stkLowCount())+' تحت الحد الأدنى</b>':''}.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('stock')">فتح المخزون</button></div></div>
  <div class="card"><h2>سجل الموردين (${supList().length})</h2><p class="note">قايمة الموردين اللي بتظهر في «تسجيل فاتورة شراء» وفي «عروض الموردين».</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('sups')">إدارة الموردين</button></div></div>
  <div class="card"><h2>إزاي تضيف تركيبة بسرعة</h2>
  <div class="sumline"><span>1</span><b style="font-weight:700;font-size:13px">من تبويب المنتجات: «+ منتج»، أو افتح المنتج اللي عايز تديله تركيبة</b></div>
@@ -1830,6 +1839,153 @@ function vSups(){
   h+='</tbody></table>';
  } else {
   h+='<div class="list">';L.forEach(function(x){h+=supRow(x,u,false)});h+='</div>';
+ }
+ h+='</div>';
+ return h;
+}
+
+/* ---------- مخزون الخامات ---------- */
+function stkRec(mid){S.stock=S.stock||{};if(!S.stock[mid])S.stock[mid]={open:null,openDate:'',min:null};return S.stock[mid]}
+function stkUnit(m){return (m&&m.type==='L')?'لتر':'كجم'}
+function stkInvMats(){return (S.mats||[]).filter(function(m){return m.type!=='fixed'})}
+function stkMoves(mid){
+ var m=mat(mid),st=stkRec(mid),od=st.openDate||'',out=[];
+ if(st.open!=null&&st.open!==''&&isNum(st.open))out.push({date:od,type:'open',qty:num(st.open),label:'جرد افتتاحي'});
+ (S.purchases||[]).forEach(function(p){
+  if(p.mid!==mid)return;if(od&&p.date&&p.date<od)return;
+  out.push({date:p.date||'',type:'buy',qty:num(p.qty),label:'شراء'+(p.supplier?' — '+p.supplier:'')+(p.invNo?' • فاتورة '+p.invNo:'')});
+ });
+ (S.batches||[]).forEach(function(b){
+  if(od&&b.date&&b.date<od)return;
+  (b.rows||[]).forEach(function(r){
+   var match=(r.mid&&r.mid===mid)||(!r.mid&&r.name===m.name);
+   if(!match)return;
+   var q=r.balance?num(b.remainder):num(r.q);
+   if(q)out.push({date:b.date||'',type:'use',qty:-q,label:'تشغيل '+b.no});
+  });
+ });
+ (S.stockMoves||[]).forEach(function(x){
+  if(x.mid!==mid)return;
+  out.push({date:x.date||'',type:'adj',qty:num(x.qty),label:x.note||'تسوية',mid2:x.id});
+ });
+ out.sort(function(a,b){return (a.date<b.date)?-1:(a.date>b.date?1:0)});
+ return out;
+}
+function stkBal(mid){
+ var st=stkRec(mid),mv=stkMoves(mid);
+ var has=(st.open!=null&&st.open!==''&&isNum(st.open));
+ var bal=has?num(st.open):null;
+ if(has)mv.forEach(function(x){if(x.type!=='open')bal+=x.qty});
+ var last=null;
+ for(var i=mv.length-1;i>=0;i--){if(mv[i].type!=='open'){last=mv[i];break}}
+ return {has:has,balance:bal,moves:mv,last:last,min:(st.min==null||st.min==='')?null:num(st.min)};
+}
+function stkLastPrice(mid){var b=buyList(mid);return b.length?num(b[0].unitPrice):null}
+function stkSet(mid,k,v){
+ var r=stkRec(mid);
+ if(k==='open')r.open=(v===''?null:num(v));
+ else if(k==='min')r.min=(v===''?null:num(v));
+ else r.openDate=v;
+ save();render();
+}
+function stkAdjust(mid){
+ var q=num((($('#stkQty')||{}).value)),d=(($('#stkDate')||{}).value||''),n=(($('#stkNote')||{}).value||'').trim();
+ if(!q){alert('اكتب كمية التسوية (بالسالب لو صرف)');return}
+ S.stockMoves=S.stockMoves||[];
+ S.stockMoves.push({id:'sm_'+uid(),mid:mid,date:d||new Date().toISOString().slice(0,10),qty:q,note:n});
+ save();render();
+}
+function delStkMove(id){
+ if(!confirm('حذف التسوية دي؟'))return;
+ S.stockMoves=(S.stockMoves||[]).filter(function(x){return x.id!==id});save();render();
+}
+function stkRows(){
+ var out=[];
+ stkInvMats().forEach(function(m){
+  var b=stkBal(m.id),lp=stkLastPrice(m.id);
+  var v=(b.balance!=null&&lp!=null)?b.balance*lp:null;
+  out.push({m:m,b:b,v:v,lp:lp,low:(b.min!=null&&b.balance!=null&&b.balance<b.min)});
+ });
+ out.sort(function(x,y){
+  if(x.low!==y.low)return x.low?-1:1;
+  if((x.b.balance==null)!==(y.b.balance==null))return x.b.balance==null?-1:1;
+  return String(x.m.name).localeCompare(String(y.m.name),'ar');
+ });
+ return out;
+}
+function stkMoveTxt(x,m){
+ return (x.type==='use'?'−':'+')+f2(Math.abs(x.qty))+' '+stkUnit(m);
+}
+function stkLowCount(){return stkRows().filter(function(r){return r.low}).length}
+function vStock(){
+ var rows=stkRows();
+ var openMissing=rows.filter(function(r){return r.b.balance==null}).length;
+ var low=rows.filter(function(r){return r.low}).length;
+ var valSum=0,valMissing=0;
+ rows.forEach(function(r){if(r.v==null)valMissing++;else valSum+=r.v});
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">مخزون الخامات ('+rows.length+')</h2>'
+  +'<button class="btn ghost sm" onclick="setView(\'mats\')">الخامات</button></div>'
+  +'<p class="note">الرصيد = الجرد الافتتاحي + المشتريات − الاستهلاك من كارت التشغيل ± التسويات. الحركات اللي قبل تاريخ الجرد مش بتتحسب.</p>'
+  +'<div class="sumline"><span>عليها جرد افتتاحي</span><b>'+(rows.length-openMissing)+' من '+rows.length+'</b></div>'
+  +'<div class="sumline"><span>قيمة المخزون (بآخر سعر شراء)</span><b>'+f2(valSum)+' ج'+(valMissing?' • '+fnum(valMissing)+' خامة بدون تقييم':'')+'</b></div>'
+  +'<div class="sumline"><span>تحت الحد الأدنى</span><b class="'+(low?'miss':'')+'">'+(low?fnum(low)+' خامة':'مفيش')+'</b></div></div>';
+ if(DESK){
+  h+='<div class="card"><h2>الخامات</h2><table class="dt"><thead><tr><th>الخامة</th><th style="width:110px">الرصيد</th><th style="width:70px">الوحدة</th><th style="width:180px">آخر حركة</th><th style="width:130px">قيمة المخزون</th><th style="width:110px">الحد الأدنى</th><th style="width:90px"></th></tr></thead><tbody>';
+  rows.forEach(function(r){
+   var m=r.m,b=r.b;
+   h+='<tr><td><b>'+esc(m.name)+'</b>'+(r.low?' <span class="badge" style="background:#b00020;color:#fff;white-space:nowrap">تحت الحد</span>':'')+'</td>'
+    +'<td style="text-align:center;font-weight:800" class="'+(b.balance==null?'miss':'')+'">'+(b.balance==null?MT:f2(b.balance))+'</td>'
+    +'<td style="text-align:center">'+stkUnit(m)+'</td>'
+    +'<td style="text-align:center;font-size:12px">'+(b.last?esc(b.last.date||'—')+' • '+esc(b.last.label):'—')+'</td>'
+    +'<td style="text-align:center">'+(r.v==null?'<span class="miss">'+MT+'</span>':f2(r.v)+' ج')+'</td>'
+    +'<td style="text-align:center"><input inputmode="decimal" placeholder="بدون" value="'+(b.min==null?'':b.min)+'" onchange="stkSet(\''+m.id+'\',\'min\',this.value)"></td>'
+    +'<td><button class="btn ghost sm" onclick="setView(\'stkmat\',\''+m.id+'\')">تفاصيل</button></td></tr>';
+  });
+  h+='</tbody></table></div>';
+ } else {
+  h+='<div class="card"><h2>الخامات</h2><div class="list">';
+  rows.forEach(function(r){
+   var m=r.m,b=r.b;
+   h+='<div class="li"><div style="width:100%"><div class="row" style="justify-content:space-between"><b>'+esc(m.name)+'</b>'
+    +'<b class="'+(b.balance==null?'miss':'')+'" style="font-size:14px">'+(b.balance==null?MT:f2(b.balance)+' '+stkUnit(m))+'</b></div>'
+    +(r.low?'<div style="font-size:11.5px;color:#b00020;font-weight:800">تحت الحد الأدنى ('+f2(b.min)+' '+stkUnit(m)+')</div>':'')
+    +'<div class="dim" style="font-size:11.5px">'+(b.last?'آخر حركة: '+esc(b.last.date||'—')+' • '+esc(b.last.label):'مفيش حركات')+'</div>'
+    +'<div class="dim" style="font-size:11.5px">قيمة المخزون: '+(r.v==null?'<span class="miss">'+MT+'</span>':f2(r.v)+' ج')+'</div>'
+    +'<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="setView(\'stkmat\',\''+m.id+'\')">تفاصيل وتسوية</button></div></div></div>';
+  });
+  h+='</div></div>';
+ }
+ return h;
+}
+function vStkMat(mid){
+ var m=mat(mid);if(!m)return '<div class="card">الخامة مش موجودة</div>';
+ var st=stkRec(mid),b=stkBal(mid),lp=stkLastPrice(mid),unit=stkUnit(m);
+ var v=(b.balance!=null&&lp!=null)?b.balance*lp:null;
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">'+esc(m.name)+'</h2>'
+  +'<button class="btn ghost sm" onclick="setView(\'stock\')">رجوع للمخزون</button></div>'
+  +'<div class="sumline big"><span>الرصيد الحالي</span><span class="'+(b.balance==null?'miss':'')+'">'+(b.balance==null?MT:f2(b.balance)+' '+unit)+'</span></div>'
+  +'<div class="sumline"><span>قيمة المخزون (بآخر سعر شراء'+(lp!=null?' '+f2(lp)+' ج':'')+')</span><b>'+(v==null?'<span class="miss">'+MT+'</span>':f2(v)+' ج')+'</b></div>'
+  +'<div class="sumline"><span>الحد الأدنى</span><b>'+(b.min==null?MT:f2(b.min)+' '+unit)+'</b></div></div>';
+ h+='<div class="card"><h2>الجرد الافتتاحي والحد الأدنى</h2><div class="grid2">'
+  +'<div><label>رصيد أول المدة ('+unit+')</label><input inputmode="decimal" placeholder="'+MT+'" value="'+(st.open==null?'':st.open)+'" onchange="stkSet(\''+mid+'\',\'open\',this.value)"></div>'
+  +'<div><label>تاريخ الجرد</label><input type="date" value="'+(st.openDate||'')+'" onchange="stkSet(\''+mid+'\',\'openDate\',this.value)"></div>'
+  +'<div><label>حد أدنى (اختياري)</label><input inputmode="decimal" placeholder="بدون" value="'+(st.min==null?'':st.min)+'" onchange="stkSet(\''+mid+'\',\'min\',this.value)"></div>'
+  +'</div><p class="note">الحركات اللي قبل تاريخ الجرد مش بتتحسب في الرصيد.</p></div>';
+ h+='<div class="card"><h2>تسوية</h2><div class="grid2">'
+  +'<div><label>الكمية ('+unit+')</label><input id="stkQty" inputmode="decimal" placeholder="بالسالب لو صرف"></div>'
+  +'<div><label>التاريخ</label><input id="stkDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div></div>'
+  +'<div style="margin-top:8px"><label>السبب / ملاحظة</label><input id="stkNote" placeholder="مثال: جرد، تالف، فرق وزن"></div>'
+  +'<div class="row" style="margin-top:8px"><button class="btn red" onclick="stkAdjust(\''+mid+'\')">حفظ التسوية</button></div></div>';
+ h+='<div class="card"><h2>حركة الخامة ('+b.moves.length+')</h2>';
+ if(!b.moves.length)h+='<p class="note">مفيش حركات.</p>';
+ else {
+  h+='<div class="list">';
+  b.moves.slice().reverse().forEach(function(x){
+   h+='<div class="li"><div><b style="color:'+(x.type==='use'?'#b00020':'#0a7a2f')+'">'+stkMoveTxt(x,m)+'</b>'
+    +'<small>'+esc(x.date||'—')+' • '+esc(x.label)+'</small></div>'
+    +((x.type==='adj'&&x.mid2)?'<button class="del" onclick="delStkMove(\''+x.mid2+'\')">×</button>':'')+'</div>';
+  });
+  h+='</div>';
  }
  h+='</div>';
  return h;
@@ -2090,7 +2246,7 @@ function dEdit(){
 
 function dMats(){
  const log=(S.priceLog||[]).slice(-5).reverse();
- let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها ('+S.mats.length+')</h2><button class="btn red" onclick="addMat()">+ خامة</button></div>'
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها ('+S.mats.length+')</h2><div class="row" style="gap:8px"><button class="btn dark" onclick="setView(\'stock\')">المخزون</button><button class="btn red" onclick="addMat()">+ خامة</button></div></div>'
   +'<p class="note">غيّر السعر هنا مرة واحدة وتتحدث كل المنتجات. «بالكيلو» = سعر الكجم، «باللتر» = سعر اللتر، «مبلغ ثابت» = تكلفة ثابتة للدفعة (لون، ملح).</p>'
   +'<div class="row" style="margin-top:8px">'+searchBox('qm','بحث باسم الخامة')+'</div></div>';
  h+='<div class="card"><table class="dt" id="qmT"><thead><tr><th>الخامة</th><th style="width:100px">النوع</th><th style="width:120px">السعر المستخدم</th><th style="width:150px">المصدر</th><th style="width:100px">التاريخ</th><th style="width:110px">سعر السوق</th><th style="width:56px"></th><th style="width:40px"></th></tr></thead><tbody>';
@@ -2207,6 +2363,9 @@ function dMore(){
   +'<button class="btn red sm" onclick="restore()">استرجاع من النص</button>'
   +'<button class="btn ghost sm" onclick="resetAll()">إعادة ضبط كاملة</button></div>'
   +'<p class="note">بعد أي استيراد بيظهرلك جدول: عدد الخامات والمنتجات والمشتريات قبل وبعد، وعلامة ✓ لو كل حاجة وصلت.</p></div>';
+ h+='<div class="card"><h2>مخزون الخامات</h2>'
+  +'<p class="note">رصيد كل خامة من الجرد الافتتاحي + المشتريات − استهلاك التشغيل، وقيمة المخزون بآخر سعر شراء'+(stkLowCount()?' • <b style="color:#b00020">'+fnum(stkLowCount())+' خامات تحت الحد الأدنى</b>':'')+'.</p>'
+  +'<div class="row" style="margin-top:8px"><button class="btn dark" onclick="setView(\'stock\')">فتح المخزون</button></div></div>';
  h+='<div class="card"><h2>سجل الموردين ('+supList().length+')</h2>'
   +'<p class="note">قايمة الموردين اللي بتظهر في «تسجيل فاتورة شراء» وفي «عروض الموردين». بتتحدث لوحدها من أي مورد اتكتب قبل كده.</p>'
   +'<div class="row" style="margin-top:8px"><button class="btn dark" onclick="setView(\'sups\')">إدارة الموردين</button></div></div>';
