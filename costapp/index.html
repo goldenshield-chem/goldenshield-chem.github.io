@@ -1278,6 +1278,7 @@ function render(){
  else if(view==='report')a.innerHTML=vReport();
  else if(view==='log')a.innerHTML=DESK?dLog():vLog();
  else if(view==='more')a.innerHTML=DESK?dMore():vMore();
+ if(view==='purch')purPackHint();
  if(view==='edit')refreshSum();
  if(view==='run')refreshRun();
 }
@@ -1470,6 +1471,7 @@ function vMats(){
  <select onchange="mEdit('${m.id}','type',this.value)"><option value="kg"${m.type==='kg'?' selected':''}>كجم</option><option value="L"${m.type==='L'?' selected':''}>لتر</option><option value="fixed"${m.type==='fixed'?' selected':''}>ثابت</option></select>
  <button class="del" onclick="delMat('${m.id}')">×</button></div>
  <div class="mrow"><button class="lnk" onclick="setView('mat','${m.id}')">عروض الموردين والمشتريات</button><span style="color:${srcColor(mc.src)};font-size:11.5px;font-weight:800">${mc.src==='missing'?MT:esc(mc.label)+(mc.date?' • '+esc(mc.date):'')}</span></div>
+ ${matPackLine(m)}
  ${m.market?`<div style="font-size:11.5px;margin:-4px 0 6px;color:#8a5a00">${m.marketUsed?'استرشادي':'سوق'}: <b>${f2(m.market.price)} ج</b> • ${esc(m.market.supplier)} • ${dmy(m.market.date)}${m.market.url?` • <a href="${esc(m.market.url)}" target="_blank" style="color:#8a5a00">المصدر</a>`:''}</div>`:''}
  ${m.needsName?'<div style="font-size:11.5px;color:#b00020;margin:-4px 0 6px;font-weight:700">محتاج اسم علمي من علاء</div>':''}
  ${m.note?`<div style="font-size:11.5px;color:var(--gray);margin:-4px 0 6px">${m.priceMissing?'<span class="miss">سعر ناقص</span> • ':''}${esc(m.note)}${m.updatedAt?' • آخر تعديل '+arDate(m.updatedAt):''}</div>`:(m.updatedAt?`<div style="font-size:11.5px;color:var(--gray);margin:-4px 0 6px">آخر تعديل ${arDate(m.updatedAt)}</div>`:'')}`});
@@ -1482,6 +1484,67 @@ function vMats(){
  return h;
 }
 function mEdit(id,k,v){const m=mat(id);m[k]=v;save()}
+/* ---- وحدة الشراء (عبوة) للخامة ---- */
+const PACKNAMES=['شكارة','برميل','عبوة','كرتونة','تنك'];
+let packOpen='';
+function matPack(m){m.pack=m.pack||{name:'',size:null};return m.pack}
+function matPackUnit(m){
+ var p=m.pack;
+ if(!p||!p.size||!num(p.size))return null;
+ return {name:p.name||'عبوة',size:num(p.size),unit:(m.type==='L'?'لتر':'كجم')};
+}
+function matPackUnitPrice(m){
+ var u=matPackUnit(m);
+ if(!u||!isNum(m.packPrice)||!num(m.packPrice))return null;
+ return num(m.packPrice)/u.size;
+}
+function matPackSet(id,k,v){
+ var m=mat(id);if(!m)return;
+ matPack(m);
+ if(k==='size')m.pack.size=(v===''?null:num(v));
+ else if(k==='name')m.pack.name=String(v||'');
+ else if(k==='packPrice')m.packPrice=(v===''?null:num(v));
+ applyPackPrice(m);
+ save();render();
+}
+function applyPackPrice(m){
+ var up=matPackUnitPrice(m);
+ if(up==null)return;
+ var before=num(m.price);
+ m.price=Math.round(up*10000)/10000;
+ m.priceOverride=true;m.priceMissing=false;m.updatedAt=new Date().toISOString();
+ if(Math.abs(before-m.price)>1e-9){
+  S.priceLog=S.priceLog||[];
+  S.priceLog.push({id:'p_'+uid(),mid:m.id,name:m.name,from:before,to:m.price,at:new Date().toISOString()});
+  if(S.priceLog.length>300)S.priceLog=S.priceLog.slice(-300);
+ }
+}
+function matPackClear(id){
+ var m=mat(id);if(!m)return;
+ if(!confirm('تشيل عبوة الشراء من «'+m.name+'»؟ سعر الوحدة اللي اتحسب منها هيفضل زي ما هو.'))return;
+ m.pack={name:'',size:null};m.packPrice=null;save();render();
+}
+function togglePack(id){packOpen=(packOpen===id?'':id);render()}
+function matPackLine(m){
+ var u=matPackUnit(m),up=matPackUnitPrice(m);
+ var txt=u?(u.name+' '+f2(u.size)+' '+u.unit+(up!=null?(' = '+f2(num(m.packPrice))+' ج → '+f2(up)+' ج/'+u.unit):' (اكتب سعر العبوة)')):'مفيش عبوة — الخامة بتتشرى بال'+((m.type==='L')?'لتر':'كيلو');
+ var open=(packOpen===m.id);
+ var h='<div class="mrow" style="align-items:center;gap:8px;flex-wrap:wrap">'
+  +'<button class="lnk" onclick="togglePack(\''+m.id+'\')">وحدة الشراء: '+esc(txt)+'</button>';
+ if(open){
+  h+='<div style="width:100%;display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 6px">'
+   +'<select onchange="matPackSet(\''+m.id+'\',\'name\',this.value)" style="max-width:120px"><option value="">— النوع —</option>'
+   +PACKNAMES.map(function(n){return '<option value="'+n+'"'+((m.pack&&m.pack.name===n)?' selected':'')+'>'+n+'</option>'}).join('')
+   +'</select>'
+   +'<input inputmode="decimal" placeholder="وزن العبوة '+((m.type==='L')?'لتر':'كجم')+'" value="'+((m.pack&&m.pack.size)?m.pack.size:'')+'" onchange="matPackSet(\''+m.id+'\',\'size\',this.value)" style="max-width:150px">'
+   +'<input inputmode="decimal" placeholder="سعر العبوة (ج)" value="'+(isNum(m.packPrice)?m.packPrice:'')+'" onchange="matPackSet(\''+m.id+'\',\'packPrice\',this.value)" style="max-width:150px">'
+   +(up!=null?'<b style="color:#0a7a2f;font-size:13px">= '+f2(up)+' ج/'+((m.type==='L')?'لتر':'كجم')+'</b>':'')
+   +(u?'<button class="btn ghost sm" onclick="matPackClear(\''+m.id+'\')">شيل العبوة</button>':'')
+   +'</div>';
+ }
+ h+='</div>';
+ return h;
+}
 function matFocus(id){const m=mat(id);_mPrev={id,price:num(m.price)}}
 function matBlur(id){
  const m=mat(id),now=num(m.price);
@@ -1699,6 +1762,10 @@ function quoteList(mid){
 function unitOk(p,m){var u=p.unit||'كجم';if(u==='كجم')return true;return !!(m&&m.type==='L')}
 function matCost(m){
  if(!m)return {price:0,src:'missing',label:MT,date:'',supplier:''};
+ if(m.priceOverride&&num(m.price)>0){
+  var po=(m.pack&&m.pack.size&&m.packPrice)?(' (من عبوة '+m.pack.name+' '+f2(m.pack.size)+' بسعر '+f2(m.packPrice)+' ج)'):'';
+  return {price:num(m.price),src:'manual',label:'سعر علاء'+po,date:m.updatedAt?dmy(String(m.updatedAt).slice(0,10)):'',supplier:'',n:0,avg:null};
+ }
  var allB=buyList(m.id);
  var b=allB.filter(function(p){return unitOk(p,m)});
  if(allB.length&&!b.length){
@@ -2213,15 +2280,27 @@ function invProdPick(fid){
  invProd=fid;
  var f=frm(fid);if(!f)return;
  var c=calc(f);
- var el=document.getElementById('ivPrice');
- if(el&&c.sell!=null)el.value=String(Math.round(c.sell*100)/100);
  var pe=document.getElementById('ivPack');
  if(pe)pe.innerHTML=invPackOptions(f,'');
  invPack='';invUnit='kg';
  var ue=document.getElementById('ivUnit');if(ue)ue.value=invUnit;
+ var el=document.getElementById('ivPrice');
+ if(el){
+  var sp=c.sellKg;
+  if(!isNum(sp))sp=c.sell;
+  if(isNum(sp)&&num(sp)>0)el.value=String(Math.round(num(sp)*100)/100);
+ }
  invPreview();
 }
-function invUnitPick(v){invUnit=v;invPreview()}
+function invUnitPick(v){
+ invUnit=v;
+ var f=frm(invProd);
+ if(f){var c=calc(f);var el=document.getElementById('ivPrice');
+  var sp=(v==='L')?c.sellL:c.sellKg;
+  if(sp!=null&&el)el.value=String(Math.round(sp*100)/100);
+ }
+ invPreview();
+}
 function invPackPick(v){
  if(v==='__custom'){
   var sz=window.prompt('مقاس العبوة بالكيلو أو اللتر (مثال: 60):','');
@@ -2819,10 +2898,13 @@ function vPurch(){
   +'<div class="grid2"><div><label>المورد</label><select id="pSup" onchange="pickSupplier(this.value,\'p\')">'+supOptions(purSup)+'</select></div>'
   +'<div><label>رقم الفاتورة</label><input id="pInv" value="'+esc(purInv)+'" placeholder="اختياري" oninput="purInv=this.value"></div>'
   +'<div><label>التاريخ</label><input id="pDate" type="date" value="'+esc(purDate)+'" oninput="purDate=this.value"></div>'
-  +'<div><label>الخامة</label><select id="pMat">'+S.mats.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'
+  +'<div><label>الخامة</label><select id="pMat" onchange="purPackHint()">'+S.mats.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'
   +'<div><label>الكمية</label><input id="pQty" inputmode="decimal" placeholder="كجم / لتر"></div>'
   +'<div><label>الوحدة</label><select id="pUnit"><option value="كجم">كجم</option><option value="لتر">لتر</option></select></div>'
-  +'<div><label>سعر الوحدة (ج)</label><input id="pPrice" inputmode="decimal"></div></div>'
+  +'<div><label>سعر الوحدة (ج)</label><input id="pPrice" inputmode="decimal"></div>'
+  +'<div><label>أو: عدد العبوات</label><input id="pPacks" inputmode="decimal" placeholder="مثال: 2" oninput="purPackCalc()"></div>'
+  +'<div><label>أو: سعر العبوة (ج)</label><input id="pPackPrice" inputmode="decimal" placeholder="سعر البرميل كامل" oninput="purPackCalc()"></div></div>'
+  +'<div id="pPackHint" class="note" style="margin-top:6px"></div>'
   +'<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="setView(\'sups\')">إدارة الموردين ('+supList().length+')</button></div>'
   +'<div id="pPrev" class="note" style="margin-top:6px"></div>'
   +'<div class="row" style="margin-top:8px"><button class="btn red" onclick="addPurchase(1)">حفظ وإضافة سطر تاني</button><button class="btn ghost" onclick="addPurchase(0)">حفظ</button></div>'
@@ -2836,6 +2918,24 @@ function vPurch(){
  });
  h+='</div>';
  return h;
+}
+function purPackHint(){
+ var m=mat((($('#pMat')||{}).value||''));
+ var el=document.getElementById('pPackHint');if(!el)return;
+ var u=matPackUnit(m),up=matPackUnitPrice(m);
+ if(u)el.innerHTML='العبوة المسجلة: <b>'+esc(u.name+' '+f2(u.size)+' '+u.unit)+'</b>'+(up!=null?(' بسعر '+f2(num(m.packPrice))+' ج → <b>'+f2(up)+' ج/'+u.unit+'</b>'):'');
+ else el.innerHTML='الخامة دي ملهاش عبوة مسجلة — اكتب وزنها على طول، أو سجّل عبوتها من تاب الخامات.';
+}
+function purPackCalc(){
+ var m=mat((($('#pMat')||{}).value||''));
+ var u=matPackUnit(m);if(!u)return;
+ var n=num((($('#pPacks')||{}).value));
+ if(!n)return;
+ var q=document.getElementById('pQty');if(q)q.value=String(Math.round(n*u.size*1000)/1000);
+ var us=document.getElementById('pUnit');if(us)us.value=(m.type==='L'?'لتر':'كجم');
+ var pp=(($('#pPackPrice')||{}).value||'');
+ var price=(isNum(pp)&&num(pp)>0)?num(pp):(isNum(m.packPrice)?num(m.packPrice):null);
+ if(price!=null){var pe=document.getElementById('pPrice');if(pe)pe.value=String(Math.round((price/u.size)*10000)/10000)}
 }
 function addPurchase(again){
  var sup=($('#pSup').value||'').trim(),mid=$('#pMat').value,qty=num($('#pQty').value),price=num($('#pPrice').value),date=$('#pDate').value,inv=($('#pInv').value||'').trim(),un=$('#pUnit')?$('#pUnit').value:'كجم';
@@ -3078,7 +3178,8 @@ function dMats(){
    +'<td style="text-align:center" class="dim">'+(mc.date||'—')+'</td>'
    +'<td style="text-align:center" class="dim">'+(m.market?f2(m.market.price):'—')+'</td>'
    +'<td><button class="btn ghost sm" onclick="setView(\'mat\',\''+m.id+'\')">عروض</button></td>'
-   +'<td><button class="del" onclick="delMat(\''+m.id+'\')">×</button></td></tr>'});
+   +'<td><button class="del" onclick="delMat(\''+m.id+'\')">×</button></td></tr>'
+   +'<tr data-n="'+esc(String(m.name).toLowerCase())+'"><td colspan="8" style="padding:0 10px 10px;border-top:0">'+matPackLine(m)+'</td></tr>'});
  h+='</tbody></table></div>';
  h+='<div class="card"><h2>أثر تغيير الأسعار</h2><div id="lastchg">'+lastChgHtml()+'</div>';
  if(log.length>1){h+='<div style="margin-top:8px"><label>آخر التغييرات</label>';
@@ -3096,10 +3197,13 @@ function dPurch(){
   +'<div><label>المورد</label><select id="pSup" onchange="pickSupplier(this.value,\'p\')">'+supOptions(purSup)+'</select></div>'
   +'<div><label>رقم الفاتورة</label><input id="pInv" value="'+esc(purInv)+'" placeholder="اختياري" oninput="purInv=this.value"></div>'
   +'<div><label>التاريخ</label><input id="pDate" type="date" value="'+esc(purDate)+'" oninput="purDate=this.value"></div>'
-  +'<div><label>الخامة</label><select id="pMat">'+S.mats.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'
+  +'<div><label>الخامة</label><select id="pMat" onchange="purPackHint()">'+S.mats.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'
   +'<div><label>الكمية</label><input id="pQty" inputmode="decimal" placeholder="كجم / لتر"></div>'
   +'<div><label>الوحدة</label><select id="pUnit"><option value="كجم">كجم</option><option value="لتر">لتر</option></select></div>'
-  +'<div><label>سعر الوحدة (ج)</label><input id="pPrice" inputmode="decimal" onkeydown="if(event.key===\'Enter\')addPurchase(0)"></div></div>'
+  +'<div><label>سعر الوحدة (ج)</label><input id="pPrice" inputmode="decimal" onkeydown="if(event.key===\'Enter\')addPurchase(0)"></div>'
+  +'<div><label>أو: عدد العبوات</label><input id="pPacks" inputmode="decimal" placeholder="مثال: 2" oninput="purPackCalc()"></div>'
+  +'<div><label>أو: سعر العبوة (ج)</label><input id="pPackPrice" inputmode="decimal" placeholder="سعر البرميل كامل" oninput="purPackCalc()"></div></div>'
+  +'<div id="pPackHint" class="note" style="margin-top:6px"></div>'
   +'<div class="row" style="margin-top:10px"><button class="btn red" onclick="addPurchase(1)">حفظ وإضافة سطر تاني</button><button class="btn ghost" onclick="addPurchase(0)">حفظ</button><button class="btn ghost" onclick="setView(\'sups\')">إدارة الموردين ('+supList().length+')</button></div>'
   +'<p class="note">بعد الحفظ، سعر الخامة في التكلفة بيتحول لآخر سعر شراء، وكل المنتجات اللي فيها الخامة بتتحدث فورًا.</p></div>';
  h+='<div class="card"><h2>سجل المشتريات ('+list.length+')</h2><div class="sumline big"><span>إجمالي المشتريات</span><span>'+f2(total)+' ج</span></div>'
