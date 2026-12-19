@@ -2134,24 +2134,99 @@ function invTotal(items){
  return (items||[]).reduce(function(s,it){return s+num(it.qty)*num(it.price)},0);
 }
 /* مسودة الفاتورة */
-let invCust='',invDate=null,invPay='credit',invDue='',invItems=[],invNote='';
-function invDraftReset(){invCust='';invDate=null;invPay='credit';invDue='';invItems=[];invNote=''}
+let invCust='',invDate=null,invPay='credit',invDue='',invItems=[],invNote='',invProd='',invUnit='kg',invPack='';
+function invDraftReset(){invCust='';invDate=null;invPay='credit';invDue='';invItems=[];invNote='';invProd='';invUnit='kg';invPack=''}
 function invAddItem(){
  var fid=(($('#ivProd')||{}).value||'');
  var q=num((($('#ivQty')||{}).value));
  var p=(($('#ivPrice')||{}).value||'');
- if(!fid||!q||!isNum(p)){alert('اختار المنتج واكتب الكمية والسعر');return}
+ if(!fid||!q||!isNum(p)){alert('اختار المنتج واكتب الكمية وسعر الكيلو/اللتر');return}
  var f=frm(fid);if(!f)return;
+ var unit=(invUnit==='L'?'لتر':'كجم');
+ var it={fid:fid,name:f.name,qty:q,price:num(p),unit:unit,uw:1,uk:(invUnit==='L'?'L':'kg')};
+ var pk=invPackFind(f,invPack),n=num((($('#ivPackN')||{}).value));
+ if(pk&&n){it.pk=pk.label;it.pkN=n;it.pkSize=pk.size}
  invItems=invItems||[];
- invItems.push({fid:fid,name:f.name,qty:q,price:num(p),unit:(($('#ivUnit')||{}).value||'لتر')});
+ invItems.push(it);
  save();render();
 }
 function invDelItem(i){invItems.splice(i,1);save();render()}
+function invPackOptions(f,sel){
+ var h='<option value="">بدون عبوة — الكمية كجم/لتر على طول</option>',seen={};
+ (f&&f.packs||[]).forEach(function(p){
+  var sz=num(p.size);if(!sz)return;
+  var isL=(p.unit==='L'),k='p'+sz+(isL?'L':'K');
+  if(seen[k])return;seen[k]=1;
+  h+='<option value="'+k+'"'+(k===sel?' selected':'')+'>عبوة '+f2(sz)+' '+(isL?'لتر':'كجم')+'</option>';
+ });
+ return h;
+}
+function invPackFind(f,k){
+ if(!k)return null;
+ var sz=0,kind='kg';
+ (f&&f.packs||[]).forEach(function(p){
+  var s0=num(p.size);if(!s0)return;
+  var isL=(p.unit==='L');
+  if(('p'+s0+(isL?'L':'K'))===k){sz=s0;kind=isL?'L':'kg'}
+ });
+ if(!sz)return null;
+ return {k:k,size:sz,kind:kind,label:'عبوة '+f2(sz)+' '+(kind==='L'?'لتر':'كجم')};
+}
+function itUW(it){
+ if(it&&it.uw!=null&&it.uk)return {w:num(it.uw),k:it.uk};
+ var u=String((it&&it.unit)||'');
+ if(u.indexOf('عبوة')<0&&u.indexOf('كجم')>=0)return {w:1,k:'kg'};
+ if(u.indexOf('عبوة')<0&&u.indexOf('لتر')>=0)return {w:1,k:'L'};
+ var m=u.match(/([\d.]+)\s*(كجم|لتر)/);
+ if(m)return {w:num(m[1]),k:(m[2]==='لتر'?'L':'kg')};
+ return {w:null,k:'none'};
+}
+function itWeight(it){var u=itUW(it);return u.w==null?null:num(it.qty)*u.w}
+function wtTxt(v,k){return f2(v)+' '+(k==='kg'?'كجم':'لتر')}
+function invWeights(inv){
+ var kg=0,L=0;
+ (inv&&inv.items||[]).forEach(function(it){
+  var u=itUW(it);if(u.w==null)return;
+  var t=num(it.qty)*u.w;
+  if(u.k==='kg')kg+=t;else if(u.k==='L')L+=t;
+ });
+ return {kg:kg,L:L};
+}
+function invPreview(){
+ var el=document.getElementById('ivPrev');if(!el)return;
+ var ul=(invUnit==='L'?'لتر':'كجم');
+ var q=num((($('#ivQty')||{}).value)),pr=(($('#ivPrice')||{}).value||'');
+ var f=frm(invProd),p=invPackFind(f,invPack),n=num((($('#ivPackN')||{}).value));
+ var pre='';
+ if(p&&n)pre=f2(n)+' × '+esc(p.label)+' = '+f2(n*p.size)+' '+ul+' — ';
+ if(!q){el.textContent=pre+'اكتب الكمية';return}
+ el.textContent=pre+'الكمية '+f2(q)+' '+ul+(isNum(pr)?(' × '+f2(num(pr))+' = '+f2(q*num(pr))+' ج'):'');
+}
 function invProdPick(fid){
+ invProd=fid;
  var f=frm(fid);if(!f)return;
  var c=calc(f);
  var el=document.getElementById('ivPrice');
  if(el&&c.sell!=null)el.value=String(Math.round(c.sell*100)/100);
+ var pe=document.getElementById('ivPack');
+ if(pe)pe.innerHTML=invPackOptions(f,'');
+ invPack='';invUnit='kg';
+ var ue=document.getElementById('ivUnit');if(ue)ue.value=invUnit;
+ invPreview();
+}
+function invUnitPick(v){invUnit=v;invPreview()}
+function invPackPick(v){
+ invPack=v;
+ var f=frm(invProd),p=invPackFind(f,v);
+ if(p){invUnit=p.kind;var ue=document.getElementById('ivUnit');if(ue)ue.value=invUnit}
+ invPackCalc();
+}
+function invPackCalc(){
+ var f=frm(invProd),p=invPackFind(f,invPack);
+ var n=num((($('#ivPackN')||{}).value));
+ var qe=document.getElementById('ivQty');
+ if(p&&n&&qe)qe.value=String(Math.round(n*p.size*1000)/1000);
+ invPreview();
 }
 function invSave(){
  if(!invCust){alert('اختار العميل');return}
@@ -2203,15 +2278,20 @@ function newInvCard(){
   +(invPay!=='cash'?'<div><label>تاريخ الاستحقاق</label><input type="date" value="'+esc(invDue)+'" onchange="invDue=this.value"></div>':'<div></div>')
   +'</div>';
  h+='<div class="grid2" style="margin-top:8px"><div><label>الصنف</label><select id="ivProd" onchange="invProdPick(this.value)">'
-  +'<option value="">— اختر المنتج —</option>'+S.forms.map(function(f){return '<option value="'+f.id+'">'+esc(f.name)+'</option>'}).join('')+'</select></div>'
-  +'<div><label>الكمية</label><input id="ivQty" inputmode="decimal" placeholder="مثال: 20"></div>'
-  +'<div><label>الوحدة</label><select id="ivUnit"><option value="لتر">لتر</option><option value="كجم">كجم</option><option value="عبوة">عبوة</option></select></div>'
-  +'<div><label>سعر الوحدة (ج)</label><input id="ivPrice" inputmode="decimal" placeholder="سعر البيع"></div></div>'
+  +'<option value="">— اختر المنتج —</option>'+S.forms.map(function(f){return '<option value="'+f.id+'"'+(f.id===invProd?' selected':'')+'>'+esc(f.name)+'</option>'}).join('')+'</select></div>'
+  +'<div><label>الوحدة</label><select id="ivUnit" onchange="invUnitPick(this.value)"><option value="kg"'+(invUnit==='kg'?' selected':'')+'>كجم</option><option value="L"'+(invUnit==='L'?' selected':'')+'>لتر</option></select></div>'
+  +'<div><label>العبوة (اختياري)</label><select id="ivPack" onchange="invPackPick(this.value)">'+invPackOptions(frm(invProd),invPack)+'</select></div>'
+  +'<div><label>عدد العبوات</label><input id="ivPackN" inputmode="decimal" placeholder="مثال: 6" oninput="invPackCalc()"></div>'
+  +'<div><label>الكمية (كجم / لتر)</label><input id="ivQty" inputmode="decimal" placeholder="مثال: 360" oninput="invPreview()"></div>'
+  +'<div><label>سعر الوحدة (ج / كجم أو لتر)</label><input id="ivPrice" inputmode="decimal" placeholder="سعر الكيلو/اللتر"></div></div>'
+  +'<p class="note" id="ivPrev" style="margin-top:6px">اختار الصنف والكمية، أو اختار العبوة وعددها عشان الكمية تتطلع لوحدها.</p>'
   +'<div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="invAddItem()">+ إضافة صنف</button></div>';
  if((invItems||[]).length){
   h+='<div class="list" style="margin-top:8px">';
   invItems.forEach(function(it,i){
-   h+='<div class="li"><div><b>'+esc(it.name)+'</b><small>'+f2(it.qty)+' '+esc(it.unit)+' × '+f2(it.price)+' ج = '+f2(num(it.qty)*num(it.price))+' ج</small></div>'
+   var iu=itUW(it),iw=itWeight(it);
+   var pkNote=it.pk?(' • '+f2(it.pkN)+' × '+it.pk):'';
+   h+='<div class="li"><div><b>'+esc(it.name)+'</b><small>'+f2(it.qty)+' '+esc(it.unit||'')+' × '+f2(it.price)+' ج = '+f2(num(it.qty)*num(it.price))+' ج'+pkNote+'</small></div>'
     +'<button class="del" onclick="invDelItem('+i+')">×</button></div>';
   });
   h+='</div><div class="sumline big"><span>الإجمالي</span><span>'+f2(invTotal(invItems))+' ج</span></div>';
@@ -2269,8 +2349,13 @@ function vInv(id){
   +'<div class="sumline"><span>المتبقي</span><b class="'+(st.rest>0?'miss':'')+'">'+f2(st.rest)+' ج</b></div></div>';
  h+='<div class="card"><h2>الأصناف ('+(inv.items||[]).length+')</h2>';
  (inv.items||[]).forEach(function(it){
-  h+='<div class="sumline"><span>'+esc(it.name)+'</span><b>'+f2(it.qty)+' '+esc(it.unit)+' × '+f2(it.price)+' = '+f2(num(it.qty)*num(it.price))+' ج</b></div>';
+  var pkNote=it.pk?(' <span class="dim">('+f2(it.pkN)+' × '+esc(it.pk)+')</span>'):'';
+  h+='<div class="sumline"><span>'+esc(it.name)+pkNote+'</span><b>'+f2(it.qty)+' '+esc(it.unit||'')+' × '+f2(it.price)+' = '+f2(num(it.qty)*num(it.price))+' ج</b></div>';
  });
+ var iw0=invWeights(inv);
+ if(iw0.kg>0||iw0.L>0){
+  h+='<div class="sumline"><span>إجمالي الوزن</span><b>'+(iw0.kg>0?wtTxt(iw0.kg,'kg'):'')+(iw0.kg>0&&iw0.L>0?' + ':'')+(iw0.L>0?wtTxt(iw0.L,'L'):'')+'</b></div>';
+ }
  if(inv.note)h+='<p class="note">'+esc(inv.note)+'</p>';
  h+='</div>';
  if(inv.payType!=='cash'&&st.rest>0){
@@ -2612,16 +2697,20 @@ function vInvPrint(id){
   +'<div><b>التاريخ:</b> '+esc(inv.date)+'</div>'
   +'<div><b>نوع الدفع:</b> '+esc(inv.payType==='cash'?'نقدي':'آجل'+(inv.dueDate?' — يستحق '+inv.dueDate:''))+'</div>'
   +'</div>';
- h+='<table><thead><tr><th>الصنف</th><th style="width:120px">الكمية</th><th style="width:110px">السعر</th><th style="width:130px">الإجمالي</th></tr></thead><tbody>';
- if(!(inv.items||[]).length)h+='<tr><td colspan="4">مفيش أصناف</td></tr>';
+ h+='<table><thead><tr><th>الصنف</th><th style="width:110px">الكمية</th><th style="width:80px">الوحدة</th><th style="width:115px">سعر الوحدة</th><th style="width:130px">الإجمالي</th></tr></thead><tbody>';
+ if(!(inv.items||[]).length)h+='<tr><td colspan="5">مفيش أصناف</td></tr>';
  (inv.items||[]).forEach(function(it){
-  h+='<tr><td class="n">'+esc(it.name)+'</td><td>'+f2(it.qty)+' '+esc(it.unit||'لتر')+'</td><td>'+f2(it.price)+'</td><td>'+f2(num(it.qty)*num(it.price))+'</td></tr>';
+  var u=String(it.unit||'');
+  var ul=(u==='كجم'||u==='لتر')?u:(u.indexOf('لتر')>=0?'لتر':'كجم');
+  h+='<tr><td class="n">'+esc(it.name)+(it.pk?'<div style="font-size:10.5px;color:#666">'+f2(it.pkN)+' × '+esc(it.pk)+'</div>':'')+'</td><td>'+f2(it.qty)+'</td><td>'+esc(ul)+'</td><td>'+f2(it.price)+'</td><td>'+f2(num(it.qty)*num(it.price))+'</td></tr>';
  });
  h+='</tbody></table>';
  h+='<div class="tots"><table><tbody>'
   +'<tr><td>الإجمالي قبل الخصم</td><td style="text-align:left">'+f2(t.items)+' ج</td></tr>'
   +(t.disc?'<tr><td>الخصم</td><td style="text-align:left">− '+f2(t.disc)+' ج</td></tr>':'')
   +(t.vat?'<tr><td>ضريبة القيمة المضافة ١٤٪</td><td style="text-align:left">'+f2(t.vat)+' ج</td></tr>':'')
+  +(function(){var w=invWeights(inv);if(!(w.kg>0||w.L>0))return '';
+     return '<tr><td>إجمالي الوزن</td><td style="text-align:left">'+(w.kg>0?wtTxt(w.kg,'kg'):'')+(w.kg>0&&w.L>0?' + ':'')+(w.L>0?wtTxt(w.L,'L'):'')+'</td></tr>';})()
   +'<tr class="net"><td>الإجمالي النهائي</td><td style="text-align:left">'+f2(t.net)+' ج</td></tr>'
   +(inv.payType==='cash'?'<tr><td>مدفوع نقدي</td><td style="text-align:left">'+f2(t.net)+' ج</td></tr>'
     :'<tr><td>المحصّل</td><td style="text-align:left">'+f2(st.paid)+' ج</td></tr><tr><td>المتبقي</td><td style="text-align:left">'+f2(st.rest)+' ج</td></tr>')
