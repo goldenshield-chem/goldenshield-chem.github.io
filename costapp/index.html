@@ -1224,7 +1224,7 @@ function calc(f,runKg,ov,rateObj){
 let view='prods',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stkmat:'mats',purch:'purch',sups:'purch',sales:'sales',inv:'sales',custs:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stkmat:'mats',purch:'purch',sups:'purch',sales:'sales',inv:'sales',custs:'sales',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  $('#tabs').classList.toggle('hide',view==='card'||view==='report');
@@ -1243,6 +1243,7 @@ function render(){
  else if(view==='sales')a.innerHTML=vSales();
  else if(view==='inv')a.innerHTML=vInv(editId);
  else if(view==='custs')a.innerHTML=vCusts();
+ else if(view==='pl')a.innerHTML=vPL();
  else if(view==='exp')a.innerHTML=DESK?dExp():vExp();
  else if(view==='report')a.innerHTML=vReport();
  else if(view==='log')a.innerHTML=DESK?dLog():vLog();
@@ -1634,7 +1635,7 @@ function vMore(){
  <div class="row" style="margin-top:8px"><button class="btn red sm" onclick="doExport()">تنزيل ملف نسخة</button><button class="btn dark sm" onclick="pickImport()">استيراد من ملف</button><input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="$('#bk').value=JSON.stringify(S);$('#bk').select();try{document.execCommand('copy')}catch(e){}">نسخ البيانات</button>
  <button class="btn red sm" onclick="restore()">استرجاع من النص</button><button class="btn ghost sm" onclick="resetAll()">إعادة ضبط كاملة</button></div></div>${importReport()}
- <div class="card"><h2>المبيعات والخزنة</h2><p class="note">فواتير بيع، تحصيل، أرصدة العملاء، وصافي الخزنة.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('sales')">فتح المبيعات</button></div></div>
+ <div class="card"><h2>المبيعات والخزنة</h2><p class="note">فواتير بيع، تحصيل، أرصدة العملاء، وصافي الخزنة.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('sales')">فتح المبيعات</button><button class="btn ghost sm" onclick="setView('pl')">التقرير الشهري</button></div></div>
  <div class="card"><h2>مخزون الخامات</h2><p class="note">رصيد كل خامة وقيمة المخزون${stkLowCount()?' • <b style="color:#b00020">'+fnum(stkLowCount())+' تحت الحد الأدنى</b>':''}.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('stock')">فتح المخزون</button></div></div>
  <div class="card"><h2>سجل الموردين (${supList().length})</h2><p class="note">قايمة الموردين اللي بتظهر في «تسجيل فاتورة شراء» وفي «عروض الموردين».</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('sups')">إدارة الموردين</button></div></div>
  <div class="card"><h2>إزاي تضيف تركيبة بسرعة</h2>
@@ -2136,7 +2137,7 @@ function vSales(){
  var creditOpen=0;
  list.forEach(function(inv){var st=invStatus(inv);creditOpen+=st.rest});
  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المبيعات</h2>'
-  +'<div class="row" style="gap:6px"><button class="btn ghost sm" onclick="setView(\'custs\')">العملاء</button></div></div>'
+  +'<div class="row" style="gap:6px"><button class="btn ghost sm" onclick="setView(\'pl\')">التقرير الشهري</button><button class="btn ghost sm" onclick="setView(\'custs\')">العملاء</button></div></div>'
   +'<div class="sumline"><span>إجمالي الفواتير</span><b>'+f2(list.reduce(function(s,x){return s+num(x.total)},0))+' ج ('+list.length+' فاتورة)</b></div>'
   +'<div class="sumline"><span>متبقي على العملاء (آجل)</span><b class="'+(creditOpen>0?'miss':'')+'">'+f2(creditOpen)+' ج</b></div>'
   +'<div class="sumline"><span>المقبوض (نقدي + تحصيلات)</span><b>'+f2(ct.inTotal)+' ج</b></div>'
@@ -2244,6 +2245,77 @@ function vCusts(){
   h+='</div>';
  }
  h+='</div>';
+ return h;
+}
+
+/* ---------- التقرير الشهري (مبيعات + تكلفة + مصاريف + ربح) ---------- */
+let plM=null;
+function plMonthList(){
+ var s={};
+ (S.invoices||[]).forEach(function(x){var m=String(x.date||'').slice(0,7);if(m)s[m]=1});
+ (S.exp||[]).forEach(function(x){if(x.month)s[x.month]=1});
+ Object.keys(S.months||{}).forEach(function(m){s[m]=1});
+ s[curMonth()]=1;
+ return Object.keys(s).sort().reverse();
+}
+function plCalc(m){
+ var invs=(S.invoices||[]).filter(function(x){return String(x.date||'').slice(0,7)===m});
+ var sales=0,cogs=0,miss=0,n=invs.length;
+ invs.forEach(function(inv){
+  sales+=num(inv.total);
+  (inv.items||[]).forEach(function(it){
+   var f=frm(it.fid);
+   if(!f){miss++;return}
+   var c=calc(f);
+   if(c.incomplete){miss++;return}
+   var u=String(it.unit||'لتر');
+   var uc=(u==='كجم')?c.perKg:(u==='لتر'?c.costLTotal:null);
+   if(uc==null){miss++;return}
+   cogs+=num(it.qty)*uc;
+  });
+ });
+ var t=monthTotals(m);
+ var collected=(S.receipts||[]).filter(function(r){return String(r.date||'').slice(0,7)===m}).reduce(function(s,r){return s+num(r.amount)},0);
+ var cashIn=invs.filter(function(x){return x.payType==='cash'}).reduce(function(s,x){return s+num(x.total)},0);
+ var due=0;
+ invs.forEach(function(x){var st=invStatus(x);due+=st.rest});
+ var rows=(S.exp||[]).filter(function(e){return e.month===m||(e.rec&&e.month<=m)}).slice();
+ rows.sort(function(a,b){return num(b.amount)-num(a.amount)});
+ return {m:m,invs:invs,n:n,sales:sales,cogs:cogs,miss:miss,gross:sales-cogs,
+  exp:t.total,direct:t.direct,indirect:t.indirect,dep:t.dep,depMissing:t.depMissing,
+  net:sales-cogs-t.total,collected:collected,cashIn:cashIn,due:due,top:rows.slice(0,5)};
+}
+function vPL(){
+ var m=plM||activeMonth()||curMonth();
+ var d=plCalc(m);
+ var h='<div class="row noprint" style="margin-bottom:8px"><button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>'
+  +'<button class="btn ghost" onclick="setView(\'sales\')">رجوع للمبيعات</button></div>';
+ h+='<div class="card noprint"><div class="grid2"><div><label>الشهر</label><select onchange="plM=this.value;render()">'
+  +plMonthList().map(function(x){return '<option value="'+x+'"'+(x===m?' selected':'')+'>'+mLabel(x)+'</option>'}).join('')+'</select></div></div>'
+  +'<div class="sumline"><span>فواتير الشهر</span><b>'+fnum(d.n)+' فاتورة</b></div>'
+  +'<div class="sumline"><span>تحصيلات الشهر</span><b>'+f2(d.collected)+' ج</b></div>'
+  +'<div class="sumline"><span>متبقي على العملاء من فواتير الشهر</span><b class="'+(d.due>0?'miss':'')+'">'+f2(d.due)+' ج</b></div></div>';
+ h+='<div class="sheet"><div class="hd"><img src="'+LOGO+'"><div><div class="co">جولدن شيلد كيم</div><div class="ti">تقرير شهري — '+mLabel(m)+'</div></div></div>';
+ h+='<table><tr><th>البند</th><th>المبلغ (ج)</th></tr>'
+  +'<tr><td class="n">المبيعات</td><td>'+f2(d.sales)+'</td></tr>'
+  +'<tr><td class="n">تكلفة المبيعات</td><td>'+(d.miss?'<span class="miss">'+MT+' جزئيًا</span>':f2(d.cogs))+'</td></tr>'
+  +'<tr><th class="n">مجمل الربح</th><th>'+f2(d.gross)+'</th></tr>'
+  +'<tr><td class="n">مصاريف مباشرة</td><td>'+f2(d.direct)+'</td></tr>'
+  +'<tr><td class="n">مصاريف غير مباشرة</td><td>'+f2(d.indirect)+'</td></tr>'
+  +'<tr><td class="n">منها إهلاك أصول</td><td>'+(d.depMissing?MT:f2(d.dep))+'</td></tr>'
+  +'<tr><td class="n">إجمالي المصاريف</td><td>'+f2(d.exp)+'</td></tr>'
+  +'<tr><th class="n">صافي الربح</th><th class="'+(d.net<0?'miss':'')+'">'+f2(d.net)+'</th></tr>'
+  +'</table>';
+ h+='<div class="meta"><div><b>المقبوض نقدي من فواتير الشهر:</b> '+f2(d.cashIn)+' ج</div><div><b>التحصيلات:</b> '+f2(d.collected)+' ج</div>'
+  +'<div><b>متبقي على العملاء:</b> '+f2(d.due)+' ج</div><div><b>إنتاج الشهر:</b> '+((S.months[m]||{}).prodL>0?f2((S.months[m]||{}).prodL)+' لتر':MT)+'</div></div>';
+ h+='<div style="margin-top:10px"><b>أكبر بنود المصاريف</b></div><table style="margin-top:4px"><tr><th>#</th><th>البند</th><th>النوع</th><th>المبلغ (ج)</th></tr>';
+ if(!d.top.length)h+='<tr><td colspan="4">مفيش مصاريف مسجلة للشهر ده</td></tr>';
+ d.top.forEach(function(e,i){
+  h+='<tr><td>'+(i+1)+'</td><td class="n">'+esc(e.name)+'</td><td>'+(e.kind==='direct'?'مباشر':'غير مباشر')+'</td><td>'+f2(e.amount)+'</td></tr>';
+ });
+ h+='</table>';
+ if(d.miss)h+='<div class="warnbox">فيه '+fnum(d.miss)+' صنف في فواتير الشهر تكلفته مش معروفة (منتج ناقص تركيبة أو وحدة «عبوة» من غير تحديد حجم)، فتكلفة المبيعات أقل من الحقيقي.</div>';
+ h+='<div class="sig"><div>المحاسب</div><div>المدير</div><div>التاريخ</div></div></div>';
  return h;
 }
 
@@ -2621,7 +2693,7 @@ function dMore(){
   +'<p class="note">بعد أي استيراد بيظهرلك جدول: عدد الخامات والمنتجات والمشتريات قبل وبعد، وعلامة ✓ لو كل حاجة وصلت.</p></div>';
  h+='<div class="card"><h2>المبيعات والخزنة</h2>'
   +'<p class="note">فواتير البيع للعملاء، التحصيل الجزئي والكامل، ورصيد كل عميل وصافي الخزنة.</p>'
-  +'<div class="row" style="margin-top:8px"><button class="btn dark" onclick="setView(\'sales\')">فتح المبيعات</button></div></div>';
+  +'<div class="row" style="margin-top:8px"><button class="btn dark" onclick="setView(\'sales\')">فتح المبيعات</button><button class="btn ghost" onclick="setView(\'pl\')">التقرير الشهري</button></div></div>';
  h+='<div class="card"><h2>مخزون الخامات</h2>'
   +'<p class="note">رصيد كل خامة من الجرد الافتتاحي + المشتريات − استهلاك التشغيل، وقيمة المخزون بآخر سعر شراء'+(stkLowCount()?' • <b style="color:#b00020">'+fnum(stkLowCount())+' خامات تحت الحد الأدنى</b>':'')+'.</p>'
   +'<div class="row" style="margin-top:8px"><button class="btn dark" onclick="setView(\'stock\')">فتح المخزون</button></div></div>';
