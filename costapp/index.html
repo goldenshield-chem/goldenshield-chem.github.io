@@ -79,8 +79,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="application-name" content="تكاليف وتشغيل جولدن شيلد كيم">
 <meta name="apple-mobile-web-app-title" content="تكاليف جولدن شيلد">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <style>
 .miss{color:#b00020;font-weight:800}
@@ -783,7 +783,7 @@ function seed(){
    it('m_salt',1,false,'الكمية غير محددة في الورقة')
   ]};
  var s={v:34,mats,forms:[f].concat(PRODUCTS14.map(p=>emptyProduct(p.name,p.sell,p.from))).concat([formulaP001(),formulaDW001(),formulaDS001(),formulaGC001(),formulaSF001(),formulaAF001(),formulaHW001(),formulaSH001(),formulaDG001(),formulaBC200(),formulaSR001(),formulaWC001(),formulaWC002(),formulaWC003(),formulaWC004(),formulaFL001(),formulaOC001(),formulaEC001(),formulaSC001(),formulaMC001(),formulaAF002(),formulaAFR001(),formulaFC001(),formulaPL001(),formulaHG001(),formulaGYM001()]),
-  batches:[],exp:[],months:{},priceLog:[],settings:{},quotes:[],purchases:[]};
+  batches:[],exp:[],months:{},priceLog:[],settings:{},quotes:[],purchases:[],suppliers:[]};
  applyMarket(s);mergeDupes(s);return s;
 }
 let S;
@@ -1100,6 +1100,12 @@ function migrate(s){
   });
   s.v=42;ch=true;
  }
+ if(!(s.v>=43)){
+  s.suppliers=Array.isArray(s.suppliers)?s.suppliers:[];
+  (s.purchases||[]).forEach(function(p){if(p.supplier)supEnsure(p.supplier)});
+  (s.quotes||[]).forEach(function(q){if(q.supplier)supEnsure(q.supplier)});
+  s.v=43;ch=true;
+ }
  return ch;
 }
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
@@ -1206,7 +1212,7 @@ function calc(f,runKg,ov,rateObj){
 let view='prods',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',purch:'purch',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',purch:'purch',sups:'purch',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  $('#tabs').classList.toggle('hide',view==='card'||view==='report');
@@ -1219,6 +1225,7 @@ function render(){
  else if(view==='mat')a.innerHTML=vMat(editId);
  else if(view==='impact')a.innerHTML=vImpact(editId);
  else if(view==='purch')a.innerHTML=DESK?dPurch():vPurch();
+ else if(view==='sups')a.innerHTML=vSups();
  else if(view==='exp')a.innerHTML=DESK?dExp():vExp();
  else if(view==='report')a.innerHTML=vReport();
  else if(view==='log')a.innerHTML=DESK?dLog():vLog();
@@ -1609,6 +1616,7 @@ function vMore(){
  <div class="row" style="margin-top:8px"><button class="btn red sm" onclick="doExport()">تنزيل ملف نسخة</button><button class="btn dark sm" onclick="pickImport()">استيراد من ملف</button><input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="$('#bk').value=JSON.stringify(S);$('#bk').select();try{document.execCommand('copy')}catch(e){}">نسخ البيانات</button>
  <button class="btn red sm" onclick="restore()">استرجاع من النص</button><button class="btn ghost sm" onclick="resetAll()">إعادة ضبط كاملة</button></div></div>${importReport()}
+ <div class="card"><h2>سجل الموردين (${supList().length})</h2><p class="note">قايمة الموردين اللي بتظهر في «تسجيل فاتورة شراء» وفي «عروض الموردين».</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('sups')">إدارة الموردين</button></div></div>
  <div class="card"><h2>إزاي تضيف تركيبة بسرعة</h2>
  <div class="sumline"><span>1</span><b style="font-weight:700;font-size:13px">من تبويب المنتجات: «+ منتج»، أو افتح المنتج اللي عايز تديله تركيبة</b></div>
  <div class="sumline"><span>2</span><b style="font-weight:700;font-size:13px">اكتب الاسم والكود وحجم الدفعة (مثلا 1000 كجم)</b></div>
@@ -1696,7 +1704,7 @@ function vMat(id){
    +(q.note?'<div class="sumline"><span>ملاحظات</span><b style="font-weight:600">'+esc(q.note)+'</b></div>':'')
    +'<div class="row" style="margin-top:6px"><button class="btn '+(q.chosen?'ghost':'red')+' sm" onclick="chooseQuote(\''+q.id+'\')">'+(q.chosen?'شيل الاختيار':'اختار العرض ده')+'</button><button class="del" onclick="delQuote(\''+q.id+'\')">×</button></div></div>';
  });
- h+='<div class="grid2" style="margin-top:8px"><div><label>المورد</label><input id="qSup" placeholder="اسم المورد"></div><div><label>السعر (ج)</label><input id="qPrice" inputmode="decimal"></div>'
+ h+='<div class="grid2" style="margin-top:8px"><div><label>المورد</label><select id="qSup" onchange="pickSupplier(this.value,\'q\')">'+supOptions('')+'</select></div><div><label>السعر (ج)</label><input id="qPrice" inputmode="decimal"></div>'
   +'<div><label>العبوة / الكمية</label><input id="qPack" placeholder="مثال: شيكارة 25 كجم"></div><div><label>التركيز</label><input id="qConc" placeholder="مثال: 70%"></div>'
   +'<div><label>التاريخ</label><input id="qDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div><label>صالح لحد</label><input id="qValid" type="date"></div></div>'
   +'<div style="margin-top:8px"><label>ملاحظات</label><input id="qNote"></div>'
@@ -1714,6 +1722,7 @@ function vMat(id){
 function addQuote(mid){
  var sup=($('#qSup').value||'').trim(),price=num($('#qPrice').value);
  if(!sup||!price){alert('اكتب المورد والسعر');return}
+ supEnsure(sup);
  var before=matCost(mat(mid)).price;
  S.quotes=S.quotes||[];
  S.quotes.push({id:'q_'+uid(),mid:mid,supplier:sup,price:price,pack:($('#qPack').value||'').trim(),
@@ -1743,6 +1752,89 @@ function delQuote(id){
  save();render();
 }
 
+/* ---------- سجل الموردين ---------- */
+function supNorm(n){return String(n==null?'':n).replace(/\s+/g,' ').trim().toLowerCase()}
+function supList(){return (S.suppliers||[]).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'ar')})}
+function supFind(n){var k=supNorm(n);if(!k)return null;return (S.suppliers||[]).filter(function(x){return supNorm(x.name)===k})[0]||null}
+function supEnsure(n){
+ var nm=String(n==null?'':n).replace(/\s+/g,' ').trim();if(!nm)return null;
+ var e=supFind(nm);if(e)return e;
+ S.suppliers=S.suppliers||[];
+ var o={id:'sp_'+uid(),name:nm,phone:'',note:''};S.suppliers.push(o);return o;
+}
+function supOptions(sel){
+ var L=supList();
+ var h='<option value="">— اختر المورد —</option>';
+ L.forEach(function(x){h+='<option value="'+esc(x.name)+'"'+(supNorm(x.name)===supNorm(sel)?' selected':'')+'>'+esc(x.name)+'</option>'});
+ h+='<option value="__new">+ مورد جديد…</option>';
+ return h;
+}
+function pickSupplier(v,which){
+ if(v==='__new'){
+  var nm=window.prompt('اسم المورد الجديد:','');
+  if(nm&&nm.trim()){var sp=supEnsure(nm);save();
+   if(which==='q'){var el=document.getElementById('qSup');if(el)el.value=sp.name}
+   else{purSup=sp.name}
+   render();return}
+  if(which==='q'){var el2=document.getElementById('qSup');if(el2)el2.value=''}
+  else{purSup=''}
+  render();return;
+ }
+ if(which!=='q')purSup=v;
+}
+function supSet(id,k,v){var x=(S.suppliers||[]).filter(function(y){return y.id===id})[0];if(!x)return;x[k]=String(v||'').trim();save();render()}
+function addSupplier(){
+ var nm=(($('#sName')||{}).value||'').replace(/\s+/g,' ').trim();
+ var ph=(($('#sPhone')||{}).value||'').trim();
+ if(!nm){alert('اكتب اسم المورد');return}
+ if(supFind(nm)){alert('المورد ده موجود بالفعل في القايمة');return}
+ S.suppliers=S.suppliers||[];
+ S.suppliers.push({id:'sp_'+uid(),name:nm,phone:ph,note:''});
+ save();render();
+}
+function delSupplier(id){
+ var x=(S.suppliers||[]).filter(function(y){return y.id===id})[0];if(!x)return;
+ if(!confirm('حذف المورد «'+x.name+'» من القايمة؟ المشتريات والعروض القديمة هتفضل زي ما هي.'))return;
+ S.suppliers=S.suppliers.filter(function(y){return y.id!==id});save();render();
+}
+function supUsage(){
+ var u={};
+ (S.purchases||[]).forEach(function(p){var k=supNorm(p.supplier);if(k)u[k]=(u[k]||0)+1});
+ (S.quotes||[]).forEach(function(q){var k=supNorm(q.supplier);if(k)u[k]=(u[k]||0)+1});
+ return u;
+}
+function supRow(s,u,desk){
+ var n=u[supNorm(s.name)]||0;
+ if(desk){
+  return '<tr><td><b>'+esc(s.name)+'</b></td>'
+   +'<td><input value="'+esc(s.phone||'')+'" placeholder="تليفون / ملاحظة" onchange="supSet(\''+s.id+'\',\'phone\',this.value)"></td>'
+   +'<td style="text-align:center">'+(n?fnum(n):'—')+'</td>'
+   +'<td><button class="del" onclick="delSupplier(\''+s.id+'\')">×</button></td></tr>';
+ }
+ return '<div class="li"><div style="width:100%"><div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(s.name)+'</b><button class="del" onclick="delSupplier(\''+s.id+'\')">×</button></div>'
+  +'<input value="'+esc(s.phone||'')+'" placeholder="تليفون / ملاحظة" style="margin-top:6px" onchange="supSet(\''+s.id+'\',\'phone\',this.value)">'
+  +'<div class="dim" style="font-size:11.5px;margin-top:4px">'+(n?'مستخدم في '+fnum(n)+' حركة':'لسه مش مستخدم')+'</div></div></div>';
+}
+function vSups(){
+ var L=supList(),u=supUsage();
+ var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">سجل الموردين ('+L.length+')</h2><button class="btn ghost sm" onclick="setView(\'purch\')">رجوع للمشتريات</button></div>'
+  +'<p class="note">القايمة دي بتتخزن مع بياناتك، وبتظهر في «تسجيل فاتورة شراء» وفي «عروض الموردين» جوه شاشة الخامة.</p>'
+  +'<div class="grid2" style="margin-top:8px"><div><label>اسم المورد</label><input id="sName" placeholder="اسم المورد"></div>'
+  +'<div><label>تليفون / ملاحظة</label><input id="sPhone" placeholder="اختياري"></div></div>'
+  +'<div class="row" style="margin-top:8px"><button class="btn red" onclick="addSupplier()">إضافة مورد</button></div></div>';
+ h+='<div class="card"><h2>الموردين</h2>';
+ if(!L.length){h+='<p class="note">مفيش موردين لسه. ضيف أول مورد من الفورم اللي فوق.</p>';}
+ else if(DESK){
+  h+='<table class="dt"><thead><tr><th>المورد</th><th style="width:320px">تليفون / ملاحظة</th><th style="width:130px">حركات</th><th style="width:44px"></th></tr></thead><tbody>';
+  L.forEach(function(x){h+=supRow(x,u,true)});
+  h+='</tbody></table>';
+ } else {
+  h+='<div class="list">';L.forEach(function(x){h+=supRow(x,u,false)});h+='</div>';
+ }
+ h+='</div>';
+ return h;
+}
+
 /* ---------- المشتريات ---------- */
 let purSup='',purDate=null,purInv='';
 function vPurch(){
@@ -1750,13 +1842,14 @@ function vPurch(){
  var list=(S.purchases||[]).slice().sort(function(a,b){return (a.date<b.date)?1:(a.date>b.date?-1:0)});
  var total=list.reduce(function(s,p){return s+num(p.qty)*num(p.unitPrice)},0);
  var h='<div class="card"><h2>تسجيل فاتورة شراء</h2>'
-  +'<div class="grid2"><div><label>المورد</label><input id="pSup" value="'+esc(purSup)+'" placeholder="اسم المورد" oninput="purSup=this.value"></div>'
+  +'<div class="grid2"><div><label>المورد</label><select id="pSup" onchange="pickSupplier(this.value,\'p\')">'+supOptions(purSup)+'</select></div>'
   +'<div><label>رقم الفاتورة</label><input id="pInv" value="'+esc(purInv)+'" placeholder="اختياري" oninput="purInv=this.value"></div>'
   +'<div><label>التاريخ</label><input id="pDate" type="date" value="'+esc(purDate)+'" oninput="purDate=this.value"></div>'
   +'<div><label>الخامة</label><select id="pMat">'+S.mats.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'
   +'<div><label>الكمية</label><input id="pQty" inputmode="decimal" placeholder="كجم / لتر"></div>'
   +'<div><label>الوحدة</label><select id="pUnit"><option value="كجم">كجم</option><option value="لتر">لتر</option></select></div>'
   +'<div><label>سعر الوحدة (ج)</label><input id="pPrice" inputmode="decimal"></div></div>'
+  +'<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="setView(\'sups\')">إدارة الموردين ('+supList().length+')</button></div>'
   +'<div id="pPrev" class="note" style="margin-top:6px"></div>'
   +'<div class="row" style="margin-top:8px"><button class="btn red" onclick="addPurchase(1)">حفظ وإضافة سطر تاني</button><button class="btn ghost" onclick="addPurchase(0)">حفظ</button></div>'
   +'<p class="note">بعد الحفظ، سعر الخامة في التكلفة بيتحول لآخر سعر شراء، وكل المنتجات اللي فيها الخامة بتتحدث فورًا.</p></div>';
@@ -1773,6 +1866,7 @@ function vPurch(){
 function addPurchase(again){
  var sup=($('#pSup').value||'').trim(),mid=$('#pMat').value,qty=num($('#pQty').value),price=num($('#pPrice').value),date=$('#pDate').value,inv=($('#pInv').value||'').trim(),un=$('#pUnit')?$('#pUnit').value:'كجم';
  if(!sup||!qty||!price){alert('اكتب المورد والكمية وسعر الوحدة');return}
+ supEnsure(sup);
  var before=matCost(mat(mid)).price;
  S.purchases=S.purchases||[];
  S.purchases.push({id:'pu_'+uid(),mid:mid,supplier:sup,invNo:inv,date:date,qty:qty,unitPrice:price,unit:un});
@@ -2025,14 +2119,14 @@ function dPurch(){
  const list=(S.purchases||[]).slice().sort(function(a,b){return (a.date<b.date)?1:(a.date>b.date?-1:0)});
  const total=list.reduce(function(s,p){return s+num(p.qty)*num(p.unitPrice)},0);
  let h='<div class="card"><h2>تسجيل فاتورة شراء</h2><div class="grid4">'
-  +'<div><label>المورد</label><input id="pSup" value="'+esc(purSup)+'" placeholder="اسم المورد" oninput="purSup=this.value"></div>'
+  +'<div><label>المورد</label><select id="pSup" onchange="pickSupplier(this.value,\'p\')">'+supOptions(purSup)+'</select></div>'
   +'<div><label>رقم الفاتورة</label><input id="pInv" value="'+esc(purInv)+'" placeholder="اختياري" oninput="purInv=this.value"></div>'
   +'<div><label>التاريخ</label><input id="pDate" type="date" value="'+esc(purDate)+'" oninput="purDate=this.value"></div>'
   +'<div><label>الخامة</label><select id="pMat">'+S.mats.map(function(m){return '<option value="'+m.id+'">'+esc(m.name)+'</option>'}).join('')+'</select></div>'
   +'<div><label>الكمية</label><input id="pQty" inputmode="decimal" placeholder="كجم / لتر"></div>'
   +'<div><label>الوحدة</label><select id="pUnit"><option value="كجم">كجم</option><option value="لتر">لتر</option></select></div>'
   +'<div><label>سعر الوحدة (ج)</label><input id="pPrice" inputmode="decimal" onkeydown="if(event.key===\'Enter\')addPurchase(0)"></div></div>'
-  +'<div class="row" style="margin-top:10px"><button class="btn red" onclick="addPurchase(1)">حفظ وإضافة سطر تاني</button><button class="btn ghost" onclick="addPurchase(0)">حفظ</button></div>'
+  +'<div class="row" style="margin-top:10px"><button class="btn red" onclick="addPurchase(1)">حفظ وإضافة سطر تاني</button><button class="btn ghost" onclick="addPurchase(0)">حفظ</button><button class="btn ghost" onclick="setView(\'sups\')">إدارة الموردين ('+supList().length+')</button></div>'
   +'<p class="note">بعد الحفظ، سعر الخامة في التكلفة بيتحول لآخر سعر شراء، وكل المنتجات اللي فيها الخامة بتتحدث فورًا.</p></div>';
  h+='<div class="card"><h2>سجل المشتريات ('+list.length+')</h2><div class="sumline big"><span>إجمالي المشتريات</span><span>'+f2(total)+' ج</span></div>'
   +'<table class="dt"><thead><tr><th>الخامة</th><th>المورد</th><th style="width:90px">فاتورة</th><th style="width:110px">التاريخ</th><th style="width:110px">الكمية</th><th style="width:100px">سعر الوحدة</th><th style="width:110px">الإجمالي</th><th style="width:40px"></th></tr></thead><tbody>';
@@ -2113,6 +2207,9 @@ function dMore(){
   +'<button class="btn red sm" onclick="restore()">استرجاع من النص</button>'
   +'<button class="btn ghost sm" onclick="resetAll()">إعادة ضبط كاملة</button></div>'
   +'<p class="note">بعد أي استيراد بيظهرلك جدول: عدد الخامات والمنتجات والمشتريات قبل وبعد، وعلامة ✓ لو كل حاجة وصلت.</p></div>';
+ h+='<div class="card"><h2>سجل الموردين ('+supList().length+')</h2>'
+  +'<p class="note">قايمة الموردين اللي بتظهر في «تسجيل فاتورة شراء» وفي «عروض الموردين». بتتحدث لوحدها من أي مورد اتكتب قبل كده.</p>'
+  +'<div class="row" style="margin-top:8px"><button class="btn dark" onclick="setView(\'sups\')">إدارة الموردين</button></div></div>';
  h+=importReport();
  h+='</div><div>';
  h+='<div class="card"><h2>منهجية الحساب</h2>'
