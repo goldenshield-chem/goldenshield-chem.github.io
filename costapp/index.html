@@ -102,6 +102,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 .irow select{flex:1;min-width:0;padding:8px 6px;font-size:13.5px}
 .irow input{width:74px;flex:none;padding:8px 4px;font-size:14px;text-align:center}
 .irow .unit{flex:none;width:44px;font-size:11.5px;color:var(--gray);font-weight:800;text-align:center}
+.irow select.unit{width:66px;flex:none;padding:7px 2px;font-size:11.5px;font-weight:800;color:#333;text-align:center;background:#fff;border:1px solid var(--line);border-radius:8px}
 .item .sub{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
 .lnk{border:0;background:none;color:var(--gray);font-size:11.5px;font-weight:700;padding:2px 0;cursor:pointer;font-family:inherit}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -1121,6 +1122,19 @@ function indirectRate(){
  return {month:m,rate:t.rateInd,total:t.indirect,prodL:t.prodL};
 }
 
+/* ---------- وحدات الكمية: كجم/جرام للخامات الصلبة، لتر/مللي للسائلة ---------- */
+const UFACT={kg:1,g:0.001,L:1,ml:0.001};
+function uFactor(u){return UFACT[u]==null?1:UFACT[u]}
+function uLbl(u){return u==='g'?'جرام':u==='ml'?'مللي':u==='L'?'لتر':'كجم'}
+function baseUnitOf(m){return m&&m.type==='L'?'L':'kg'}
+function uNorm(u,m){var b=baseUnitOf(m);if(b==='L')return u==='ml'?'ml':'L';return u==='g'?'g':'kg'}
+function qBase(r,m){return num(r.qty)*uFactor(uNorm(r.u,m))}
+function unitSelect(r,m){
+ var u=uNorm(r.u,m),b=baseUnitOf(m);
+ var opts=(b==='L')?[['L','لتر'],['ml','مللي']]:[['kg','كجم'],['g','جرام']];
+ return '<select class="unit" onchange="iEdit(\''+r.id+'\',\'u\',this.value,1)">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===u?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
+}
+
 /* ---------- حساب التكلفة ---------- */
 function calc(f,runKg,ov,rateObj){
  const batchKg=num(f.batchKg),run=num(runKg)||batchKg,dens=num(f.density)||1;
@@ -1132,7 +1146,7 @@ function calc(f,runKg,ov,rateObj){
   const mc=matCost(m);
   const over=!!(ov&&Object.prototype.hasOwnProperty.call(ov,m.id));
   const price=over?ov[m.id]:mc.price;
-  const q=r.qty*ratio,c=price*q;mats+=c;
+  const q=qBase(r,m)*ratio,c=price*q;mats+=c;
   const isBal=!!m.balance&&r.bal!==false;
   if(m.type==='kg'&&!isBal)kg+=q;
   if(m.type==='fixed'&&isNum(r.wkg))kg+=num(r.wkg)*ratio;
@@ -1235,7 +1249,7 @@ function vEdit(){
     <select onchange="iEdit('${r.id}','mid',this.value,1)">${S.mats.map(x=>`<option value="${x.id}"${x.id===r.mid?' selected':''}>${esc(x.name)}${x.priceMissing?' — سعر ناقص':''}</option>`).join('')}</select>
     <input inputmode="decimal" value="${r.qty}" oninput="iEdit('${r.id}','qty',num(this.value))">
     ${mm&&mm.balance?`<label class="chk" style="flex:none;margin:0;font-size:11px"><input type="checkbox" ${r.bal===false?'':'checked'} onchange="iEdit('${r.id}','bal',this.checked)">الباقي</label>`:''}
-    ${mm&&mm.type==='fixed'?`<input inputmode="decimal" title="وزن بالكيلو (اختياري)" style="width:52px;flex:none;padding:8px 2px;font-size:12.5px;text-align:center" placeholder="كجم" value="${r.wkg==null?'':r.wkg}" oninput="iEdit('${r.id}','wkg',this.value===''?null:num(this.value))">`:`<span class="unit">${unit}</span>`}
+    ${mm&&mm.type==='fixed'?`<input inputmode="decimal" title="وزن بالكيلو (اختياري)" style="width:52px;flex:none;padding:8px 2px;font-size:12.5px;text-align:center" placeholder="كجم" value="${r.wkg==null?'':r.wkg}" oninput="iEdit('${r.id}','wkg',this.value===''?null:num(this.value))">`:unitSelect(r,mm)}
     <button class="del" onclick="delItem('${r.id}')">×</button></div>
    <div class="sub"><button class="lnk" onclick="toggleNote('${r.id}')">ملاحظة / تأكيد ⚠</button><span id="c_${r.id}"></span></div>
    <div id="n_${r.id}" class="${open?'':'hide'}"><input style="padding:5px 8px;font-size:12.5px;margin-bottom:4px" placeholder="ملاحظة (اختياري)" value="${esc(r.note)}" oninput="iEdit('${r.id}','note',this.value)">
@@ -1261,10 +1275,12 @@ function vEdit(){
  return h;
 }
 function fEdit(k,v,re){const f=frm(editId);f[k]=v;save();if(re)refreshSum()}
-function iEdit(id,k,v,re){const f=frm(editId);const r=f.items.find(x=>x.id===id);r[k]=v;save();if(re==1&&(k==='mid'||k==='flag'))render();else refreshSum()}
+function iEdit(id,k,v,re){const f=frm(editId);const r=f.items.find(x=>x.id===id);
+ if(k==='u'){const m=mat(r.mid),oldU=uNorm(r.u,m),newU=uNorm(v,m);if(oldU!==newU){const q=num(r.qty)*uFactor(oldU)/uFactor(newU);r.qty=Math.round(q*1e6)/1e6}r.u=newU;save();render();return}
+ r[k]=v;save();if(re==1&&(k==='mid'||k==='flag'))render();else refreshSum()}
 function toggleNote(id){const el=document.getElementById('n_'+id);if(el)el.classList.toggle('hide')}
 function delItem(id){const f=frm(editId);f.items=f.items.filter(x=>x.id!==id);save();render()}
-function addItem(){const f=frm(editId);f.items.push({id:uid(),mid:S.mats[0]?S.mats[0].id:'',qty:0,flag:false,note:''});save();render()}
+function addItem(){const f=frm(editId);f.items.push({id:uid(),mid:S.mats[0]?S.mats[0].id:'',qty:0,u:'',flag:false,note:''});save();render()}
 function dupForm(id){const f=JSON.parse(JSON.stringify(frm(id)));f.id='f_'+uid();f.name+=' (نسخة)';f.items.forEach(r=>r.id=uid());S.forms.push(f);save();setView('edit',f.id)}
 function delForm(id){if(!confirm('حذف المنتج؟ سجل التشغيل القديم يفضل محفوظ.'))return;S.forms=S.forms.filter(f=>f.id!==id);save();setView('prods')}
 function refreshSum(){
@@ -1464,14 +1480,14 @@ function makeBatch(){
  const f=frm(editId);const kg=num($('#runKg').value)||f.batchKg;const date=$('#runDate').value;
  const c=calc(f,kg);const no=nextBatchNo(date);
  const b={id:uid(),no,date,fid:f.id,name:f.name,code:f.code||'',kg,total:c.total,perKg:c.perKg,ph:f.ph,phFlag:f.phFlag,mixMin:f.mixMin,mixFlag:f.mixFlag,steps:f.steps,
-  rows:c.rows.map(x=>({name:x.m.name,type:x.m.type,balance:!!x.m.balance&&x.r.bal!==false,q:x.q,wkg:x.r.wkg,price:x.price,c:x.c,flag:x.r.flag,note:x.r.note})),
+  rows:c.rows.map(x=>({name:x.m.name,type:x.m.type,balance:!!x.m.balance&&x.r.bal!==false,q:x.q,u:x.r.u,wkg:x.r.wkg,price:x.price,c:x.c,flag:x.r.flag,note:x.r.note})),
   labour:c.labour,remainder:c.remainder,status:'مجدولة',note:''};
  S.batches.unshift(b);save();cardState=b.id;setView('card');
 }
 function vCard(){
  const b=S.batches.find(x=>x.id===cardState);if(!b)return vLog();
  const rows=b.rows.map((r,i)=>{
-  let q;if(r.balance)q=`الباقي حتى ${f3(b.kg)} كجم (≈ ${f3(b.remainder)} كجم)`;else if(r.type==='fixed')q=(r.wkg?f3(r.wkg)+' كجم':f3(r.q)+' ×')+' (تكلفة '+f2(r.price)+' ج)';else if(r.type==='L')q=f3(r.q)+' لتر';else q=f3(r.q)+' كجم';
+  let q;if(r.balance)q=`الباقي حتى ${f3(b.kg)} كجم (≈ ${f3(b.remainder)} كجم)`;else if(r.type==='fixed')q=(r.wkg?f3(r.wkg)+' كجم':f3(r.q)+' ×')+' (تكلفة '+f2(r.price)+' ج)';else {var uu=uNorm(r.u,{type:r.type});q=f3(r.q/uFactor(uu))+' '+uLbl(uu)}
   return `<tr><td>${i+1}</td><td class="n">${esc(r.name)}${r.flag?' <span class="badge">⚠ تأكد</span>':''}${r.note?`<div style="font-size:11.5px;color:#555">${esc(r.note)}</div>`:''}</td><td>${q}</td><td style="width:60px"></td><td style="width:60px"></td></tr>`}).join('');
  const warn=[];if(b.phFlag)warn.push('pH المطلوب غير مؤكد');if(b.mixFlag)warn.push('زمن الخلط غير مؤكد');if(b.rows.some(r=>r.flag))warn.push('بعض الخامات غير مؤكدة');
  return `<div class="row noprint" style="margin-bottom:8px"><button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button><button class="btn dark" onclick="shareCard('${b.id}')">مشاركة واتساب</button><button class="btn ghost" onclick="setView('log')">السجل</button><button class="btn ghost" onclick="setView('prods')">المنتجات</button></div>
@@ -1488,7 +1504,7 @@ function vCard(){
 function cardText(b){
  let t=`*كارت تشغيل - جولدن شيلد كيم*\nباتش: ${b.no}\nالمنتج: ${b.name}\nالتاريخ: ${b.date}\nالكمية: ${f2(b.kg)} كجم\n`;
  if(b.ph)t+=`pH: ${b.ph}${b.phFlag?' (غير مؤكد)':''}\n`;if(b.mixMin)t+=`خلط: ${b.mixMin} دقيقة بعد كل مادة${b.mixFlag?' (غير مؤكد)':''}\n`;
- t+='\nالمكوّنات:\n';b.rows.forEach((r,i)=>{t+=`${i+1}. ${r.name}: `+(r.balance?'الباقي حتى '+f2(b.kg)+' كجم':r.type==='fixed'?'(لون/ملح حسب الحاجة)':f2(r.q)+' كجم')+(r.flag?' ⚠':'')+'\n'});
+ t+='\nالمكوّنات:\n';b.rows.forEach((r,i)=>{t+=`${i+1}. ${r.name}: `+(r.balance?'الباقي حتى '+f2(b.kg)+' كجم':r.type==='fixed'?'(لون/ملح حسب الحاجة)':(function(){var uu=uNorm(r.u,{type:r.type});return f2(r.q/uFactor(uu))+' '+uLbl(uu)})())+(r.flag?' ⚠':'')+'\n'});
  return t+`\nالتكلفة: ${f2(b.total)} ج (${f2(b.perKg)} ج/كجم)`;
 }
 function shareCard(id){const b=S.batches.find(x=>x.id===id);const t=cardText(b);
@@ -1870,7 +1886,7 @@ function dEdit(){
    +'</select><input style="margin-top:4px;font-size:11.5px;padding:4px 6px" placeholder="ملاحظة" value="'+esc(r.note||'')+'" oninput="iEdit(\''+r.id+'\',\'note\',this.value)"></td>'
    +'<td><input inputmode="decimal" value="'+r.qty+'" oninput="iEdit(\''+r.id+'\',\'qty\',num(this.value))"></td>'
    +'<td style="text-align:center">'+(mm&&mm.balance?'<label class="chk" style="justify-content:center"><input type="checkbox" '+(r.bal===false?'':'checked')+' onchange="iEdit(\''+r.id+'\',\'bal\',this.checked)">الباقي</label>'
-     :(mm&&mm.type==='fixed'?'<input inputmode="decimal" placeholder="كجم" value="'+(r.wkg==null?'':r.wkg)+'" oninput="iEdit(\''+r.id+'\',\'wkg\',this.value===\'\'?null:num(this.value))">':unit))+'</td>'
+     :(mm&&mm.type==='fixed'?'<input inputmode="decimal" placeholder="كجم" value="'+(r.wkg==null?'':r.wkg)+'" oninput="iEdit(\''+r.id+'\',\'wkg\',this.value===\'\'?null:num(this.value))">':unitSelect(r,mm)))+'</td>'
    +'<td style="text-align:center">'+(row?f2(row.price):'—')+'</td>'
    +'<td style="text-align:center;font-weight:800">'+(row?f2(row.c)+' ج':'—')+'</td>'
    +'<td><button class="del" onclick="delItem(\''+r.id+'\')">×</button></td></tr>'});
