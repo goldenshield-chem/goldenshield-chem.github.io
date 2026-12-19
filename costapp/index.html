@@ -249,6 +249,7 @@ const MARKET=[{"name": "تايلوز (نايلوز)", "price_egp_per_kg": 342.24
 function emptyProduct(name,sell,from){
  return {id:'f_'+uid(),name:name,code:'',batchKg:0,labour:0,packPerKg:0,jerryEmpty:0,density:1,margin:20,
   ph:'',phFlag:false,mixMin:'',mixFlag:false,steps:'',items:[],
+  packs:[{id:'pk'+Math.random().toString(36).slice(2,8),size:30,unit:'kg',cost:null},{id:'pk'+Math.random().toString(36).slice(2,8),size:20,unit:'L',cost:0}],
   sellPerL:sell,sellFrom:!!from,pack30:null,useIndirect:true,src:'قائمة أسعار ١٥ ديسمبر ٢٠٢٦'};
 }
 /* كارت تشغيل علاء: صابون سائل فئة 1 — كود P-001 — مراجعة 2026/6/22 — دفعة 1000 كجم */
@@ -1089,7 +1090,16 @@ function migrate(s){
   (s.exp||[]).forEach(function(e){if(e.rec===undefined)e.rec=false});
   ch=true;
  }
- if(s.v!==40){s.v=40;ch=true}
+ if(!(s.v>=42)){
+  (s.forms||[]).forEach(function(f){
+   if(!f.packs){
+    var a=f.pack30==null?null:num(f.pack30);
+    f.packs=[{id:'pk'+Math.random().toString(36).slice(2,8),size:30,unit:'kg',cost:a},
+             {id:'pk'+Math.random().toString(36).slice(2,8),size:20,unit:'L',cost:num(f.jerryEmpty)||0}];
+   }
+  });
+  s.v=42;ch=true;
+ }
  return ch;
 }
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
@@ -1138,8 +1148,15 @@ function unitSelect(r,m){
 /* ---------- حساب التكلفة ---------- */
 function calc(f,runKg,ov,rateObj){
  const batchKg=num(f.batchKg),run=num(runKg)||batchKg,dens=num(f.density)||1;
- if(!f.items||!f.items.length||!(batchKg>0)||!(run>0))
-  return {incomplete:true,run,batchKg,dens,missMats:[]};
+ if(!f.items||!f.items.length||!(batchKg>0)||!(run>0)){
+  const ddI=dens>0?dens:1;
+  const packsI=(f.packs||[]).map(function(p){const u=p.unit||'kg',sz=num(p.size);
+   const pkg=(u==='kg')?sz:(u==='g')?sz/1000:(u==='L')?sz*ddI:sz/1000*ddI;
+   const pl=(u==='L')?sz:(u==='ml')?sz/1000:(u==='kg')?sz/ddI:sz/1000/ddI;
+   const pkCost=(p.cost==null||p.cost==='')?null:num(p.cost);
+   return {p:p,size:sz,unit:u,kg:pkg,liters:pl,packCost:pkCost,base:null,full:null,sugg:null,profit:null,sellPrice:null,sellProfit:null}});
+  return {incomplete:true,run,batchKg,dens,missMats:[],packs:packsI};
+ }
  const ratio=run/batchKg;
  let mats=0,kg=0;const rows=[],missMats=[];
  f.items.forEach(r=>{const m=mat(r.mid);if(!m)return;
@@ -1166,7 +1183,21 @@ function calc(f,runKg,ov,rateObj){
  const cost30base=costLTotal*30;
  const cost30=isNum(f.pack30)?cost30base+num(f.pack30):null;
  const profit30=(price30!=null&&cost30!=null)?price30-cost30:null;
- return {rows,mats,labour,total,perKg,perL,packL,costL,ind,applyInd,costLTotal,sell,profitL,marginPct,missMats,
+ const dd=dens>0?dens:1;
+ const packs=(f.packs||[]).map(function(p){
+  const u=p.unit||'kg',sz=num(p.size);
+  const pkg=(u==='kg')?sz:(u==='g')?sz/1000:(u==='L')?sz*dd:sz/1000*dd;
+  const pl=(u==='L')?sz:(u==='ml')?sz/1000:(u==='kg')?sz/dd:sz/1000/dd;
+  const pkCost=(p.cost==null||p.cost==='')?null:num(p.cost);
+  const base=pkg*(perKg+num(f.packPerKg))+pl*ind;
+  const full=pkCost==null?null:base+pkCost;
+  const sugg=full==null?null:full*mg;
+  const profit=full==null?null:sugg-full;
+  const sellPrice=sell==null?null:sell*pl;
+  const sellProfit=(sellPrice==null||full==null)?null:sellPrice-full;
+  return {p:p,size:sz,unit:u,kg:pkg,liters:pl,packCost:pkCost,base:base,full:full,sugg:sugg,profit:profit,sellPrice:sellPrice,sellProfit:sellProfit};
+ });
+ return {rows,mats,labour,total,perKg,perL,packL,costL,ind,applyInd,costLTotal,sell,profitL,marginPct,missMats,packs,
   remainder:run-kg,run,ratio,kgJ,jCost,price30,cost30base,cost30,profit30,
   sellKg:(costLTotal/dens)*mg,sellL:costLTotal*mg,mgp:num(f.margin)};
 }
@@ -1231,6 +1262,60 @@ function newForm(){
  S.forms.push(f);save();setView('edit',f.id);
 }
 
+/* ---------- العبوات ---------- */
+const PUNITS=[['kg','كجم'],['g','جرام'],['L','لتر'],['ml','مللي']];
+function unitLbl2(u){for(var i=0;i<PUNITS.length;i++)if(PUNITS[i][0]===u)return PUNITS[i][1];return 'كجم'}
+function pEdit(id,k,v){const f=frm(editId);const p=(f.packs||[]).find(x=>x.id===id);if(!p)return;
+ if(k==='size')p.size=(v===''?0:num(v));else if(k==='cost')p.cost=(v===''?null:num(v));else p.unit=v;
+ if(k!=='cost'&&(p.cost==null||p.cost==='')&&num(p.size)===5&&(p.unit||'kg')==='L')p.cost=26;
+ save();render()}
+function addPack(){const f=frm(editId);f.packs=f.packs||[];f.packs.push({id:'pk'+Math.random().toString(36).slice(2,8),size:1,unit:'kg',cost:null});save();render()}
+function delPack(id){const f=frm(editId);f.packs=(f.packs||[]).filter(p=>p.id!==id);save();render()}
+function packSizeTxt(x){return fnum(x.size)+' '+unitLbl2(x.unit)}
+function packConvTxt(x){return '≈ '+fnum(Math.round(x.kg*1000)/1000)+' كجم • '+fnum(Math.round(x.liters*1000)/1000)+' لتر'}
+function packUnitSelect(x){
+ return '<select onchange="pEdit(\''+x.p.id+'\',\'unit\',this.value)">'+PUNITS.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===x.unit?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
+}
+function packsHTML(f,desk){
+ const c=calc(f),list=c.packs||[],mg=f2(num(f.margin));
+ const money=function(v){return v==null?'<span class="miss">'+MT+'</span>':f2(v)+' ج'};
+ if(desk){
+  let h='<table class="dt" id="packsT"><thead><tr><th>العبوة</th><th style="width:130px">الكمية</th><th style="width:120px">العبوة الفاضية (ج)</th><th style="width:125px">المحتوى (بدون عبوة)</th><th style="width:130px">تكلفة العبوة كاملة</th><th style="width:140px">سعر مقترح بهامش '+mg+'٪</th><th style="width:110px">ربح العبوة</th><th style="width:40px"></th></tr></thead><tbody>';
+  if(!list.length)h+='<tr><td colspan="8" class="dim">مفيش عبوات. اضغط «+ عبوة».</td></tr>';
+  list.forEach(function(x){
+   h+='<tr><td><div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">'
+    +'<input inputmode="decimal" style="width:78px" value="'+x.size+'" oninput="pEdit(\''+x.p.id+'\',\'size\',this.value)">'
+    +'<div style="width:80px">'+packUnitSelect(x)+'</div></div></td>'
+    +'<td style="text-align:center"><div style="font-weight:800">'+packSizeTxt(x)+'</div><div class="dim" style="font-size:11px">'+packConvTxt(x)+'</div></td>'
+    +'<td style="text-align:center"><input inputmode="decimal" placeholder="ناقص" style="text-align:center" value="'+(x.p.cost==null?'':x.p.cost)+'" oninput="pEdit(\''+x.p.id+'\',\'cost\',this.value)"></td>'
+    +'<td style="text-align:center">'+(x.base==null?'<span class="miss">'+MT+'</span>':f2(x.base)+' ج')+'</td>'
+    +'<td style="text-align:center;font-weight:800">'+money(x.full)+'</td>'
+    +'<td style="text-align:center">'+money(x.sugg)+'</td>'
+    +'<td style="text-align:center">'+(x.profit==null?'<span class="miss">'+MT+'</span>':'<b style="color:'+(x.profit<0?'#b00020':'#0a7a2f')+'">'+fnum(x.profit)+' ج</b>')+'</td>'
+    +'<td><button class="del" onclick="delPack(\''+x.p.id+'\')">×</button></td></tr>';
+  });
+  return h+'</tbody></table>';
+ }
+ let h='<div class="list">';
+ if(!list.length)h+='<p class="note">مفيش عبوات. اضغط «+ عبوة».</p>';
+ list.forEach(function(x){
+  h+='<div class="li"><div style="width:100%">'
+   +'<div class="row" style="gap:6px;align-items:center;margin-bottom:6px">'
+   +'<input inputmode="decimal" style="width:78px" value="'+x.size+'" oninput="pEdit(\''+x.p.id+'\',\'size\',this.value)">'
+   +'<div style="width:82px">'+packUnitSelect(x)+'</div>'
+   +'<button class="del" style="margin-inline-start:auto" onclick="delPack(\''+x.p.id+'\')">×</button></div>'
+   +'<div class="row" style="gap:6px;align-items:center;margin-bottom:6px">'
+   +'<input inputmode="decimal" placeholder="سعر العبوة الفاضية (ج)" style="flex:1" value="'+(x.p.cost==null?'':x.p.cost)+'" oninput="pEdit(\''+x.p.id+'\',\'cost\',this.value)"></div>'
+   +'<div class="dim" style="font-size:11.5px;margin-bottom:4px">'+packSizeTxt(x)+' '+packConvTxt(x)+'</div>'
+   +'<div class="sumline"><span>المحتوى (بدون العبوة)</span><b>'+(x.base==null?'<span class="miss">'+MT+'</span>':f2(x.base)+' ج')+'</b></div>'
+   +'<div class="sumline"><span>تكلفة العبوة كاملة</span><b>'+money(x.full)+'</b></div>'
+   +'<div class="sumline"><span>سعر مقترح بهامش '+mg+'٪</span><b>'+money(x.sugg)+'</b></div>'
+   +'<div class="sumline"><span>ربح العبوة</span><b>'+(x.profit==null?'<span class="miss">'+MT+'</span>':fnum(x.profit)+' ج')+'</b></div>'
+   +'</div></div>';
+ });
+ return h+'</div>';
+}
+
 /* ---------- محرر المنتج ---------- */
 function vEdit(){
  const f=frm(editId);if(!f)return vProds();
@@ -1260,13 +1345,14 @@ function vEdit(){
  <div><label>سعر بيع اللتر (ج)</label><input inputmode="decimal" placeholder="ناقص" value="${f.sellPerL==null?'':f.sellPerL}" oninput="fEdit('sellPerL',this.value===''?null:num(this.value),1)"></div>
  <div><label>نوع السعر</label><select onchange="fEdit('sellFrom',this.value==='from',1)"><option value="fixed"${f.sellFrom?'':' selected'}>سعر ثابت</option><option value="from"${f.sellFrom?' selected':''}>يبدأ من</option></select></div>
  <div><label>تكلفة التعبئة لكل كجم (ج)</label><input inputmode="decimal" value="${f.packPerKg}" oninput="fEdit('packPerKg',num(this.value),1)"></div>
- <div><label>تكلفة عبوة ٣٠ كجم الفاضية (ج)</label><input inputmode="decimal" placeholder="ناقص" value="${f.pack30==null?'':f.pack30}" oninput="fEdit('pack30',this.value===''?null:num(this.value),1)"></div>
- <div><label>تكلفة جركن ٢٠ لتر الفاضي (ج)</label><input inputmode="decimal" value="${f.jerryEmpty}" oninput="fEdit('jerryEmpty',num(this.value),1)"></div>
  <div><label>الكثافة (كجم/لتر)</label><input inputmode="decimal" value="${f.density}" oninput="fEdit('density',num(this.value),1)"></div>
  <div><label>هامش مقترح على التكلفة (٪)</label><input inputmode="decimal" value="${f.margin}" oninput="fEdit('margin',num(this.value),1)"></div></div>
  <div style="margin-top:8px"><label class="chk"><input type="checkbox" ${f.useIndirect!==false?'checked':''} onchange="fEdit('useIndirect',this.checked,1)">تطبيق التكاليف غير المباشرة على المنتج ده</label></div>
- <p class="note">الكثافة 1 معناها أن اللتر = 1 كجم. عبوة ٣٠ كجم سعرها = ٣٠ × سعر اللتر.</p>
+ <p class="note">الكثافة 1 معناها أن اللتر = 1 كجم.</p>
  <div id="sum"></div></div>
+ <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">العبوات</h2><button class="btn ghost sm" onclick="addPack()">+ عبوة</button></div>
+ <p class="note">كل عبوة: الحجم والوحدة وسعر العبوة الفاضية. التكلفة الكاملة = (الكمية × تكلفة الكيلو) + غير المباشرة + سعر العبوة الفاضية. عبوة ٥ لتر: سعر العبوة الفاضية بيتحط ٢٦ ج تلقائيًا (تقدر تغيّره).</p>
+ <div id="packs">${packsHTML(f,false)}</div></div>
  <div class="card"><h2>بيانات التشغيل</h2><div class="grid2">
  <div><label>pH المطلوب</label><input value="${esc(f.ph)}" oninput="fEdit('ph',this.value)"><label class="chk" style="margin-top:4px"><input type="checkbox" ${f.phFlag?'checked':''} onchange="fEdit('phFlag',this.checked)">غير مؤكد ⚠</label></div>
  <div><label>زمن الخلط (دقيقة) بعد كل مادة</label><input value="${esc(f.mixMin)}" oninput="fEdit('mixMin',this.value)"><label class="chk" style="margin-top:4px"><input type="checkbox" ${f.mixFlag?'checked':''} onchange="fEdit('mixFlag',this.checked)">غير مؤكد ⚠</label></div></div>
@@ -1304,13 +1390,9 @@ function refreshSum(){
  <div class="sumline"><span>الربح لكل لتر</span><b style="color:${c.profitL<0?'#b00020':'#0a7a2f'}">${fnum(c.profitL)} ج</b></div>
  <div class="sumline"><span>الهامش على سعر البيع</span><b style="color:${c.profitL<0?'#b00020':'inherit'}">${fnum(c.marginPct)}٪</b></div>
  ${c.profitL<0?'<div class="warnbox">⚠ سعر البيع أقل من تكلفة اللتر بـ '+fnum(-c.profitL)+' ج</div>':''}`;
- h+=`<div class="price"><div class="sumline"><span>سعر مقترح بهامش ${f2(c.mgp)}٪</span><span>${f2(c.sellL)} ج/لتر</span></div>
- <div class="sumline"><span>سعر عبوة ٣٠ كجم (٣٠ × سعر اللتر)</span><span>${c.price30==null?MISS:f2(c.price30)+' ج'}</span></div>
- <div class="sumline"><span>تكلفة عبوة ٣٠ كجم</span><span>${f2(c.cost30base)} ج</span></div>
- <div class="sumline"><span>+ العبوة الفاضية</span><span>${c.cost30==null?MISS:f2(c.cost30)+' ج'}</span></div>
- <div class="sumline"><span>ربح عبوة ٣٠ كجم</span><span>${c.profit30==null?MISS:f2(c.profit30)+' ج'}</span></div>
- <div class="sumline"><span>تكلفة جركن ٢٠ لتر (${f2(c.kgJ)} كجم)</span><span>${f2(c.jCost)} ج</span></div></div>`;
+ h+=`<div class="price"><div class="sumline"><span>سعر مقترح بهامش ${f2(c.mgp)}٪</span><span>${f2(c.sellL)} ج/لتر</span></div></div>`;
  el.innerHTML=h;
+ const pk=document.getElementById('packs');if(pk)pk.innerHTML=packsHTML(f,DESK);
 }
 
 /* ---------- الخامات ---------- */
@@ -1892,14 +1974,15 @@ function dEdit(){
    +'<td><button class="del" onclick="delItem(\''+r.id+'\')">×</button></td></tr>'});
  h+='</tbody></table>';
  h+='<div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div></div>';
+ h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">العبوات</h2><button class="btn ghost sm" onclick="addPack()">+ عبوة</button></div>'
+  +'<p class="note">كل عبوة: الحجم والوحدة وسعر العبوة الفاضية. التكلفة الكاملة = (الكمية × تكلفة الكيلو) + غير المباشرة + سعر العبوة الفاضية. عبوة ٥ لتر: سعر العبوة الفاضية بيتحط ٢٦ ج تلقائيًا (تقدر تغيّره).</p>'
+  +'<div id="packs">'+packsHTML(f,true)+'</div></div>';
  h+='</div><div class="dside">';
  h+='<div class="card"><h2>التكلفة</h2><div id="sum"></div></div>';
  h+='<div class="card"><h2>البيع والعبوة</h2><div class="grid2">'
   +'<div><label>سعر بيع اللتر (ج)</label><input inputmode="decimal" placeholder="ناقص" value="'+(f.sellPerL==null?'':f.sellPerL)+'" oninput="fEdit(\'sellPerL\',this.value===\'\'?null:num(this.value),1)"></div>'
   +'<div><label>نوع السعر</label><select onchange="fEdit(\'sellFrom\',this.value===\'from\',1)"><option value="fixed"'+(f.sellFrom?'':' selected')+'>سعر ثابت</option><option value="from"'+(f.sellFrom?' selected':'')+'>يبدأ من</option></select></div>'
   +'<div><label>تكلفة التعبئة لكل كجم (ج)</label><input inputmode="decimal" value="'+f.packPerKg+'" oninput="fEdit(\'packPerKg\',num(this.value),1)"></div>'
-  +'<div><label>عبوة ٣٠ كجم الفاضية (ج)</label><input inputmode="decimal" placeholder="ناقص" value="'+(f.pack30==null?'':f.pack30)+'" oninput="fEdit(\'pack30\',this.value===\'\'?null:num(this.value),1)"></div>'
-  +'<div><label>جركن ٢٠ لتر الفاضي (ج)</label><input inputmode="decimal" value="'+f.jerryEmpty+'" oninput="fEdit(\'jerryEmpty\',num(this.value),1)"></div>'
   +'<div><label>هامش مقترح (٪)</label><input inputmode="decimal" value="'+f.margin+'" oninput="fEdit(\'margin\',num(this.value),1)"></div></div>'
   +'<label class="chk" style="margin-top:8px"><input type="checkbox" '+(f.useIndirect!==false?'checked':'')+' onchange="fEdit(\'useIndirect\',this.checked,1)">تطبيق التكاليف غير المباشرة</label></div>';
  h+='<div class="card"><h2>بيانات التشغيل</h2><div class="grid2">'
@@ -2048,7 +2131,7 @@ function dMore(){
  return h;
 }
 
-/* ---------- تطبيق مثبت (PWA): تسجيل خدمة العمل بدون إنترنت (نطاق /costapp/ فقط) ---------- */
+/* ---------- تشغيل كتطبيق مثبت (PWA) ---------- */
 if(/\/costapp\//.test(location.pathname)&&'serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
  window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
 }
