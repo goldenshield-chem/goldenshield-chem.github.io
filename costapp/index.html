@@ -2355,6 +2355,7 @@ function vInv(id){
   +'<div class="sumline"><span>نوع الدفع</span><b>'+esc(inv.payType==='cash'?'نقدي':('آجل'+(inv.dueDate?' — يستحق '+inv.dueDate:'')))+'</b></div>'
   +'<div class="sumline"><span>الإجمالي قبل الخصم</span><b>'+f2(invNet(inv).items)+' ج</b></div>'
   +(invNet(inv).disc?'<div class="sumline"><span>الخصم</span><b>− '+f2(invNet(inv).disc)+' ج</b></div>':'')
+  +(invNet(inv).ship?'<div class="sumline"><span>رسوم النقل</span><b>'+f2(invNet(inv).ship)+' ج</b></div>':'')
   +(invNet(inv).vat?'<div class="sumline"><span>ضريبة ١٤٪</span><b>'+f2(invNet(inv).vat)+' ج</b></div>':'')
   +'<div class="sumline big"><span>الإجمالي النهائي</span><span>'+f2(invNet(inv).net)+' ج</span></div>'
   +'<div class="sumline"><span>المحصّل</span><b>'+f2(st.paid)+' ج</b></div>'
@@ -2377,10 +2378,11 @@ function vInv(id){
    +'<div style="margin-top:8px"><label>ملاحظة</label><input id="rcNote" placeholder="اختياري"></div>'
    +'<div class="row" style="margin-top:8px"><button class="btn red" onclick="addReceipt(\''+id+'\')">تحصيل المبلغ</button></div></div>';
  }
- h+='<div class="card"><h2>الخصم والضريبة</h2><div class="grid2">'
+ h+='<div class="card"><h2>الخصم والنقل والضريبة</h2><div class="grid2">'
   +'<div><label>خصم (ج)</label><input inputmode="decimal" placeholder="بدون" value="'+(num(inv.discount)?num(inv.discount):'')+'" onchange="invSetField(\''+inv.id+'\',\'discount\',this.value)"></div>'
+  +'<div><label>رسوم النقل / الشحن (ج)</label><input inputmode="decimal" placeholder="بدون" value="'+(num(inv.ship)?num(inv.ship):'')+'" onchange="invSetField(\''+inv.id+'\',\'ship\',this.value)"></div>'
   +'<div><label>ضريبة القيمة المضافة ١٤٪</label><select onchange="invSetField(\''+inv.id+'\',\'vat\',this.value===\'1\')"><option value="0"'+(inv.vat?'':' selected')+'>بدون</option><option value="1"'+(inv.vat?' selected':'')+'>إضافة ١٤٪</option></select></div></div>'
-  +'<p class="note">الخصم والضريبة بيظهروا في الفاتورة المطبوعة، وبيتغير بيهم الإجمالي النهائي ورصيد العميل.</p></div>';
+  +'<p class="note">الخصم ورسوم النقل والضريبة بيظهروا في الفاتورة المطبوعة، وبيتغير بيهم الإجمالي النهائي ورصيد العميل. الضريبة بتتحسب على (الأصناف − الخصم + النقل).</p></div>';
  h+='<div class="card"><h2>التحصيلات ('+recs.length+')</h2>';
  if(!recs.length)h+='<p class="note">مفيش تحصيلات.</p>';
  else {
@@ -2646,9 +2648,9 @@ function vPL(){
 /* ---------- طباعة الفاتورة (مستند A4) ---------- */
 function invItemsSum(inv){return invTotal(inv.items)}
 function invNet(inv){
- var s=invItemsSum(inv),d=num(inv.discount),v=0;
- if(inv.vat)v=Math.round((s-d)*0.14*100)/100;
- return {items:s,disc:d,vat:v,net:s-d+v};
+ var s=invItemsSum(inv),d=num(inv.discount),sh=num(inv.ship),v=0;
+ if(inv.vat)v=Math.round((s-d+sh)*0.14*100)/100;
+ return {items:s,disc:d,ship:sh,vat:v,net:s-d+sh+v};
 }
 function tafqeet(n){
  n=Math.round(num(n)*100)/100;
@@ -2688,6 +2690,7 @@ function tafqeet(n){
 function invSetField(id,k,v){
  var inv=invById(id);if(!inv)return;
  if(k==='discount')inv.discount=(v===''?0:num(v));
+ else if(k==='ship')inv.ship=(v===''?0:num(v));
  else if(k==='vat')inv.vat=!!v;
  else inv.dueDate=v;
  save();render();
@@ -2720,6 +2723,7 @@ function vInvPrint(id){
  h+='<div class="tots"><table><tbody>'
   +'<tr><td>الإجمالي قبل الخصم</td><td style="text-align:left">'+f2(t.items)+' ج</td></tr>'
   +(t.disc?'<tr><td>الخصم</td><td style="text-align:left">− '+f2(t.disc)+' ج</td></tr>':'')
+  +(t.ship?'<tr><td>رسوم النقل / الشحن</td><td style="text-align:left">'+f2(t.ship)+' ج</td></tr>':'')
   +(t.vat?'<tr><td>ضريبة القيمة المضافة ١٤٪</td><td style="text-align:left">'+f2(t.vat)+' ج</td></tr>':'')
   +(function(){var w=invWeights(inv);if(!(w.kg>0||w.L>0))return '';
      return '<tr><td>إجمالي الوزن</td><td style="text-align:left">'+(w.kg>0?wtTxt(w.kg,'kg'):'')+(w.kg>0&&w.L>0?' + ':'')+(w.L>0?wtTxt(w.L,'L'):'')+'</td></tr>';})()
