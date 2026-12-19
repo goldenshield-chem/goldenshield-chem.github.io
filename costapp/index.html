@@ -2159,10 +2159,17 @@ function invPackOptions(f,sel){
   if(seen[k])return;seen[k]=1;
   h+='<option value="'+k+'"'+(k===sel?' selected':'')+'>عبوة '+f2(sz)+' '+(isL?'لتر':'كجم')+'</option>';
  });
+ h+='<option value="__custom"'+(sel==='__custom'?' selected':'')+'>عبوة بمقاس مخصص… (مثال: 60 كجم)</option>';
  return h;
 }
 function invPackFind(f,k){
  if(!k)return null;
+ if(String(k).indexOf('custom:')===0){
+  var cs=num(String(k).slice(7));
+  if(!cs)return null;
+  var ck=(invUnit==='L')?'L':'kg';
+  return {k:k,size:cs,kind:ck,label:'عبوة '+f2(cs)+' '+(ck==='L'?'لتر':'كجم')};
+ }
  var sz=0,kind='kg';
  (f&&f.packs||[]).forEach(function(p){
   var s0=num(p.size);if(!s0)return;
@@ -2216,7 +2223,12 @@ function invProdPick(fid){
 }
 function invUnitPick(v){invUnit=v;invPreview()}
 function invPackPick(v){
- invPack=v;
+ if(v==='__custom'){
+  var sz=window.prompt('مقاس العبوة بالكيلو أو اللتر (مثال: 60):','');
+  if(!sz||!isNum(sz)){invPack='';var se=document.getElementById('ivPack');if(se)se.value='';invPreview();return}
+  invPack='custom:'+num(sz);
+ }
+ invPack=v==='__custom'?invPack:v;
  var f=frm(invProd),p=invPackFind(f,v);
  if(p){invUnit=p.kind;var ue=document.getElementById('ivUnit');if(ue)ue.value=invUnit}
  invPackCalc();
