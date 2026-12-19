@@ -1,33 +1,22 @@
 {
-  "name": "تكاليف جولدن شيلد كيم",
+  "id": "/costapp/",
+  "name": "تكاليف وتشغيل جولدن شيلد كيم",
   "short_name": "تكاليف جولدن شيلد",
   "description": "تركيبات المنتجات وتكلفتها لحظيًا، المشتريات، المصاريف والإهلاك، وكروت التشغيل",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "/costapp/",
+  "scope": "/costapp/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#f4f5f7",
   "theme_color": "#ed1c24",
   "dir": "rtl",
   "lang": "ar",
+  "prefer_related_applications": false,
+  "categories": ["business", "productivity"],
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512-mask.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

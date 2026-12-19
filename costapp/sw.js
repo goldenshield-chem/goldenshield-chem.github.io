@@ -20,8 +20,10 @@ self.addEventListener('fetch', function (e) {
   if (u.origin !== location.origin) return;
   e.respondWith(
     fetch(req).then(function (r) {
-      const cp = r.clone();
-      caches.open(CACHE).then(function (c) { c.put(req, cp) });
+      if (r && r.ok && r.type === 'basic') {
+        const cp = r.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, cp) });
+      }
       return r;
     }).catch(function () {
       return caches.match(req).then(function (m) { return m || caches.match('./index.html') });
