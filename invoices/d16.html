@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-AB">
+<meta name="app-version" content="2026-12-20-AC">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -339,7 +339,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-AB</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-AC</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -370,6 +370,8 @@ body.dpOpen{overflow:hidden}
     <button class="primary" id="authSend">دخول</button>
     <button class="text" id="authSwitch">أول مرة؟ اعمل حساب</button>
     <p class="hint" id="authMsg" hidden></p>
+    <div id="syncStatus" class="hint" style="display:none;text-align:right;line-height:1.9;white-space:pre-line"></div>
+    <button class="text" id="syncNowBtn" hidden>مزامنة الآن</button>
     <button class="text" id="authSignout" hidden>تسجيل خروج</button>
     <button class="text" id="authClose">كمّل من غير مزامنة دلوقتي</button>
   </div>
@@ -2021,14 +2023,41 @@ function sbSoon(){
   sbTimer = setTimeout(async ()=>{
     if (SB.busy) { sbSoon(); return; }
     SB.busy = true; sbChip("", "بيزامن…");
-    try{ await sbPush(); sbChip("ok", "متزامن"); }
-    catch(e){ sbChip("bad", "مش متزامن"); console.warn(e); }
+    try{ await sbPush(); SB.lastOk = new Date().toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}); SB.lastErr = ""; sbChip("ok", "متزامن"); }
+    catch(e){ SB.lastErr = String(e && e.message || e).slice(0,120); sbChip("bad", "مش متزامن"); console.warn(e); }
     finally{ SB.busy = false; }
   }, 1200);
 }
 async function sbDelete(table, id){
   if (!SB.session || !id) return;
   try{ await sbReq("/rest/v1/" + table + "?id=eq." + encodeURIComponent(id), { method: "DELETE" }); }catch(e){}
+}
+async function sbCloudCount(){
+  try{
+    const r = await fetch(SB.url + "/rest/v1/invoices?select=id", { headers: { "apikey": SB.key,
+      "Authorization": "Bearer " + SB.session.access_token, "Prefer": "count=exact", "Range": "0-0" } });
+    const cr = r.headers.get("content-range") || "";
+    const n = cr.split("/")[1];
+    return (n === undefined || n === null || n === "") ? "؟" : String(n);
+  }catch(e){ return "مفيش اتصال"; }
+}
+async function sbStatusText(){
+  if (!SB.session) return "مش مسجّل دخول على الجهاز ده.\nفواتير على الجهاز: " + DB.invoices.length;
+  const em = SB.session.email || "(إيميل غير معروف)";
+  const cloud = await sbCloudCount();
+  const lines = ["الإيميل: " + em,
+                 "فواتير على الجهاز: " + DB.invoices.length,
+                 "فواتير على السحابة: " + cloud];
+  if (SB.lastOk) lines.push("آخر مزامنة ناجحة: " + SB.lastOk);
+  if (SB.lastErr) lines.push("آخر خطأ: " + SB.lastErr);
+  return lines.join("\n");
+}
+async function sbRefreshStatus(){
+  const el = document.getElementById("syncStatus"); if (!el) return;
+  el.style.display = "";
+  el.textContent = "بيفحص…";
+  el.textContent = await sbStatusText();
+  const b = document.getElementById("syncNowBtn"); if (b) b.hidden = !SB.session;
 }
 async function sbSyncQuiet(){
   if (!SB.session || SB.busy) return;
@@ -2038,8 +2067,9 @@ async function sbSyncQuiet(){
     await sbPull();
     renderArchive(); renderCustomerList(); renderProductList();
     await sbPush();
+    SB.lastOk = new Date().toLocaleTimeString("ar-EG", {hour:"2-digit", minute:"2-digit"}); SB.lastErr = "";
     sbChip("ok", "متزامن");
-  }catch(e){ sbChip("bad", "مش متزامن"); console.warn(e); }
+  }catch(e){ SB.lastErr = String(e && e.message || e).slice(0,120); sbChip("bad", "مش متزامن"); console.warn(e); }
   finally{ SB.busy = false; }
 }
 async function sbAfterLogin(){
@@ -2072,6 +2102,7 @@ async function sbAfterLogin(){
 function openAuthGate(){
   const g = document.getElementById("authGate");
   g.classList.remove("hidden");
+  try{ sbRefreshStatus(); }catch(e){}
   const em = document.getElementById("authEmail");
   if (SB.session && SB.session.email) em.value = SB.session.email;
   const so = document.getElementById("authSignout");
@@ -2085,6 +2116,13 @@ function loadImage(src){ return new Promise((res, rej)=>{ const im = new Image()
 async function wireAuth(){
   const btn = document.getElementById("authBtn");
   if (btn && !btn.dataset.wired){ btn.dataset.wired = "1"; btn.addEventListener("click", openAuthGate); }
+  const sn = document.getElementById("syncNowBtn");
+  if (sn && !sn.dataset.wired){ sn.dataset.wired = "1"; sn.addEventListener("click", async ()=>{
+    sn.textContent = "بيزامن…";
+    try{ await sbSyncQuiet(); }catch(e){}
+    sn.textContent = "مزامنة الآن";
+    try{ await sbRefreshStatus(); }catch(e){}
+  }); }
   const cl = document.getElementById("authClose");
   if (cl && !cl.dataset.wired){ cl.dataset.wired = "1"; cl.addEventListener("click", ()=>document.getElementById("authGate").classList.add("hidden")); }
 }
