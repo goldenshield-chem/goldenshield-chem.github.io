@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-AC">
+<meta name="app-version" content="2026-12-20-AD">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -73,6 +73,15 @@ button.danger{color:var(--red);border-color:#f3b6bf;background:#fff}
 .banner .bact{border:0;background:var(--red);color:#fff;font:inherit;font-weight:800;font-size:12.5px;padding:6px 12px;border-radius:8px;cursor:pointer}
 .banner.info{color:#7a3d00;background:#fff8ec;border-color:#f4e0bf}
 #verBanner{position:fixed;top:8px;left:8px;right:8px;z-index:95;box-shadow:0 8px 22px #0000002e}
+#printSheet{display:none;width:595.28pt;height:841.89pt;position:relative;overflow:hidden;background:#fff;direction:rtl;font-family:AlQabas,sans-serif}
+#printSheet.multi{height:auto}
+#printSheet .psheet{position:relative;width:595.28pt;height:841.89pt;overflow:hidden;background:#fff;direction:rtl;page-break-after:always}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{margin:0!important;padding:0!important;background:#fff!important}
+  body>*{display:none!important}
+  #printSheet{display:block!important}
+}
 .pastebar{margin:0 0 10px}
 .paste{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fcfcfd}
 .paste .phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13.5px;font-weight:800;color:var(--ink)}
@@ -339,7 +348,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-AC</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-AD</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -379,6 +388,7 @@ body.dpOpen{overflow:hidden}
 
 <div id="busy">بيتجهّز…</div>
 <div class="toast" id="toast"><span></span></div>
+<div id="printSheet"></div>
 
 <script>
 "use strict";
@@ -615,6 +625,7 @@ function fitsIn(ctx, text, r, ins, s){
 function drawInBox(ctx, text, r, al, ins, fs, s){
   if (!text) return true;
   const b = boxPx(r, s);
+  window.__CURBOX = b;
   setFont(ctx, fs, s);
   const m = ctx.measureText(text);
   const asc = m.actualBoundingBoxAscent || fs*s*0.75, desc = m.actualBoundingBoxDescent || 0;
@@ -625,6 +636,7 @@ function drawInBox(ctx, text, r, al, ins, fs, s){
   if (al === "center"){ ctx.textAlign = "center"; ctx.fillText(text, (b.x0+b.x1)/2, baseline); }
   else { ctx.textAlign = "right"; ctx.fillText(text, b.x1 - ins*s, baseline); }
   ctx.restore();
+  window.__CURBOX = null;
   return m.width <= (b.x1-b.x0) - 2*ins*s;
 }
 
@@ -737,6 +749,7 @@ function invoiceData(){
 function drawInBoxC(ctx, text, r, al, ins, fs, s, color){
   if (!text) return true;
   const b = boxPx(r, s);
+  window.__CURBOX = b;
   setFont(ctx, fs, s);
   const m = ctx.measureText(text);
   const asc = m.actualBoundingBoxAscent || fs*s*0.75, desc = m.actualBoundingBoxDescent || 0;
@@ -747,6 +760,7 @@ function drawInBoxC(ctx, text, r, al, ins, fs, s, color){
   if (al === "center"){ ctx.textAlign = "center"; ctx.fillText(text, (b.x0+b.x1)/2, baseline); }
   else { ctx.textAlign = "right"; ctx.fillText(text, b.x1 - ins*s, baseline); }
   ctx.restore();
+  window.__CURBOX = null;
   return m.width <= (b.x1-b.x0) - 2*ins*s;
 }
 function drawFit(ctx, text, r, al, ins, fs, s, minFs, color){
@@ -783,6 +797,21 @@ function drawInvoice(canvas, data, targetW){
   canvas.width = Math.round(A4W*s);
   canvas.height = Math.round(A4H*s);
   const ctx = canvas.getContext("2d");
+  const _fillText = ctx.fillText.bind(ctx);
+  ctx.fillText = function(t, x, y){
+    if (window.__TEXTREC){
+      const fm = ctx.font || "";
+      const size = parseFloat((fm.match(/(\d+(?:\.\d+)?)px/) || [0,10])[1]) || 10;
+      const wm = fm.match(/(bold|[1-9]00)\s/);
+      let asc = size * 0.8;
+      try{ const m = ctx.measureText(String(t)); asc = m.fontBoundingBoxAscent || m.actualBoundingBoxAscent || asc; }catch(e){}
+      window.__TEXTREC.push({t:String(t), x:x, y:y, size:size, weight:(wm ? (wm[1]==="bold" ? "700" : wm[1]) : "400"),
+                             color:String(ctx.fillStyle), align:(ctx.textAlign || "left"), asc:asc,
+                             box:(window.__CURBOX ? {x0:window.__CURBOX.x0, yTop:window.__CURBOX.yTop,
+                                                     x1:window.__CURBOX.x1, yBot:window.__CURBOX.yBot} : null)});
+    }
+    if (!window.__SUPPRESS_TEXT) _fillText(t, x, y);
+  };
   ctx.setTransform(1,0,0,1,0,0);
   ctx.fillStyle = "#ffffff"; ctx.fillRect(0,0,canvas.width,canvas.height);
   if (bgImg) ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
@@ -1661,42 +1690,33 @@ async function exportAllPdf(){
     return String(b.no||"").localeCompare(String(a.no||""),"ar",{numeric:true});
   });
   if (!list.length){ toast("مفيش فواتير في الأرشيف"); return; }
-  const busy = $("busy");
+  const busy = $("busy"), sheet = document.getElementById("printSheet");
+  if (!sheet) return;
   busy.classList.add("on");
   try{
-    const side = Math.round(A4W*300/72);
-    const canvas = document.createElement("canvas");
-    const pages = [];
+    sheet.innerHTML = "";
+    sheet.classList.add("multi");
     for (let i=0;i<list.length;i++){
       busy.textContent = "بيتجهّز " + arDigits(i+1) + " من " + arDigits(list.length) + "…";
       await new Promise(r=>setTimeout(r,16));
       const data = archData(list[i]);
       const t = document.createElement("canvas"); t.width=800; t.height=200;
       data.words = drawInvoice(t, data, 800).words;
-      t.width = 0; t.height = 0;
-      drawInvoice(canvas, data, side);
-      let z, filter;
-      if (typeof CompressionStream === "function"){
-        z = await rgbFlate(canvas);
-        filter = "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode";
-      } else {
-        const blob = await new Promise(res=>canvas.toBlob(res,"image/jpeg",0.95));
-        z = new Uint8Array(await blob.arrayBuffer());
-        filter = "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode";
-      }
-      pages.push({ z:z, iw:canvas.width, ih:canvas.height, filter:filter });
+      const page = document.createElement("div");
+      page.className = "psheet";
+      sheet.appendChild(page);
+      buildPrintSheetInto(page, data, 1600);
     }
-    busy.textContent = "بيتجمّع الملف…";
-    await new Promise(r=>setTimeout(r,16));
-    const pdf = assemblePdfMulti(pages);
-    const name = "فواتير-جولدن-شيلد-" + arDigits(list.length) + "-فاتورة-" + todayISO() + ".pdf";
-    const url = URL.createObjectURL(new Blob([pdf], {type:"application/pdf"}));
-    const a = document.createElement("a"); a.href = url; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url), 12000);
-    toast("اتنزّل ملف فيه " + arDigits(list.length) + " فاتورة");
+    busy.classList.remove("on");
+    const oldTitle = document.title;
+    document.title = "فواتير-جولدن-شيلد-" + list.length + "-فاتورة-" + todayISO();
+    toast("اختار «Save as PDF» من نافذة الطباعة — " + arDigits(list.length) + " فاتورة");
+    setTimeout(function(){
+      try{ window.print(); }catch(e){}
+      setTimeout(function(){ document.title = oldTitle; }, 2000);
+    }, 500);
   }catch(e){
-    alert("مش قادر أجمّع الفواتير: " + e.message);
+    alert("حصل خطأ في تحميل الفواتير: " + e.message);
   }finally{
     busy.textContent = "بيتجهّز…";
     busy.classList.remove("on");
@@ -1734,25 +1754,68 @@ function saveToArchive(data){
   DB.counter = Math.max(Number(DB.counter)||1, (Number(rec.no)||0) + 1);
   saveDB();
 }
+function buildPrintSheetInto(host, data, pxWide){
+  const W = pxWide || 2480;
+  const c = document.createElement("canvas");
+  window.__TEXTREC = [];
+  window.__SUPPRESS_TEXT = true;
+  let out;
+  try{ out = drawInvoice(c, data, W); } finally { window.__SUPPRESS_TEXT = false; }
+  const rec = window.__TEXTREC || [];
+  window.__TEXTREC = null;
+  const s = W / A4W;
+  const bg = document.createElement("img");
+  bg.src = c.toDataURL("image/png");
+  bg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%";
+  host.appendChild(bg);
+  rec.forEach(function(r){
+    const sp = document.createElement("span");
+    sp.textContent = r.t;
+    let al = r.align; if (al === "start") al = "right"; if (al === "end") al = "left";
+    const tf = al === "right" ? "translateX(-100%)" : (al === "center" ? "translateX(-50%)" : "none");
+    const base = "position:absolute;white-space:pre;line-height:1;font-size:" + (r.size/s) + "pt;font-weight:" + r.weight +
+                 ";color:" + r.color + ";";
+    if (r.box){
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "position:absolute;overflow:hidden;left:" + (r.box.x0/s) + "pt;top:" + (r.box.yTop/s) + "pt;width:" +
+        ((r.box.x1 - r.box.x0)/s) + "pt;height:" + ((r.box.yBot - r.box.yTop)/s) + "pt";
+      sp.style.cssText = base + "left:" + ((r.x - r.box.x0)/s) + "pt;top:" + ((r.y - r.asc - r.box.yTop)/s) + "pt;transform:" + tf;
+      wrap.appendChild(sp); host.appendChild(wrap);
+    } else {
+      sp.style.cssText = base + "left:" + (r.x/s) + "pt;top:" + ((r.y - r.asc)/s) + "pt;transform:" + tf;
+      host.appendChild(sp);
+    }
+  });
+  return {count: rec.length, words: (out && out.words) || ""};
+}
+function buildPrintSheet(data){
+  const sheet = document.getElementById("printSheet");
+  if (!sheet) return {count:0, words:""};
+  sheet.innerHTML = "";
+  sheet.classList.remove("multi");
+  return buildPrintSheetInto(sheet, data, 2480);
+}
+
 async function exportPdf(){
   if (!INV) return;
   const data = invoiceData();
   if (!data.items.length && !data.cust_name){ alert("اكتب اسم العميل وصنف واحد على الأقل الأول."); return; }
   $("busy").classList.add("on");
   try{
-    const words = (()=>{ const t=document.createElement("canvas"); t.width=800; t.height=200; const o=drawInvoice(t, data, 800); return o.words; })();
-    data.words = words;
-    const pdf = await makePdfBytes(data);
-    const url = URL.createObjectURL(new Blob([pdf], {type:"application/pdf"}));
-    const a = document.createElement("a");
-    a.href = url; a.download = fileName(data);
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url), 8000);
+    const r = buildPrintSheet(data);
+    data.words = r.words;
     saveToArchive(data);
     renderArchive();
-    toast("اتحفظت في الأرشيف — فاتورة " + (INV.no||""));
+    const fn = fileName(data).replace(/\.pdf$/i, "");
+    const oldTitle = document.title;
+    document.title = fn;
+    toast("اختار «Save as PDF» من نافذة الطباعة — النص بيطلع نص حقيقي مش صورة");
+    setTimeout(function(){
+      try{ window.print(); }catch(e){}
+      setTimeout(function(){ document.title = oldTitle; }, 2000);
+    }, 450);
   }catch(e){
-    alert("حصل خطأ وانت بتعمل الـPDF: " + e.message);
+    alert("حصل خطأ وانت بتجهّز الطباعة: " + e.message);
   }finally{ $("busy").classList.remove("on"); }
 }
 
