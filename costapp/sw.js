@@ -1,5 +1,5 @@
 /* تكاليف جولدن شيلد كيم — خدمة العمل بدون إنترنت (نطاق /costapp/ فقط) */
-const CACHE = 'gsc-cost-v55';
+const CACHE = 'gsc-cost-v56';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './version.json', './icon-192.png', './icon-512.png', './icon-512-mask.png'];
 
 self.addEventListener('install', function (e) {
