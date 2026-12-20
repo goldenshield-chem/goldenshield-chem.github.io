@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-S">
+<meta name="app-version" content="2026-12-20-T">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -337,7 +337,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-S</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-T</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -822,16 +822,29 @@ function drawInvoice(canvas, data, targetW){
   }
   const crL = Array.isArray(data.crLines) ? data.crLines : [];
   if (crL.length){
-    ctx.textAlign="right";
-    setFont(ctx, 7.0, s);
-    ctx.fillStyle="#e8112d";
-    ctx.fillText("الفوارغ" + (data.crType ? " — " + data.crType : ""), 250*s, (A4H-172)*s);
+    const cx0 = 41, cx1 = 250, cy0 = 130.5, cy1 = 176.5;
+    ctx.fillStyle = "#f4f4f4";
+    ctx.fillRect(cx0*s, (A4H-cy1)*s, (cx1-cx0)*s, (cy1-cy0)*s);
+    ctx.textAlign = "right";
+    const head = "الفوارغ" + (data.crType ? " — " + data.crType : "");
+    let hfs = 7.4;
+    setFont(ctx, hfs, s);
+    while (ctx.measureText(head).width/s > (cx1-cx0-14) && hfs > 5.8){ hfs = +(hfs-0.2).toFixed(1); setFont(ctx, hfs, s); }
+    ctx.fillStyle = "#e8112d";
+    ctx.fillText(head, (cx1-7)*s, (A4H-171)*s);
+    ctx.strokeStyle = "#d3d3d3"; ctx.lineWidth = 0.7*s;
+    ctx.beginPath(); ctx.moveTo((cx0+5)*s,(A4H-166.6)*s); ctx.lineTo((cx1-5)*s,(A4H-166.6)*s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(106*s,(A4H-132)*s); ctx.lineTo(106*s,(A4H-164)*s); ctx.stroke();
+    const y0 = 160.5, pitch = 8.5, vx = 100, lx = cx1-7;
     crL.forEach((ln,i)=>{
-      const yb = 166.5 - i*7.5;
-      setFont(ctx, ln.strong ? 7.6 : 7.0, s);
+      const yb = y0 - i*pitch;
+      let lfs = 7.0;
+      setFont(ctx, lfs, s);
+      while (ctx.measureText(String(ln.l)).width/s > (lx-110) && lfs > 5.8){ lfs = +(lfs-0.2).toFixed(1); setFont(ctx, lfs, s); }
       ctx.fillStyle = ln.strong ? "#e8112d" : "#231e21";
-      ctx.fillText(String(ln.l), 250*s, (A4H-yb)*s);
-      ctx.fillText(String(ln.v), 100*s, (A4H-yb)*s);
+      ctx.fillText(String(ln.l), lx*s, (A4H-yb)*s);
+      setFont(ctx, ln.strong ? 7.6 : 7.0, s);
+      ctx.fillText(String(ln.v), vx*s, (A4H-yb)*s);
     });
   }
   fits.grand_total = drawInBoxC(ctx, data.grand_total, F.grand_total.r, F.grand_total.al, F.grand_total.ins, fs, s, "#ffffff");
