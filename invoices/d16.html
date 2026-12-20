@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-T">
+<meta name="app-version" content="2026-12-20-U">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -337,7 +337,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-T</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-U</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -658,11 +658,22 @@ function totalsLines(t, weightTxt){
   if (t.prevAmt) L.push({l:"\u200Fمتبقي عن فاتورة سابقة" + (t.prevDate ? " بتاريخ " + dmy(t.prevDate) : ""), v:fmt(t.prevAmt)});
   return L;
 }
+function crateTotalsLines(src){
+  src = src || INV;
+  const crPrev = Math.max(0, parseNum(src.crPrev)), crGiven = Math.max(0, parseNum(src.crGiven)), crRet = Math.max(0, parseNum(src.crRet));
+  if (!(crPrev || crGiven || crRet)) return [];
+  const crLeft = r2(crPrev + crGiven - crRet);
+  const head = "\u200Fفوارغ معه سابقًا" + (src.crType ? " — " + src.crType : "") + (src.crDate ? " بتاريخ " + dmy(src.crDate) : "");
+  return [{l:head, v:fmtNum(crPrev)},
+          {l:"\u200Fفوارغ مسلّمة في الفاتورة دي", v:fmtNum(crGiven)},
+          {l:"\u200Fمرتجع فوارغ", v:fmtNum(crRet)},
+          {l:"\u200Fالمتبقي معه (فوارغ)", v:fmtNum(crLeft), strong:true}];
+}
 function rowsCapacity(){
   try{
     const items = INV.items.filter(it => (it.name||"").trim() || (it.qty||"").trim() || parseNum(it.price));
     const n = totalsLines(totalsOf(items, INV.disc, INV.vat, INV.ship, INV.prev, INV.paid), invWeight(items)).length;
-    return Math.max(1, ROWS_MAX - n);
+    return Math.max(1, ROWS_MAX - n - crateTotalsLines().length);
   }catch(e){ return ROWS_MAX; }
 }
 function invoiceData(){
@@ -697,7 +708,7 @@ function invoiceData(){
     })(),
     dueLines:(T.paidAmt > 0 ? [{l:"المدفوع", v:fmt(T.paidAmt)},
                                (T.due >= 0 ? {l:"المتبقي على العميل", v:fmt(T.due)} : {l:"رصيد له / زيادة", v:fmt(Math.abs(T.due))})] : []),
-    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items))
+    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items)).concat(crateTotalsLines())
   };
 }
 
@@ -716,13 +727,13 @@ function drawInBoxC(ctx, text, r, al, ins, fs, s, color){
   ctx.restore();
   return m.width <= (b.x1-b.x0) - 2*ins*s;
 }
-function drawFit(ctx, text, r, al, ins, fs, s, minFs){
+function drawFit(ctx, text, r, al, ins, fs, s, minFs, color){
   if (!text) return true;
   const b = boxPx(r, s), wmax = (b.x1-b.x0) - 2*ins*s;
   let f = fs;
   for (; f > (minFs||6); f -= 0.2){ setFont(ctx, f, s); if (ctx.measureText(text).width <= wmax) break; }
   setFont(ctx, f, s);
-  drawInBoxC(ctx, text, r, al, ins, f, s, "#231e21");
+  drawInBoxC(ctx, text, r, al, ins, f, s, color || "#231e21");
   return f > (minFs||6) + 0.19;
 }
 function roundRectPath(ctx, x, y, w, h, r){
@@ -801,7 +812,7 @@ function drawInvoice(canvas, data, targetW){
       ctx.fillRect(126.3*s, (A4H - (y+21))*s, (524.7-126.3)*s, 21*s);
       ctx.fillRect(41*s, (A4H - (y+21))*s, (116.3-41)*s, 21*s);
       drawInBox(ctx, ln.l, [126.3, y, 524.7, y+21], "right", 7, fs, s);
-      drawFit(ctx, ln.v, [41, y, 116.3, y+21], "right", 4, fs, s, 6.5);
+      drawFit(ctx, ln.v, [41, y, 116.3, y+21], "right", 4, fs, s, 6.5, ln.strong ? "#e8112d" : "#231e21");
     });
   }
   setFont(ctx, fs, s);
@@ -818,33 +829,6 @@ function drawInvoice(canvas, data, targetW){
       ctx.fillText(String(ln.l), 445*s, (A4H - yb)*s);
       ctx.fillStyle = (i === dl.length-1) ? "#e8112d" : "#231e21";
       ctx.fillText(String(ln.v), 315*s, (A4H - yb)*s);
-    });
-  }
-  const crL = Array.isArray(data.crLines) ? data.crLines : [];
-  if (crL.length){
-    const cx0 = 41, cx1 = 250, cy0 = 130.5, cy1 = 176.5;
-    ctx.fillStyle = "#f4f4f4";
-    ctx.fillRect(cx0*s, (A4H-cy1)*s, (cx1-cx0)*s, (cy1-cy0)*s);
-    ctx.textAlign = "right";
-    const head = "الفوارغ" + (data.crType ? " — " + data.crType : "");
-    let hfs = 7.4;
-    setFont(ctx, hfs, s);
-    while (ctx.measureText(head).width/s > (cx1-cx0-14) && hfs > 5.8){ hfs = +(hfs-0.2).toFixed(1); setFont(ctx, hfs, s); }
-    ctx.fillStyle = "#e8112d";
-    ctx.fillText(head, (cx1-7)*s, (A4H-171)*s);
-    ctx.strokeStyle = "#d3d3d3"; ctx.lineWidth = 0.7*s;
-    ctx.beginPath(); ctx.moveTo((cx0+5)*s,(A4H-166.6)*s); ctx.lineTo((cx1-5)*s,(A4H-166.6)*s); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(106*s,(A4H-132)*s); ctx.lineTo(106*s,(A4H-164)*s); ctx.stroke();
-    const y0 = 160.5, pitch = 8.5, vx = 100, lx = cx1-7;
-    crL.forEach((ln,i)=>{
-      const yb = y0 - i*pitch;
-      let lfs = 7.0;
-      setFont(ctx, lfs, s);
-      while (ctx.measureText(String(ln.l)).width/s > (lx-110) && lfs > 5.8){ lfs = +(lfs-0.2).toFixed(1); setFont(ctx, lfs, s); }
-      ctx.fillStyle = ln.strong ? "#e8112d" : "#231e21";
-      ctx.fillText(String(ln.l), lx*s, (A4H-yb)*s);
-      setFont(ctx, ln.strong ? 7.6 : 7.0, s);
-      ctx.fillText(String(ln.v), vx*s, (A4H-yb)*s);
     });
   }
   fits.grand_total = drawInBoxC(ctx, data.grand_total, F.grand_total.r, F.grand_total.al, F.grand_total.ins, fs, s, "#ffffff");
@@ -1594,7 +1578,7 @@ function archData(v){
     })(),
     dueLines:(T.paidAmt > 0 ? [{l:"المدفوع", v:fmt(T.paidAmt)},
                                (T.due >= 0 ? {l:"المتبقي على العميل", v:fmt(T.due)} : {l:"رصيد له / زيادة", v:fmt(Math.abs(T.due))})] : []),
-    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items))
+    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items)).concat(crateTotalsLines({crPrev:v.cr_prev, crGiven:v.cr_given, crRet:v.cr_ret, crType:v.cr_type, crDate:v.cr_date}))
   };
 }
 
