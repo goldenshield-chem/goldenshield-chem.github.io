@@ -442,7 +442,7 @@ function normalizeInv(v){
   if (!v || typeof v !== "object") return null;
   if (!v.cust || typeof v.cust !== "object") v.cust = {name:"",phone:"",address:"",code:""};
   v.items = (Array.isArray(v.items) ? v.items : []).map(it=>({pid:it.pid||"", name:it.name||"",
-    qty:(it.qty==null?"":it.qty), unit:it.unit||"كجم", pack:it.pack||"", packs:it.packs||"",
+    qty:(it.qty==null?"":it.qty), unit:(it.unit==null?"كجم":it.unit), pack:it.pack||"", packs:it.packs||"",
     price:(it.price==null?"":String(it.price))}));
   if (!v.items.length) v.items = [{pid:"",name:"",qty:"",unit:"كجم",pack:"",packs:"",price:""}];
   if (!v.disc || typeof v.disc !== "object") v.disc = {type:"percent", val:""};
@@ -821,8 +821,8 @@ function itemRow(it, idx){
 
   const unitSel = document.createElement("select");
   unitSel.className = "unit";
-  unitSel.innerHTML = '<option value="كجم">كجم</option><option value="لتر">لتر</option>';
-  unitSel.value = it.unit || "كجم";
+  unitSel.innerHTML = (it.unit === "" ? '<option value="">—</option>' : '') + '<option value="كجم">كجم</option><option value="لتر">لتر</option>';
+  unitSel.value = (it.unit === "") ? "" : (it.unit || "كجم");
   unitSel.addEventListener("change", ()=>{ INV.items[idx].unit = unitSel.value; if (pOut) pOut.textContent = packOut(); scheduleRender(); });
 
   let pSize, pCount, pOut;
