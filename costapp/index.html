@@ -205,6 +205,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 .stkpage tr.blank td{height:9mm}
 .stkpage .ft{margin-top:auto;border-top:1px solid #999;padding-top:4px;display:flex;justify-content:space-between;font-size:10pt;color:#222}
 @media print{.stkpage{width:auto;min-height:0;height:268mm;margin:0;page-break-after:always}.stkpage.last{page-break-after:auto}}
+
+/* ---- معاينة البيان على الموبايل ---- */
+@media(max-width:700px){
+ .pt,.pt tbody,.pt tr,.pt td{display:block;width:auto!important}
+ .pt thead{display:none}
+ .pt tr{border:1px solid #ddd;border-radius:10px;padding:8px;margin-bottom:8px;background:#fff}
+ .pt td{border:0;padding:3px 0}
+ .pt td select,.pt td input{width:100%}
+}
 </style>
 <div class="wrap">
 <header class="app noprint" onclick="setView('home')" style="cursor:pointer"><img id="logoTop" alt="Golden Shield Chem"><div><div class="t">تكاليف جولدن شيلد كيم</div><div class="s">المنتجات • الخامات • المشتريات • المبيعات • المخزون • التشغيل</div></div><button class="btn ghost sm" style="margin-right:auto" onclick="event.stopPropagation();setView('home')">الرئيسية</button></header>
@@ -2387,7 +2396,11 @@ function cashTotals(){
 }
 function newInvCard(){
  invDate=invDate||new Date().toISOString().slice(0,10);
- var h='<div class="card"><h2>فاتورة بيع جديدة</h2><div class="grid2">'
+ var h='<div class="card"><h2>فاتورة بيع جديدة</h2>'
+   +'<div style="margin:6px 0 10px"><label>لزق البيان من واتساب</label><textarea id="pasteBox" rows="3" placeholder="الصق رسالة الواتساب اللي فيها البيان هنا…" oninput="pasteBoxVal=this.value">'+esc(pasteBoxVal||'')+'</textarea>'
+   +'<div class="row" style="margin-top:6px;gap:6px"><button class="btn dark sm" onclick="pasteParse()">اقرأ البيان</button></div></div>'
+   +vPaste()
+   +'<div class="grid2">'
   +'<div><label>العميل</label><select onchange="pickCustomer(this.value)">'+custOptions(invCust)+'</select></div>'
   +'<div><label>التاريخ</label><input type="date" value="'+esc(invDate)+'" onchange="invDate=this.value"></div>'
   +'<div><label>نوع الدفع</label><select onchange="invPay=this.value;render()"><option value="cash"'+(invPay==='cash'?' selected':'')+'>نقدي</option><option value="credit"'+(invPay!=='cash'?' selected':'')+'>آجل</option></select></div>'
@@ -3340,7 +3353,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=56;
+var APP_V=57;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
@@ -3508,7 +3521,7 @@ function draftNow(){
    f[el.id]=el.value;
   }
   var d={v:1,ts:Date.now(),view:view,newInvOpen:!!newInvOpen,fields:f,
-   inv:{cust:invCust,date:invDate,pay:invPay,due:invDue,note:invNote,prod:invProd,unit:invUnit,pack:invPack,items:(invItems||[])},
+   inv:{cust:invCust,date:invDate,pay:invPay,due:invDue,note:invNote,prod:invProd,unit:invUnit,pack:invPack,items:(invItems||[]),paste:pasteRows,box:pasteBoxVal},
    pur:{sup:purSup,inv:purInv,date:purDate}};
   localStorage.setItem(DKEY,JSON.stringify(d));
  }catch(e){}
@@ -3518,6 +3531,7 @@ function draftQueue(){ if(_draftT)return; _draftT=setTimeout(function(){_draftT=
 function draftClear(){
  try{localStorage.removeItem(DKEY)}catch(e){}
  var b=document.getElementById('draftBar'); if(b)b.remove();
+ try{document.body.style.paddingTop=''}catch(e){}
 }
 function draftBar(){
  if(document.getElementById('draftBar'))return;
@@ -3529,11 +3543,12 @@ function draftBar(){
  x.onclick=function(){draftStartOver()};
  var c=document.createElement('button');c.textContent='تمام';
  c.style.cssText='background:transparent;color:#fff;border:1px solid #ffffff88;border-radius:8px;padding:6px 10px;font-weight:800;font-size:14px;cursor:pointer';
- c.onclick=function(){try{b.remove()}catch(e){}};
+ c.onclick=function(){try{b.remove()}catch(e){};try{document.body.style.paddingTop=''}catch(e){}};
  b.appendChild(x);b.appendChild(c);document.body.appendChild(b);
+ try{document.body.style.paddingTop='46px'}catch(e){}
 }
 function draftStartOver(){
- try{invDraftReset()}catch(e){}
+ try{invDraftReset()}catch(e){} try{pasteRows=[];pasteBoxVal=''}catch(e){}
  try{purSup='';purInv='';purDate=null}catch(e){}
  draftClear();
  render();
@@ -3546,7 +3561,7 @@ function draftRestore(){
  for(var k in f){if(String(f[k]).length){has=true;break}}
  if(!has&&!((d.inv&&d.inv.items)||[]).length&&!(d.inv&&d.inv.cust))return;
  try{
-  if(d.inv){invCust=d.inv.cust||'';invDate=d.inv.date||null;invPay=d.inv.pay||'credit';invDue=d.inv.due||'';invNote=d.inv.note||'';invProd=d.inv.prod||'';invUnit=d.inv.unit||'kg';invPack=d.inv.pack||'';invItems=d.inv.items||[]}
+  if(d.inv){invCust=d.inv.cust||'';invDate=d.inv.date||null;invPay=d.inv.pay||'credit';invDue=d.inv.due||'';invNote=d.inv.note||'';invProd=d.inv.prod||'';invUnit=d.inv.unit||'kg';invPack=d.inv.pack||'';invItems=d.inv.items||[];pasteRows=d.inv.paste||[];pasteBoxVal=d.inv.box||''}
   if(d.pur){purSup=d.pur.sup||'';purInv=d.pur.inv||'';purDate=d.pur.date||null}
   newInvOpen=!!d.newInvOpen;
  }catch(e){}
@@ -3562,6 +3577,148 @@ function draftRestore(){
 document.addEventListener('input',function(e){try{if(e.target&&e.target.closest&&e.target.closest('#app'))draftQueue()}catch(x){}},true);
 document.addEventListener('change',function(e){try{if(e.target&&e.target.closest&&e.target.closest('#app'))draftQueue()}catch(x){}},true);
 window.addEventListener('load',function(){setTimeout(draftRestore,250)});
+
+/* ---------- لزق البيان من واتساب ---------- */
+let pasteRows=[],pasteBoxVal='';
+function normAr(x){
+ var s=String(x==null?'':x);
+ s=s.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)});
+ s=s.replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)});
+ s=s.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+ s=s.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+ s=s.replace(/[٪%]/g,' ');
+ s=s.replace(/[^\w\u0600-\u06FF0-9.,]+/g,' ');
+ return s.replace(/\s+/g,' ').trim();
+}
+var PUNITMAP={'كجم':'kg','كيلو':'kg','كيلوجرام':'kg','كج':'kg','كغ':'kg','kg':'kg','kgs':'kg',
+ 'جرام':'g','جم':'g','g':'g','لتر':'L','ليتر':'L','لترات':'L','lt':'L','l':'L',
+ 'مل':'ml','مللي':'ml','ml':'ml',
+ 'عبوه':'pcs','عبوات':'pcs','كرتونه':'pcs','كراتين':'pcs','كيس':'pcs','اكياس':'pcs','شيكاره':'pcs','شوال':'pcs',
+ 'برميل':'pcs','براميل':'pcs','جركن':'pcs','جراكن':'pcs','ازازه':'pcs','ازاز':'pcs','علبه':'pcs','علب':'pcs','قطعه':'pcs','pcs':'pcs','pc':'pcs'};
+function pasteParseLine(raw){
+ var t=normAr(raw);
+ if(!t)return null;
+ var re=/(?<![\w])(\d+(?:[.,]\d+)?)\s*([\u0600-\u06FFa-zA-Z]{2,10})?/g,m,cands=[];
+ while((m=re.exec(t))!==null){
+  var u=m[2]?PUNITMAP[normAr(m[2])]:'';
+  cands.push({v:parseFloat(String(m[1]).replace(',','.')),u:u||'',txt:m[0]});
+ }
+ if(!cands.length)return {raw:raw,name:t,qty:null,price:null,flag:true,note:'مفيش رقم واضح'};
+ var rawd=String(raw==null?'':raw).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)});
+ var U='(كجم|كيلو|كيلوجرام|كج|كغ|kg|جرام|جم|g|لتر|ليتر|lt|مل|ml|عبوه|عبوات|كرتونه|كراتين|كيس|اكياس|شيكاره|شوال|برميل|براميل|جركن|جراكن|ازازه|ازاز|علبه|علب|قطعه|pcs)';
+ var mA=rawd.match(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*'+U+'\\s*[xX×*]\\s*(\\d+(?:[.,]\\d+)?)'));
+ var mB=rawd.match(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*[xX×*]\\s*(\\d+(?:[.,]\\d+)?)\\s*'+U));
+ var mC=rawd.match(new RegExp('(\\d+(?:[.,]\\d+)?)\\s*[xX×*]\\s*(\\d+(?:[.,]\\d+)?)'));
+ if(mA||mB||mC){
+  var mm0=(mA||mB||mC)[0],q,size,cnt;
+  if(mA){size=parseFloat(String(mA[1]).replace(',','.'));cnt=parseFloat(String(mA[3]).replace(',','.'))}
+  else if(mB){cnt=parseFloat(String(mB[1]).replace(',','.'));size=parseFloat(String(mB[2]).replace(',','.'))}
+  else {cnt=parseFloat(String(mC[1]).replace(',','.'));size=parseFloat(String(mC[2]).replace(',','.'))}
+  q=size*cnt;
+  var nmz=normAr(rawd.replace(mm0,' ')).split(' ').filter(function(w){return w&&!PUNITMAP[w]}).join(' ');
+  return {raw:raw,name:normAr(nmz),qty:q,size:size,cnt:cnt,flag:false,note:''};
+ }
+ var withU=cands.filter(function(c){return c.u});
+ var size=null,cnt=null,qty=null,flag=false,note='';
+ var big=withU.filter(function(c){return c.u==='kg'||c.u==='L'||c.u==='g'||c.u==='ml'});
+ var pcs=withU.filter(function(c){return c.u==='pcs'});
+ if(big.length&&pcs.length){ size=big[0].v;cnt=pcs[0].v;qty=size*cnt; }
+ else if(big.length===1){ qty=big[0].v; }
+ else if(pcs.length===1){ qty=pcs[0].v;note='الرقم عدد عبوات — راجع الوحدة';flag=true; }
+ else if(withU.length===0){
+  if(cands.length===1){ qty=cands[0].v; }
+  else { flag=true;note='فيه أكتر من رقم ومش واضح' }
+ } else { flag=true;note='أرقام متكررة — راجع' }
+ var name=t;
+ cands.forEach(function(c){ name=name.replace(c.txt,' ') });
+ name=normAr(name);
+ name=name.split(' ').filter(function(w){return w&&!PUNITMAP[w]}).join(' ');
+ name=normAr(name);
+ return {raw:raw,name:name,qty:qty,size:size,cnt:cnt,flag:flag,note:note};
+}
+function pasteBest(name){
+ var n=normAr(name); if(!n)return null;
+ var best=null;
+ (S.forms||[]).forEach(function(f){
+  var fn=normAr(f.name);if(!fn)return;
+  var sc=0;
+  if(fn===n)sc=1;
+  else if(n.indexOf(fn)>=0)sc=0.92;
+  else if(fn.indexOf(n)>=0&&n.length>=4)sc=0.85;
+  else{
+   var ft=fn.split(' ').filter(function(w){return w.length>=3});
+   if(ft.length){var hit=0;ft.forEach(function(w){if(n.indexOf(w)>=0)hit++});sc=(hit/ft.length)*0.8}
+  }
+  if(!best||sc>best.sc)best={f:f,sc:sc};
+ });
+ return (best&&best.sc>=0.55)?best:null;
+}
+function pasteParse(){
+ var box=document.getElementById('pasteBox');
+ pasteBoxVal=box?box.value:'';
+ var lines=String(pasteBoxVal||'').split(/\r?\n/).map(function(x){return x.trim()}).filter(function(x){return x.length>1});
+ if(!lines.length){alert('الصق البيان الأول');return}
+ pasteRows=[];
+ lines.forEach(function(ln){
+  var p=pasteParseLine(ln);if(!p)return;
+  var m=p.name?pasteBest(p.name):null;
+  var row={raw:p.raw,name:p.name,mid:m?m.f.id:'',qty:p.qty,price:null,flag:p.flag,note:p.note,size:p.size,cnt:p.cnt};
+  if(m){
+   var f=m.f,base=(typeof baseUnitOf==='function'?baseUnitOf(f):'kg');
+   var c=calc(f);
+   var sp=(base==='L')?(c.sellL!=null?c.sellL:c.sellKg):(c.sellKg!=null?c.sellKg:c.sellL);
+   row.price=(sp==null?'':Math.round(sp*100)/100);
+  }
+  pasteRows.push(row);
+ });
+ render();
+}
+function pasteSet(i,k,v){
+ var r=pasteRows[i];if(!r)return;
+ if(k==='mid'){
+  r.mid=v; var f=v?frm(v):null;
+  if(f){var base=(typeof baseUnitOf==='function'?baseUnitOf(f):'kg');var c=calc(f);
+   var sp=(base==='L')?(c.sellL!=null?c.sellL:c.sellKg):(c.sellKg!=null?c.sellKg:c.sellL);
+   if(sp!=null)r.price=Math.round(sp*100)/100;}
+  render();return;
+ }
+ if(k==='qty'){ r.qty=(v===''?null:num(v)); if(v!=='')r.flag=false; return; }
+ if(k==='price'){ r.price=(v===''?null:num(v)); return; }
+}
+function pasteClear(){ pasteRows=[]; pasteBoxVal=''; var b=document.getElementById('pasteBox'); if(b)b.value=''; render(); }
+function pasteAddAll(){
+ var ok=0,missing=0;
+ (pasteRows||[]).forEach(function(r){
+  if(!r.mid||!(r.qty>0)||r.price==null||r.price===''){missing++;return}
+  var f=frm(r.mid);if(!f){missing++;return}
+  var base=(typeof baseUnitOf==='function'?baseUnitOf(f):'kg');
+  var unit=(base==='L')?'لتر':'كجم';
+  var pr=(r.price==null||r.price==='')?0:num(r.price);
+  var it={fid:r.mid,name:f.name,qty:num(r.qty),price:pr,unit:unit,uw:1,uk:base};
+  if(r.size&&r.cnt){ it.pk=f2(r.size)+' '+(unit==='لتر'?'لتر':'كجم'); it.pkN=num(r.cnt); it.pkSize=num(r.size); }
+  invItems=invItems||[];invItems.push(it);ok++;
+ });
+ pasteRows=[];pasteBoxVal='';
+ save();render();
+ if(missing)alert('اتضاف '+ok+' سطر. فيه '+missing+' سطر ناقص (صنف أو كمية أو سعر) — كمّله وضيفه تاني.');
+}
+function vPaste(){
+ if(!(pasteRows||[]).length)return '';
+ var h='<div class="card" style="margin:8px 0;border-color:#ed1c24"><h3 style="margin:0 0 8px">معاينة البيان ('+pasteRows.length+' سطر)</h3>'
+  +'<table class="dt pt" style="font-size:12.5px"><thead><tr><th style="width:34%">السطر الأصلي</th><th>الصنف</th><th style="width:86px">الكمية</th><th style="width:100px">سعر الوحدة</th></tr></thead><tbody>';
+ pasteRows.forEach(function(r,i){
+  var opts='<option value="">— اختر صنف —</option>';
+  (S.forms||[]).forEach(function(f){opts+='<option value="'+f.id+'"'+(f.id===r.mid?' selected':'')+'>'+esc(f.name)+'</option>'});
+  h+='<tr'+(r.mid?'':' style="background:#fff2f2"')+'><td style="font-size:11.5px;color:#444">'+esc(r.raw)
+   +(r.flag?' <span class="badge" style="background:#b00020;color:#fff;border-radius:6px;padding:1px 6px;font-size:10.5px">⚠ '+(r.note||'راجع الرقم')+'</span>':'')+'</td>'
+   +'<td><select onchange="pasteSet('+i+',\'mid\',this.value)">'+opts+'</select></td>'
+   +'<td><input inputmode="decimal" value="'+(r.qty==null?'':esc(r.qty))+'" oninput="pasteSet('+i+',\'qty\',this.value)"></td>'
+   +'<td><input inputmode="decimal" value="'+(r.price==null||r.price===''?'':esc(r.price))+'" oninput="pasteSet('+i+',\'price\',this.value)"></td></tr>';
+ });
+ h+='</tbody></table><div class="row" style="margin-top:8px;gap:6px"><button class="btn red sm" onclick="pasteAddAll()">أضف للفاتورة</button><button class="btn ghost sm" onclick="pasteClear()">مسح البيان</button></div>'
+  +'<p class="note">الأرقام اللي مش واضحة معلّم عليها ⚠ وسايبها فاضية — عدّلها بإيدك. السعر بيتحط من سعر البيع المسجل للصنف.</p></div>';
+ return h;
+}
 /* ---------- تشغيل كتطبيق مثبت (PWA) ---------- */
 if(/\/costapp\//.test(location.pathname)&&'serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
  window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
