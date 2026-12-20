@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-Z">
+<meta name="app-version" content="2026-12-20-AB">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -72,6 +72,7 @@ button.danger{color:var(--red);border-color:#f3b6bf;background:#fff}
 .banner.act{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .banner .bact{border:0;background:var(--red);color:#fff;font:inherit;font-weight:800;font-size:12.5px;padding:6px 12px;border-radius:8px;cursor:pointer}
 .banner.info{color:#7a3d00;background:#fff8ec;border-color:#f4e0bf}
+#verBanner{position:fixed;top:8px;left:8px;right:8px;z-index:95;box-shadow:0 8px 22px #0000002e}
 .pastebar{margin:0 0 10px}
 .paste{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fcfcfd}
 .paste .phead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13.5px;font-weight:800;color:var(--ink)}
@@ -196,7 +197,7 @@ body.dpOpen{overflow:hidden}
     <div class="card">
       <div id="archBanner" class="banner hidden"></div>
       <div id="draftBanner" class="banner act hidden"><span>رجعتلك المسودة اللي كنت بتكتبها.</span><button class="bact" id="draftNew" type="button">ابدأ فاتورة جديدة</button></div>
-      <div id="verBanner" class="banner act info hidden"><span>فيه نسخة أحدث من التطبيق — المسودة محفوظة.</span><button class="bact" id="verReload" type="button">تحديث الآن</button></div>
+      <div id="verBanner" class="banner act info hidden"><span>فيه تحديث — اضغط للتحديث (المسودة محفوظة)</span><button class="bact" id="verReload" type="button">تحديث الآن</button></div>
       <h2>بيانات الفاتورة</h2>
       <div class="grid2">
         <label style="grid-column:1/-1">العميل
@@ -338,7 +339,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-Z</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-AB</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -492,6 +493,21 @@ function saveDraftNow(){
   }catch(e){}
 }
 function scheduleDraft(){ clearTimeout(draftTimer); draftTimer = setTimeout(saveDraftNow, 350); }
+let archTimer = null;
+function scheduleAutoArchive(){ clearTimeout(archTimer); archTimer = setTimeout(autoArchive, 2500); }
+function autoArchive(){
+  try{
+    if (!INV) return;
+    const c = INV.cust || {};
+    if (!(c.name||"").trim()) return;
+    const items = (INV.items||[]).filter(it => (it.name||"").trim() || String(it.qty==null?"":it.qty).trim() || parseNum(it.price));
+    if (!items.length) return;
+    const data = invoiceData();
+    if (!data.items.length) return;
+    saveToArchive(data);
+    renderArchive();
+  }catch(e){ console.warn('autoArchive', e); }
+}
 function draftHasWork(){
   try{ if (INV && invHasWork(INV)) return true; return !!localStorage.getItem(DRAFT_KEY); }catch(e){ return false; }
 }
@@ -650,15 +666,16 @@ function invWeight(items){
 function totalsLines(t, weightTxt){
   const L = [];
   const money = t.discAmt || t.vat || t.shipAmt;
-  if (!money && !weightTxt) return L;
+  const hasPrev = !!t.prevAmt;
   if (weightTxt) L.push({l:"إجمالي الوزن", v:weightTxt});
-  if (!money) return L;
-  L.push({l:"الإجمالي", v:fmt(t.subtotal)});
-  if (t.discAmt) L.push({l:"\u200Fالخصم" + (t.discType === "percent" ? " " + fmt(t.discVal) + "%" : ""), v:fmt(t.discAmt)});
-  if (t.discAmt) L.push({l:"الصافي بعد الخصم", v:fmt(t.subtotal - t.discAmt)});
-  if (t.shipAmt) L.push({l:"رسوم النقل / الشحن", v:fmt(t.shipAmt)});
-  if (t.vat) L.push({l:"\u200Fض.ق.م 14%", v:fmt(t.vatAmt)});
-  if (t.prevAmt) L.push({l:"\u200Fمتبقي عن فاتورة سابقة" + (t.prevDate ? " بتاريخ " + dmy(t.prevDate) : ""), v:fmt(t.prevAmt)});
+  if (money || hasPrev){
+    L.push({l:"الإجمالي", v:fmt(t.subtotal)});
+    if (t.discAmt) L.push({l:"‏الخصم" + (t.discType === "percent" ? " " + fmt(t.discVal) + "%" : ""), v:fmt(t.discAmt)});
+    if (t.discAmt) L.push({l:"الصافي بعد الخصم", v:fmt(t.subtotal - t.discAmt)});
+    if (t.shipAmt) L.push({l:"رسوم النقل / الشحن", v:fmt(t.shipAmt)});
+    if (t.vat) L.push({l:"‏ض.ق.م 14%", v:fmt(t.vatAmt)});
+  }
+  if (hasPrev) L.push({l:"‏متبقي عن فاتورة سابقة" + (t.prevDate ? " بتاريخ " + dmy(t.prevDate) : ""), v:fmt(t.prevAmt)});
   return L;
 }
 function crateTotalsLines(src){
@@ -899,7 +916,7 @@ function renderSums(data){
   box.innerHTML = L.map(x=>'<div class="s"><span>'+esc(x.l)+'</span><b>'+esc(x.v)+'</b></div>').join("");
 }
 let queued = false;
-function scheduleRender(){ scheduleDraft(); if (queued) return; queued = true; requestAnimationFrame(()=>{ queued = false; renderPreview(); }); }
+function scheduleRender(){ scheduleDraft(); scheduleAutoArchive(); if (queued) return; queued = true; requestAnimationFrame(()=>{ queued = false; renderPreview(); }); }
 function renderPreview(){
   if (!INV) return;
   const cv = $("cv");
@@ -1903,6 +1920,11 @@ function rowInvoice(v){
   return { id: v.id, no: String(v.no||""), date: v.date||"",
            cust_name: c.name||"", cust_contact: c.phone||"", cust_addr: c.address||"", cust_code: c.code||"",
            disc_type: c.d || "", disc_val: (c.dv != null && c.dv !== "") ? String(c.dv) : "", vat: !!c.vat,
+           ship: (c.sh == null ? "" : c.sh), prev: (c.pv == null ? "" : c.pv), prev_date: (c.pvd || ""),
+           paid: (c.pd == null ? "" : c.pd),
+           cr_prev: (c.cr && c.cr.p != null ? c.cr.p : ""), cr_date: ((c.cr && c.cr.d) || ""),
+           cr_given: (c.cr && c.cr.g != null ? c.cr.g : ""), cr_ret: (c.cr && c.cr.r != null ? c.cr.r : ""),
+           cr_type: ((c.cr && c.cr.t) || ""),
            items: Array.isArray(v.items)? v.items : [], total: Number(v.total)||0, words: v.words||"",
            savedAt: v.savedAt || v.saved_at || "" };
 }
@@ -1959,7 +1981,12 @@ async function sbPush(){
   const cu = DB.customers.map(c=>({ id: c.id, code: c.code||"", name: c.name||"", phone: c.phone||"", address: c.address||"" }));
   const iv = DB.invoices.map(v=>({ id: v.id, no: String(v.no||""), date: v.date||"",
     cust: { name: v.cust_name||"", phone: v.cust_contact||"", address: v.cust_addr||"", code: v.cust_code||"",
-            d: v.disc_type || "", dv: Number(v.disc_val)||0, vat: v.vat ? 1 : 0 },
+            d: v.disc_type || "", dv: Number(v.disc_val)||0, vat: v.vat ? 1 : 0,
+            sh: (v.ship == null ? "" : v.ship), pv: (v.prev == null ? "" : v.prev),
+            pvd: (v.prev_date || ""), pd: (v.paid == null ? "" : v.paid),
+            cr: { p: (v.cr_prev == null ? "" : v.cr_prev), d: (v.cr_date || ""),
+                  g: (v.cr_given == null ? "" : v.cr_given), r: (v.cr_ret == null ? "" : v.cr_ret),
+                  t: (v.cr_type || "") } },
     items: (v.items||[]).map(it=>({ pid: it.pid||"", name: it.name||"", qty: it.qty||"", price: it.price, total: it.total })),
     total: Number(v.total)||0, words: v.words||"" }));
   const up = async (table, rows)=>{
@@ -2002,6 +2029,18 @@ function sbSoon(){
 async function sbDelete(table, id){
   if (!SB.session || !id) return;
   try{ await sbReq("/rest/v1/" + table + "?id=eq." + encodeURIComponent(id), { method: "DELETE" }); }catch(e){}
+}
+async function sbSyncQuiet(){
+  if (!SB.session || SB.busy) return;
+  if (document.hidden) return;
+  SB.busy = true;
+  try{
+    await sbPull();
+    renderArchive(); renderCustomerList(); renderProductList();
+    await sbPush();
+    sbChip("ok", "متزامن");
+  }catch(e){ sbChip("bad", "مش متزامن"); console.warn(e); }
+  finally{ SB.busy = false; }
 }
 async function sbAfterLogin(){
   sbChip("", "بيزامن…");
@@ -2331,7 +2370,9 @@ async function init(){
     openAuthGate();
   }
 
-  window.addEventListener("focus", ()=>{ if (SB.session && !SB.busy) sbAfterLogin(); });
+  window.addEventListener("focus", ()=>{ sbSyncQuiet(); });
+  document.addEventListener("visibilitychange", ()=>{ if (!document.hidden) sbSyncQuiet(); });
+  setInterval(sbSyncQuiet, 60000);
   window.addEventListener("resize", scheduleRender);
   document.body.classList.add("ready");
   if ("serviceWorker" in navigator){
@@ -2376,28 +2417,46 @@ window.SAMPLE_DATA = {
 init();
 </script>
 <script>
-/* version guard: never reload while an invoice is in progress; show a bar and let the user decide */
+/* version guard v2: checks at load, every 60s, and on focus; never reloads while an invoice is in progress */
 (function(){
   try{
     var cur = (document.querySelector('meta[name="app-version"]')||{}).content || '';
-    fetch('version.json?t=' + Date.now(), {cache:'no-store'})
-      .then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(d){
-        if (!d || !d.v || !cur || d.v === cur) return;
-        if (sessionStorage.getItem('gs_ver') === d.v) return;
-        var go = function(){
-          try{ saveDraftNow(); }catch(e){}
-          sessionStorage.setItem('gs_ver', d.v);
-          location.replace((d.file || '1-index.html') + '?v=' + encodeURIComponent(d.v));
-        };
-        var busy = false;
-        try{ busy = (typeof draftHasWork === "function") ? draftHasWork() : false; }catch(e){ busy = false; }
-        if (!busy){ go(); return; }
-        var bar = document.getElementById('verBanner');
-        if (bar) bar.classList.remove('hidden');
-        var btn = document.getElementById('verReload');
-        if (btn) btn.addEventListener('click', go);
-      }).catch(function(){});
+    var shown = false;
+    function go(d){
+      try{ if (typeof saveDraftNow === "function") saveDraftNow(); }catch(e){}
+      try{ sessionStorage.setItem('gs_ver', d.v); }catch(e){}
+      var url = (d.file || 'd16.html') + '?v=' + encodeURIComponent(d.v);
+      try{
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+          navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ try{ r.update(); }catch(e){} }); }).catch(function(){});
+        }
+      }catch(e){}
+      location.replace(url);
+    }
+    function show(d){
+      shown = true;
+      var bar = document.getElementById('verBanner');
+      if (bar) bar.classList.remove('hidden');
+      var btn = document.getElementById('verReload');
+      if (btn && !btn.dataset.wired){ btn.dataset.wired = "1"; btn.addEventListener('click', function(){ go(d); }); }
+    }
+    function check(){
+      if (!cur) return;
+      fetch('version.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          if (!d || !d.v || d.v === cur) return;
+          try{ if (sessionStorage.getItem('gs_ver') === d.v) return; }catch(e){}
+          var busy = false;
+          try{ busy = (typeof draftHasWork === "function") ? draftHasWork() : false; }catch(e){ busy = false; }
+          if (!busy){ go(d); return; }
+          show(d);
+        }).catch(function(){});
+    }
+    check();
+    setInterval(check, 60000);
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) check(); });
   }catch(e){}
 })();
 </script>
