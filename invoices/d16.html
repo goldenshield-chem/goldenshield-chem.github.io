@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-W">
+<meta name="app-version" content="2026-12-20-X">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -337,7 +337,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-W</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-X</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -698,7 +698,7 @@ function invoiceData(){
     shipAmt:T.shipAmt, weight:invWeight(items),
     prev:INV.prev||"", prev_date:INV.prevDate||"", prevAmt:T.prevAmt,
     paid:INV.paid||"", paidAmt:T.paidAmt, due:T.due,
-    crType:INV.crType||"", crPrevAmt:crPrev, crGivenAmt:crGiven, crRetAmt:crRet, crLeft,
+    crType:INV.crType||"", crDate:INV.crDate||"", crPrevAmt:crPrev, crGivenAmt:crGiven, crRetAmt:crRet, crLeft,
     crLines:(function(){
       if (!(crPrev || crGiven || crRet)) return [];
       return [{l:"فوارغ معه سابقًا" + (INV.crType ? " — " + INV.crType : "") + (INV.crDate ? " (" + dmy(INV.crDate) + ")" : ""), v:fmtNum(crPrev)},
@@ -821,47 +821,50 @@ function drawInvoice(canvas, data, targetW){
   for (const v of variants){ if (fitsIn(ctx, v, F.amount_words.r, F.amount_words.ins, s)){ words = v; break; } }
   const crL = Array.isArray(data.crLines) ? data.crLines : [];
   const dl = Array.isArray(data.dueLines) ? data.dueLines : [];
+  const boxLine = (x0,y0,x1,y1)=>{ ctx.beginPath(); ctx.moveTo(x0*s,(A4H-y0)*s); ctx.lineTo(x1*s,(A4H-y1)*s); ctx.stroke(); };
+  const boxRect = (x0,y0,x1,y1)=>{ ctx.strokeRect(x0*s,(A4H-y0)*s,(x1-x0)*s,(y0-y1)*s); };
+  ctx.strokeStyle = "#c9cbcd"; ctx.lineWidth = 0.8*s;
   if (dl.length){
-    const lEdge = crL.length ? 524 : 445, vEdge = crL.length ? 420 : 315;
-    setFont(ctx, fs*1.1, s);
-    ctx.textAlign = "right";
-    dl.forEach((ln, i)=>{
-      const yb = 168 - i*13;
-      ctx.fillStyle = "#4a4448";
-      ctx.fillText(String(ln.l), lEdge*s, (A4H - yb)*s);
+    const px0 = 292, px1 = 445, rh = 11, ptop = 177;
+    boxRect(px0, ptop, px1, ptop - rh*dl.length);
+    dl.forEach((ln,i)=>{
+      const rTop = ptop - i*rh, cY = rTop - rh/2;
+      if (i) boxLine(px0, rTop, px1, rTop);
+      setFont(ctx, 7.6, s);
+      ctx.textAlign = "right";
       ctx.fillStyle = (i === dl.length-1) ? "#e8112d" : "#231e21";
-      ctx.fillText(String(ln.v), vEdge*s, (A4H - yb)*s);
+      ctx.fillText(String(ln.v), (px1-5)*s, (A4H-(cY-1.6))*s);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#4a4448";
+      ctx.fillText(String(ln.l), (px0+5)*s, (A4H-(cY-1.6))*s);
     });
   }
   if (crL.length){
-    const bx0 = 41, bx1 = 368, bTop = 174, bBot = 130, RH = 11, vCol = 60;
+    const bx0 = 41, bx1 = 282, bTop = 177, bBot = 135;
+    ctx.fillStyle = "#eceeef";
+    ctx.fillRect(bx0*s, (A4H-168)*s, (bx1-bx0)*s, 9*s);
     ctx.strokeStyle = "#c9cbcd"; ctx.lineWidth = 0.8*s;
-    ctx.strokeRect(bx0*s, (A4H-bTop)*s, (bx1-bx0)*s, (bTop-bBot)*s);
-    ctx.beginPath();
-    for (let i=1;i<4;i++){ const yy = bTop - i*RH; ctx.moveTo(bx0*s,(A4H-yy)*s); ctx.lineTo(bx1*s,(A4H-yy)*s); }
-    ctx.moveTo((bx0+vCol)*s,(A4H-bTop)*s); ctx.lineTo((bx0+vCol)*s,(A4H-bBot)*s);
-    ctx.stroke();
-    ctx.textAlign = "right";
-    const fitRow = (txt, maxW, startFs)=>{
-      let f = startFs;
-      for(;;){
-        setFont(ctx, f, s);
-        const m = ctx.measureText(txt);
-        const asc = (m.actualBoundingBoxAscent || f*s*0.8)/s, desc = (m.actualBoundingBoxDescent || f*s*0.2)/s;
-        if ((m.width/s <= maxW && asc+desc <= RH-0.6) || f <= 6.2) return {f, asc, desc};
-        f = +(f-0.2).toFixed(1);
-      }
-    };
-    crL.forEach((ln,i)=>{
-      const rTop = bTop - i*RH, rBot = rTop - RH, cY = (rTop+rBot)/2;
-      const L = fitRow(String(ln.l), (bx1-6-(bx0+vCol)-4), 8);
-      setFont(ctx, L.f, s);
-      ctx.fillStyle = ln.strong ? "#e8112d" : "#231e21";
-      ctx.fillText(String(ln.l), (bx1-6)*s, (A4H-(cY-(L.asc-L.desc)/2))*s);
-      const V = fitRow(String(ln.v), (vCol-8), 8);
-      setFont(ctx, V.f, s);
-      ctx.fillText(String(ln.v), (bx0+vCol-6)*s, (A4H-(cY-(V.asc-V.desc)/2))*s);
+    boxRect(bx0, bTop, bx1, bBot);
+    boxLine(bx0, 168, bx1, 168);
+    boxLine(bx0, 148, bx1, 148);
+    setFont(ctx, 7.0, s);
+    ctx.textAlign = "right"; ctx.fillStyle = "#231e21";
+    ctx.fillText("رصيد الفوارغ", (bx1-5)*s, (A4H-170.6)*s);
+    const cells = [["سابق", data.crPrevAmt, false], ["مسلّم", data.crGivenAmt, false], ["مرتجع", data.crRetAmt, false], ["المتبقي", data.crLeft, true]];
+    const cw = (bx1-bx0)/4;
+    cells.forEach((c,i)=>{
+      const xr = bx1 - i*cw, xl = xr - cw, cx = (xl+xr)/2;
+      if (i) boxLine(xr, 168, xr, 148);
+      ctx.textAlign = "center";
+      setFont(ctx, 6.2, s); ctx.fillStyle = "#5a5457";
+      ctx.fillText(c[0], cx*s, (A4H-160.4)*s);
+      setFont(ctx, c[2] ? 8.8 : 8.2, s);
+      ctx.fillStyle = c[2] ? "#e8112d" : "#231e21";
+      ctx.fillText(String(fmtNum(c[1])), cx*s, (A4H-152)*s);
     });
+    ctx.textAlign = "right"; setFont(ctx, 6.2, s); ctx.fillStyle = "#6b6467";
+    const meta = "النوع والتاريخ: " + (data.crType || "—") + (data.crDate ? " — " + dmy(data.crDate) : "");
+    ctx.fillText(meta, (bx1-5)*s, (A4H-139.5)*s);
   }
   fits.grand_total = drawInBoxC(ctx, data.grand_total, F.grand_total.r, F.grand_total.al, F.grand_total.ins, fs, s, "#ffffff");
   drawInBoxC(ctx, "الإجمالي", F.total_label.r, F.total_label.al, F.total_label.ins, fs, s, "#ffffff");
@@ -1600,7 +1603,7 @@ function archData(v){
     shipAmt:T.shipAmt, weight:invWeight(items),
     prev:v.prev||"", prev_date:v.prev_date||"", prevAmt:T.prevAmt,
     paid:v.paid||"", paidAmt:T.paidAmt, due:T.due,
-    crType:v.cr_type||"", crPrevAmt:crPrev, crGivenAmt:crGiven, crRetAmt:crRet, crLeft,
+    crType:v.cr_type||"", crDate:v.cr_date||"", crPrevAmt:crPrev, crGivenAmt:crGiven, crRetAmt:crRet, crLeft,
     crLines:(function(){
       if (!(crPrev || crGiven || crRet)) return [];
       return [{l:"فوارغ معه سابقًا" + (v.cr_type ? " — " + v.cr_type : "") + (v.cr_date ? " (" + dmy(v.cr_date) + ")" : ""), v:fmtNum(crPrev)},
