@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-X">
+<meta name="app-version" content="2026-12-20-Y">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -274,7 +274,8 @@ body.dpOpen{overflow:hidden}
         </div>
         <div class="trow">
           <span class="lb">نوع العبوة</span>
-          <input class="discInput" id="crType" autocomplete="off" placeholder="مثال: ٣٠ كيلو">
+          <input class="discInput" id="crType" autocomplete="off" list="crTypeList" placeholder="مثال: ٣٠ كيلو أو ٦٠ كيلو">
+          <datalist id="crTypeList"><option value="٣٠ كيلو"></option><option value="٦٠ كيلو"></option><option value="٢٠ لتر"></option></datalist>
         </div>
         <div class="trow">
           <span class="lb">المتبقي معه</span>
@@ -337,7 +338,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-X</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-Y</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -840,13 +841,14 @@ function drawInvoice(canvas, data, targetW){
     });
   }
   if (crL.length){
-    const bx0 = 41, bx1 = 282, bTop = 177, bBot = 135;
+    const hasMeta = !!(data.crType || data.crDate);
+    const bx0 = 41, bx1 = 282, bTop = 177, bBot = hasMeta ? 135 : 148;
     ctx.fillStyle = "#eceeef";
     ctx.fillRect(bx0*s, (A4H-168)*s, (bx1-bx0)*s, 9*s);
     ctx.strokeStyle = "#c9cbcd"; ctx.lineWidth = 0.8*s;
     boxRect(bx0, bTop, bx1, bBot);
     boxLine(bx0, 168, bx1, 168);
-    boxLine(bx0, 148, bx1, 148);
+    if (hasMeta) boxLine(bx0, 148, bx1, 148);
     setFont(ctx, 7.0, s);
     ctx.textAlign = "right"; ctx.fillStyle = "#231e21";
     ctx.fillText("رصيد الفوارغ", (bx1-5)*s, (A4H-170.6)*s);
@@ -862,9 +864,13 @@ function drawInvoice(canvas, data, targetW){
       ctx.fillStyle = c[2] ? "#e8112d" : "#231e21";
       ctx.fillText(String(fmtNum(c[1])), cx*s, (A4H-152)*s);
     });
-    ctx.textAlign = "right"; setFont(ctx, 6.2, s); ctx.fillStyle = "#6b6467";
-    const meta = "النوع والتاريخ: " + (data.crType || "—") + (data.crDate ? " — " + dmy(data.crDate) : "");
-    ctx.fillText(meta, (bx1-5)*s, (A4H-139.5)*s);
+    const mp = [];
+    if (data.crType) mp.push(data.crType);
+    if (data.crDate) mp.push(dmy(data.crDate));
+    if (mp.length){
+      ctx.textAlign = "right"; setFont(ctx, 6.2, s); ctx.fillStyle = "#6b6467";
+      ctx.fillText("النوع والتاريخ: " + mp.join(" — "), (bx1-5)*s, (A4H-139.5)*s);
+    }
   }
   fits.grand_total = drawInBoxC(ctx, data.grand_total, F.grand_total.r, F.grand_total.al, F.grand_total.ins, fs, s, "#ffffff");
   drawInBoxC(ctx, "الإجمالي", F.total_label.r, F.total_label.al, F.total_label.ins, fs, s, "#ffffff");
