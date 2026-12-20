@@ -189,6 +189,22 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 .dshow{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:6px;direction:ltr;padding:0 10px;pointer-events:auto;cursor:pointer;font-size:15px;color:#111;white-space:nowrap;overflow:hidden;border-radius:8px}
 .dshow .dph{color:#9aa0a6;direction:rtl;font-size:13px}
 .dshow::after{content:'';flex:none;width:15px;height:15px;opacity:.45;background:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23222' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M8 3v4M16 3v4M3 11h18'/%3E%3C/svg%3E") no-repeat center/contain}
+
+/* ---- ورقة الجرد للطباعة ---- */
+.stkpage{background:#fff;color:#111;width:186mm;min-height:270mm;margin:0 auto 12px;display:flex;flex-direction:column;font-size:12pt}
+.stkpage .sh{display:flex;align-items:center;gap:10px;border-bottom:3px solid #ed1c24;padding-bottom:6px;margin-bottom:6px}
+.stkpage .sh img{height:36px}
+.stkpage .sh .ttl{font-weight:900;font-size:14pt}
+.stkpage .sh .sub{font-size:9pt;color:#444}
+.stkpage .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:10.5pt;font-weight:800;margin:0 0 6px}
+.stkpage .meta div{flex:1 1 42%;padding:1px 0}
+.stkpage table{width:100%;border-collapse:collapse;font-size:11.5pt;margin-bottom:6px}
+.stkpage th,.stkpage td{border:1px solid #444;padding:1.6mm 1.5mm;text-align:right;vertical-align:middle}
+.stkpage th{background:#ececec;font-weight:900;font-size:10.5pt}
+.stkpage th.sec{background:#f6f6f6;font-size:12pt;border-bottom:2px solid #999}
+.stkpage tr.blank td{height:9mm}
+.stkpage .ft{margin-top:auto;border-top:1px solid #999;padding-top:4px;display:flex;justify-content:space-between;font-size:10pt;color:#222}
+@media print{.stkpage{width:auto;min-height:0;height:268mm;margin:0;page-break-after:always}.stkpage.last{page-break-after:auto}}
 </style>
 <div class="wrap">
 <header class="app noprint" onclick="setView('home')" style="cursor:pointer"><img id="logoTop" alt="Golden Shield Chem"><div><div class="t">تكاليف جولدن شيلد كيم</div><div class="s">المنتجات • الخامات • المشتريات • المبيعات • المخزون • التشغيل</div></div><button class="btn ghost sm" style="margin-right:auto" onclick="event.stopPropagation();setView('home')">الرئيسية</button></header>
@@ -1258,11 +1274,11 @@ function calc(f,runKg,ov,rateObj){
 let view='home',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={home:'home',prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stkmat:'mats',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={home:'home',prods:'prods',edit:'prods',run:'prods',card:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',stkmat:'mats',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  var _onb=document.querySelector('#tabs button.on');if(_onb&&_onb.scrollIntoView){try{_onb.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}
- $('#tabs').classList.toggle('hide',view==='card'||view==='report'||view==='invprint');
+ $('#tabs').classList.toggle('hide',view==='card'||view==='report'||view==='invprint'||view==='stk');
  const a=$('#app');
  if(view==='home')a.innerHTML=vHome();
  else if(view==='prods')a.innerHTML=DESK?dProds():vProds();
@@ -1274,7 +1290,7 @@ function render(){
  else if(view==='impact')a.innerHTML=vImpact(editId);
  else if(view==='purch')a.innerHTML=DESK?dPurch():vPurch();
  else if(view==='sups')a.innerHTML=vSups();
- else if(view==='stock')a.innerHTML=vStock();
+ else if(view==='stock')a.innerHTML=vStock();  else if(view==='stk')a.innerHTML=vStkSheet();
  else if(view==='stkmat')a.innerHTML=vStkMat(editId);
  else if(view==='sales')a.innerHTML=vSales();
  else if(view==='invs')a.innerHTML=vInvs();
@@ -1471,7 +1487,7 @@ function lastChgHtml(){
 }
 function vMats(){
  const log=(S.priceLog||[]).slice(-5).reverse();
- let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها</h2><div class="row" style="gap:6px"><button class="btn dark sm" onclick="setView('stock')">المخزون</button><button class="btn red sm" onclick="addMat()">+ خامة</button></div></div>
+ let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها</h2><div class="row" style="gap:6px"><button class="btn dark sm" onclick="setView('stock')">المخزون</button><button class="btn ghost sm" onclick="setView('stk')">ورقة الجرد</button><button class="btn red sm" onclick="addMat()">+ خامة</button></div></div>
  <p class="note" style="color:#b00020;font-weight:800${stkLowCount()?"":""}">${stkLowCount()?"⚠ "+fnum(stkLowCount())+" خامات تحت الحد الأدنى في المخزون":""}</p>
  <p class="note">غيّر السعر هنا مرة واحدة وتتحدث كل المنتجات. «بالكيلو» = سعر الكجم، «باللتر» = سعر اللتر، «مبلغ ثابت» = تكلفة ثابتة للدفعة (لون، ملح).</p><div style="margin-top:8px">
  <div class="mat" style="font-size:11.5px;color:var(--gray);font-weight:800"><span>الاسم</span><span>السعر (ج)</span><span>الوحدة</span><span></span></div>`;
@@ -2045,7 +2061,7 @@ function vStock(){
  var valSum=0,valMissing=0;
  rows.forEach(function(r){if(r.v==null)valMissing++;else valSum+=r.v});
  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">مخزون الخامات ('+rows.length+')</h2>'
-  +'<button class="btn ghost sm" onclick="setView(\'mats\')">الخامات</button></div>'
+  +'<div class="row" style="gap:6px"><button class="btn red sm" onclick="setView(\'stk\')">طباعة ورقة الجرد</button><button class="btn ghost sm" onclick="setView(\'mats\')">الخامات</button></div></div>'
   +'<p class="note">الرصيد = الجرد الافتتاحي + المشتريات − الاستهلاك من كارت التشغيل ± التسويات. الحركات اللي قبل تاريخ الجرد مش بتتحسب.</p>'
   +'<div class="sumline"><span>عليها جرد افتتاحي</span><b>'+(rows.length-openMissing)+' من '+rows.length+'</b></div>'
   +'<div class="sumline"><span>قيمة المخزون (بآخر سعر شراء)</span><b>'+f2(valSum)+' ج'+(valMissing?' • '+fnum(valMissing)+' خامة بدون تقييم':'')+'</b></div>'
@@ -3173,7 +3189,7 @@ function dEdit(){
 
 function dMats(){
  const log=(S.priceLog||[]).slice(-5).reverse();
- let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها ('+S.mats.length+')</h2><div class="row" style="gap:8px"><button class="btn dark" onclick="setView(\'stock\')">المخزون</button><button class="btn red" onclick="addMat()">+ خامة</button></div></div>'
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها ('+S.mats.length+')</h2><div class="row" style="gap:8px"><button class="btn dark" onclick="setView(\'stock\')">المخزون</button><button class="btn ghost" onclick="setView(\'stk\')">ورقة الجرد</button><button class="btn red" onclick="addMat()">+ خامة</button></div></div>'
   +'<p class="note">غيّر السعر هنا مرة واحدة وتتحدث كل المنتجات. «بالكيلو» = سعر الكجم، «باللتر» = سعر اللتر، «مبلغ ثابت» = تكلفة ثابتة للدفعة (لون، ملح).</p>'
   +'<div class="row" style="margin-top:8px">'+searchBox('qm','بحث باسم الخامة')+'</div></div>';
  h+='<div class="card"><table class="dt" id="qmT"><thead><tr><th>الخامة</th><th style="width:100px">النوع</th><th style="width:120px">السعر المستخدم</th><th style="width:150px">المصدر</th><th style="width:100px">التاريخ</th><th style="width:110px">سعر السوق</th><th style="width:56px"></th><th style="width:40px"></th></tr></thead><tbody>';
@@ -3323,7 +3339,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=54;
+var APP_V=55;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
@@ -3384,9 +3400,10 @@ function updCheck(){
  }catch(e){}
 }
 window.addEventListener('load',function(){
+ try{ if(/[?&]stk=1/.test(location.search)) setView('stk'); }catch(e){}
  try{
   var vc=document.createElement('div');vc.id='verChip';vc.textContent='نسخة '+APP_V;
-  vc.style.cssText='text-align:center;font-size:11px;color:#9aa0a6;padding:10px 0 30px';
+  vc.className='noprint';vc.style.cssText='text-align:center;font-size:11px;color:#9aa0a6;padding:10px 0 30px';
   document.body.appendChild(vc);
  }catch(e){}
  updCheck();
@@ -3395,6 +3412,93 @@ window.addEventListener('load',function(){
  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration){navigator.serviceWorker.getRegistration().then(function(r){if(r&&r.update)r.update()})}}catch(e){}
 });
 
+
+/* ---------- ورقة الجرد: طباعة A4 ---------- */
+function stkSheetSections(){
+ var secs=[];
+ var mats=(S.mats||[]).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'ar')});
+ secs.push({t:'١. الخامات',cols:['الخامة','الوحدة','العدد','ملاحظات'],w:['44%','13%','15%','28%'],
+  rows:mats.map(function(m){return [esc(m.name),m.type==='fixed'?'دفعة':uLbl(baseUnitOf(m)),'','']})});
+ var pk=[['جركن ٥ لتر','جركن'],['جركن ١٠ لتر','جركن'],['جركن ٢٠ لتر','جركن'],['برميل ٢٠٠ لتر','برميل'],['أزازة ١ لتر','أزازة'],['أزازة ٥٠٠ مل','أزازة'],['أغطية (كل المقاسات)','غطاء'],['استيكرات / ليبل','استيكر'],['كراتين','كرتون'],['أكياس / شرنك','كيس']];
+ var pkRows=pk.map(function(x){return [x[0],x[1],'','']});
+ for(var i=0;i<3;i++)pkRows.push(['','','','']);
+ secs.push({t:'٢. العبوات الفاضية',cols:['العبوة','النوع','العدد','ملاحظات'],w:['44%','13%','15%','28%'],rows:pkRows});
+ var prods=(S.forms||[]).slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'ar')});
+ var pRows=prods.map(function(f){return [esc(f.name),'','','']});
+ pRows.push(['','','','']);pRows.push(['','','','']);
+ secs.push({t:'٣. المنتج التام',cols:['الصنف','عدد العبوات','الوزن / اللتر','ملاحظات'],w:['40%','17%','18%','25%'],rows:pRows});
+ var sup=[];for(var j=0;j<12;j++)sup.push(['','','','']);
+ secs.push({t:'٤. مستلزمات وقطع غيار',cols:['البند','الوحدة','العدد','ملاحظات'],w:['44%','13%','15%','28%'],rows:sup});
+ return secs;
+}
+function stkPageHead(pi,tot,today){
+ return '<div class="sh"><img src="'+LOGO+'"><div><div class="ttl">جرد المخزون — جولدن شيلد كيم</div><div class="sub">ورقة عدّ يدوي • العدد بالوحدة المكتوبة • لو مفيش حاجة اكتب ٠</div></div></div>'
+  +'<div class="meta"><div>التاريخ: '+today+'</div><div>اللي عدّ: ................................</div>'+(pi===0?'<div>التوقيع: ................................</div><div>المكان: ................................</div>':'')+'</div>';
+}
+function stkSecTable(sc,rows,cont){
+ var h='<table><thead><tr><th colspan="4" class="sec">'+sc.t+(cont?' (تابع)':'')+'</th></tr><tr>';
+ sc.cols.forEach(function(c,ci){h+='<th style="width:'+sc.w[ci]+'">'+c+'</th>'});
+ h+='</tr></thead><tbody>';
+ rows.forEach(function(r){
+  var blank=(String(r[0])==='');
+  h+='<tr'+(blank?' class="blank"':'')+'>'+r.map(function(c){return '<td>'+c+'</td>'}).join('')+'</tr>';
+ });
+ return h+'</tbody></table>';
+}
+function stkPack(){
+ var secs=stkSheetSections();
+ var today=dmy(new Date().toISOString().slice(0,10));
+ var host=document.createElement('div');
+ host.style.cssText='position:absolute;left:-9999px;top:0;width:186mm';
+ document.body.appendChild(host);
+ /* قياس ارتفاع رأس الصفحة (أول صفحة / باقي الصفحات) */
+ host.innerHTML='<div class="stkpage" style="min-height:0">'+stkPageHead(0,1,today)+'</div>';
+ var headH=host.firstChild.offsetHeight;
+ host.innerHTML='<div class="stkpage" style="min-height:0">'+stkPageHead(1,2,today)+'</div>';
+ var headHN=host.firstChild.offsetHeight;
+ host.innerHTML='<div class="stkpage" style="min-height:0"><div class="ft"><div>توقيع المراجع: ................................</div><div>صفحة 1 من 9</div></div></div>';
+ var footH=host.firstChild.offsetHeight+6;
+ /* قياس كل قسم: ارتفاع رأس الجدول وكل سطر */
+ var info=secs.map(function(sc){
+  host.innerHTML='<div class="stkpage" style="min-height:0">'+stkSecTable(sc,sc.rows,false)+'</div>';
+  var t=host.querySelector('table');
+  var th=t.tHead.offsetHeight;
+  var rh=[].map.call(t.tBodies[0].rows,function(r){return r.offsetHeight});
+  return {th:th,rh:rh};
+ });
+ document.body.removeChild(host);
+ /* التوزيع: صفحة A4 بمقاس 268 مم */
+ var LIMIT=Math.round(268*3.779527559)-footH-2;
+ var pages=[],cur=null;
+ function newPage(){cur={secs:[],h:0};pages.push(cur)}
+ newPage();cur.h=headH;
+ secs.forEach(function(sc,si){
+  var rows=sc.rows,th=info[si].th,rh=info[si].rh,start=0;
+  while(start<rows.length){
+   var cont=start>0, need=th+rh[start];
+   if(cur.h+need>LIMIT){
+    if(cur.h+th<=LIMIT&&!cont){ /* رأس قسم لوحده مش مفيد */ }
+    newPage();cur.h=headHN;
+    continue;
+   }
+   var grp=[],k=start;
+   while(k<rows.length&&cur.h+th+rh[k]<=LIMIT){grp.push(rows[k]);cur.h+=rh[k];k++}
+   if(!grp.length){newPage();cur.h=headHN;continue}
+   cur.h+=th;
+   cur.secs.push({sc:sc,rows:grp,cont:cont});
+   start=k;
+  }
+ });
+ var tot=pages.length,h='';
+ h+='<div class="row noprint" style="margin-bottom:8px"><button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button><button class="btn ghost" onclick="setView(\'stock\')">رجوع للمخزون</button></div>';
+ pages.forEach(function(pg,pi){
+  h+='<div class="stkpage'+(pi===tot-1?' last':'')+'">'+stkPageHead(pi,tot,today);
+  pg.secs.forEach(function(g){h+=stkSecTable(g.sc,g.rows,g.cont)});
+  h+='<div class="ft"><div>توقيع المراجع: ................................</div><div>صفحة '+(pi+1)+' من '+tot+'</div></div></div>';
+ });
+ return h;
+}
+function vStkSheet(){return stkPack()}
 /* ---------- تشغيل كتطبيق مثبت (PWA) ---------- */
 if(/\/costapp\//.test(location.pathname)&&'serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
  window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
