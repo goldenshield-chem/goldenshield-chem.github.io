@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-20-U">
+<meta name="app-version" content="2026-12-20-V">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -337,7 +337,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-U</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-20-V</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -673,7 +673,7 @@ function rowsCapacity(){
   try{
     const items = INV.items.filter(it => (it.name||"").trim() || (it.qty||"").trim() || parseNum(it.price));
     const n = totalsLines(totalsOf(items, INV.disc, INV.vat, INV.ship, INV.prev, INV.paid), invWeight(items)).length;
-    return Math.max(1, ROWS_MAX - n - crateTotalsLines().length);
+    return Math.max(1, ROWS_MAX - n);
   }catch(e){ return ROWS_MAX; }
 }
 function invoiceData(){
@@ -708,7 +708,7 @@ function invoiceData(){
     })(),
     dueLines:(T.paidAmt > 0 ? [{l:"المدفوع", v:fmt(T.paidAmt)},
                                (T.due >= 0 ? {l:"المتبقي على العميل", v:fmt(T.due)} : {l:"رصيد له / زيادة", v:fmt(Math.abs(T.due))})] : []),
-    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items)).concat(crateTotalsLines())
+    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items))
   };
 }
 
@@ -819,16 +819,44 @@ function drawInvoice(canvas, data, targetW){
   const variants = wordsVariants(data.total);
   let words = variants[variants.length-1];
   for (const v of variants){ if (fitsIn(ctx, v, F.amount_words.r, F.amount_words.ins, s)){ words = v; break; } }
+  const crL = Array.isArray(data.crLines) ? data.crLines : [];
   const dl = Array.isArray(data.dueLines) ? data.dueLines : [];
   if (dl.length){
+    const lEdge = crL.length ? 524 : 445, vEdge = crL.length ? 420 : 315;
     setFont(ctx, fs*1.1, s);
     ctx.textAlign = "right";
     dl.forEach((ln, i)=>{
       const yb = 168 - i*13;
       ctx.fillStyle = "#4a4448";
-      ctx.fillText(String(ln.l), 445*s, (A4H - yb)*s);
+      ctx.fillText(String(ln.l), lEdge*s, (A4H - yb)*s);
       ctx.fillStyle = (i === dl.length-1) ? "#e8112d" : "#231e21";
-      ctx.fillText(String(ln.v), 315*s, (A4H - yb)*s);
+      ctx.fillText(String(ln.v), vEdge*s, (A4H - yb)*s);
+    });
+  }
+  if (crL.length){
+    const bx0 = 41, bx1 = 368, bTop = 176.6, bBot = 132;
+    ctx.strokeStyle = "#d3d3d3"; ctx.lineWidth = 0.7*s;
+    ctx.strokeRect(bx0*s, (A4H-bTop)*s, (bx1-bx0)*s, (bTop-bBot)*s);
+    ctx.textAlign = "right";
+    const head = "الفوارغ" + (data.crType ? " — " + data.crType : "");
+    let tfs = 6.8;
+    setFont(ctx, tfs, s);
+    while (ctx.measureText(head).width/s > (bx1-bx0-12) && tfs > 6){ tfs = +(tfs-0.2).toFixed(1); setFont(ctx, tfs, s); }
+    ctx.fillStyle = "#e8112d";
+    ctx.fillText(head, (bx1-6)*s, (A4H-172.6)*s);
+    ctx.beginPath(); ctx.moveTo(bx0*s,(A4H-168.2)*s); ctx.lineTo(bx1*s,(A4H-168.2)*s); ctx.stroke();
+    const y0 = 163.2, pitch = 8.6, vEdge = bx0+52, vRule = bx0+56;
+    ctx.beginPath(); ctx.moveTo(vRule*s,(A4H-bBot)*s); ctx.lineTo(vRule*s,(A4H-168.2)*s); ctx.stroke();
+    crL.forEach((ln,i)=>{
+      const yb = y0 - i*pitch;
+      if (i){ ctx.beginPath(); ctx.moveTo(bx0*s,(A4H-(yb+pitch/2))*s); ctx.lineTo(bx1*s,(A4H-(yb+pitch/2))*s); ctx.stroke(); }
+      let lfs = 6.7;
+      setFont(ctx, lfs, s);
+      while (ctx.measureText(String(ln.l)).width/s > (bx1-6-vRule-4) && lfs > 5.6){ lfs = +(lfs-0.2).toFixed(1); setFont(ctx, lfs, s); }
+      ctx.fillStyle = ln.strong ? "#e8112d" : "#231e21";
+      ctx.fillText(String(ln.l), (bx1-6)*s, (A4H-yb)*s);
+      setFont(ctx, ln.strong ? 7.2 : 6.7, s);
+      ctx.fillText(String(ln.v), vEdge*s, (A4H-yb)*s);
     });
   }
   fits.grand_total = drawInBoxC(ctx, data.grand_total, F.grand_total.r, F.grand_total.al, F.grand_total.ins, fs, s, "#ffffff");
@@ -1578,7 +1606,7 @@ function archData(v){
     })(),
     dueLines:(T.paidAmt > 0 ? [{l:"المدفوع", v:fmt(T.paidAmt)},
                                (T.due >= 0 ? {l:"المتبقي على العميل", v:fmt(T.due)} : {l:"رصيد له / زيادة", v:fmt(Math.abs(T.due))})] : []),
-    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items)).concat(crateTotalsLines({crPrev:v.cr_prev, crGiven:v.cr_given, crRet:v.cr_ret, crType:v.cr_type, crDate:v.cr_date}))
+    net:T.net, vat:T.vat, vatAmt:T.vatAmt, totals:totalsLines(T, invWeight(items))
   };
 }
 
