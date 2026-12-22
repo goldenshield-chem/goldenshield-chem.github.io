@@ -933,24 +933,49 @@ function seedInvoices35(s){
   s.exp.push({id:'e_del65652',month:'2026-12',name:'توصيل فاتورة 65652 (الاسكندرية للكيماويات)',amount:30,kind:'indirect'});
  }
 }
-/* ---------- تكويد المنتجات اللي من غير كود (v59) ---------- */
-var CODE_BY_ID={f_persil:'LQ-001',f_1gn0pxc:'P-002',f_8bpa3i6:'DW-002',f_2bcdodh:'DW-003',f_bad7fa2:'DW-004',f_rpe1mbi:'DW-005',f_6ddpi8h:'LQ-002',f_0x9iq2c:'SF-002',f_teaim3t:'CL-001',f_8m2t413:'DS-002',f_cw32l13:'GL-001',f_f8q7hsz:'DG-001',f_h3faqfu:'HW-002',f_umpv3oa:'SH-002',f_xmy88xm:'AF-002',f_5i1jdhm:'CL-002'};
-var CODE_BY_NAME={'برسيل جل':'LQ-001','صابون سائل أصفر':'P-002','بريل أصفر':'DW-002','بريل أخضر':'DW-003','بريل سوبر بالبلسم':'DW-004','سوبر ألترا بالبلسم والجلسرين':'DW-005','جل الملابس':'LQ-002','داوني (منعم أقمشة)':'SF-002','كلوركس الألوان':'CL-001','ديتول (معقم ومطهر أرضيات)':'DS-002','جلانس':'GL-001','مزيل الدهون':'DG-001','هاند ووش':'HW-002','شاور جل':'SH-002','معطرات':'AF-002','كلوركس الألوان — تركيبة ٢ (٥٠ كجم)':'CL-002'};
-function applyCodeFix(s){
- var ch=false,used={};
- (s.forms||[]).forEach(function(f){var c=String(f.code||'').trim();if(c)used[c]=1});
- (s.forms||[]).forEach(function(f){
-  if(String(f.code||'').trim())return;
-  var nm=String(f.name||'').trim();
-  var nmN=nm.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
-  var byName=null;
-  if(!CODE_BY_NAME[nm]){
-   for(var k in CODE_BY_NAME){if(k.replace(/[\u064B-\u0652\u0670\u0640]/g,'')===nmN){byName=CODE_BY_NAME[k];break}}
-  }
-  var c=CODE_BY_ID[f.id]||CODE_BY_NAME[nm]||byName;
-  if(c&&used[c]){c=''}          /* لو الكود مستخدم بالفعل ما نلمسش حاجة */
-  if(c){f.code=c;used[c]=1;ch=true}
- });
+/* ---------- نظام أكواد المنتجات v2 (عائلة + رقم) ---------- */
+var CODE_V2={
+ f_8bpa3i6:'DSH-101',f_2bcdodh:'DSH-102',f_bad7fa2:'DSH-103',f_rpe1mbi:'DSH-104',f_dw001:'DSH-105',
+ f_persil:'LAU-201',f_6ddpi8h:'LAU-202',f_sr001:'LAU-203',
+ f_0x9iq2c:'SFT-301',f_sf001:'SFT-302',
+ f_teaim3t:'BLC-401',f_5i1jdhm:'BLC-402',
+ f_8m2t413:'FLR-501',f_ds001:'FLR-502',f_wc001:'FLR-503',f_fl001:'FLR-504',f_gym001:'FLR-505',
+ f_cw32l13:'GLS-601',f_gc001:'GLS-602',f_wc002:'GLS-603',
+ f_bc200:'BTH-701',f_pl001:'BTH-702',
+ f_f8q7hsz:'DGR-801',f_dg001:'DGR-802',f_oc001:'DGR-803',
+ f_1gn0pxc:'HND-901',f_h3faqfu:'HND-902',f_p001:'HND-903',f_hw001:'HND-904',f_hg001:'HND-905',
+ f_umpv3oa:'SHR-1001',f_sh001:'SHR-1002',
+ f_xmy88xm:'AIR-1101',f_af001:'AIR-1102',f_afr001:'AIR-1103',
+ f_wc003:'CAR-1201',f_wc004:'CAR-1202',f_ec001:'CAR-1203',f_af002:'CAR-1204',f_fc001:'CAR-1205',
+ f_sc001:'SPE-1301',f_mc001:'SPE-1302'
+};
+var CODE_V2_NAME={
+ 'بريل أصفر':'DSH-101','بريل أخضر':'DSH-102','بريل سوبر بالبلسم':'DSH-103','سوبر ألترا بالبلسم والجلسرين':'DSH-104','بريل صحون فئة 1':'DSH-105',
+ 'برسيل جل':'LAU-201','جل الملابس':'LAU-202','مذيب شحوم من الملابس':'LAU-203',
+ 'داوني (منعم أقمشة)':'SFT-301','منعم أقمشة':'SFT-302',
+ 'كلوركس الألوان':'BLC-401','كلوركس الألوان — تركيبة ٢ (٥٠ كجم)':'BLC-402',
+ 'ديتول (معقم ومطهر أرضيات)':'FLR-501','ديتول أزرق':'FLR-502','منظف الباركية الخشب':'FLR-503','منظف وملمع أرضيات':'FLR-504','منظف أرضيات ومعدات جيم':'FLR-505',
+ 'جلانس':'GLS-601','ملمع زجاج':'GLS-602','منظف الزجاج الامونياكي':'GLS-603',
+ 'منظف حمامات مركز':'BTH-701','منظف حمامات احترافي':'BTH-702',
+ 'مزيل الدهون':'DGR-801','مذيب دهون قوي وآمن على الاسنالس':'DGR-802','منظف شويات والأفران':'DGR-803',
+ 'صابون سائل أصفر':'HND-901','هاند ووش':'HND-902','صابون سائل فئة 1':'HND-903','هاند سوب / شاور (تصدير)':'HND-904','جل تعقيم اليدين':'HND-905',
+ 'شاور جل':'SHR-1001','شامبو':'SHR-1002',
+ 'معطرات':'AIR-1101','معطر جو':'AIR-1102','معطر جو فندقي':'AIR-1103',
+ 'منظف جنط إطارات':'CAR-1201','منظف ومادة لتشميع السيارات':'CAR-1202','منظف المحرك الرغوي':'CAR-1203','مضاد الضباب لزجاج السيارات':'CAR-1204','منظف الأقمشة والكنب وكراسي السيارات':'CAR-1205',
+ 'سائل تنظيف الفضة والأواني':'SPE-1301','منظف وملمع معادن':'SPE-1302'
+};
+function codeV2For(f){
+ if(!f)return '';
+ if(CODE_V2[f.id])return CODE_V2[f.id];
+ var nm=String(f.name||'').trim(),nn=nm.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+ if(CODE_V2_NAME[nm])return CODE_V2_NAME[nm];
+ for(var k in CODE_V2_NAME){if(k.replace(/[\u064B-\u0652\u0670\u0640]/g,'')===nn)return CODE_V2_NAME[k]}
+ return '';
+}
+function applyCodeV2(s){
+ var ch=false;
+ (s.forms||[]).forEach(function(f){var c=codeV2For(f);if(c&&String(f.code||'')!==c){f.code=c;ch=true}});
+ (s.batches||[]).forEach(function(b){var c=CODE_V2[b.fid];if(c&&String(b.code||'')!==c){b.code=c;ch=true}});
  return ch;
 }
 
@@ -1256,9 +1281,9 @@ function migrate(s){
   s.receipts=Array.isArray(s.receipts)?s.receipts:[];
   s.v=45;ch=true;
  }
- if(!(s.v>=59)){
-  if(applyCodeFix(s))ch=true;
-  s.v=59;ch=true;
+ if(!(s.v>=60)){
+  if(applyCodeV2(s))ch=true;
+  s.v=60;ch=true;
  }
  return ch;
 }
