@@ -140,6 +140,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 @media print{.fcard{font-size:10.5px;line-height:1.35}.fcard.prod{font-size:13px}.fcard.prod table.fct td{height:24px}.fcard.prod .fcsec{font-size:13px}.fcard.prod .fcti{font-size:22px}.fcard.prod table.fct th{font-size:12px}.fcard .fcti{font-size:17px}.fcard .fcco{font-size:10px}.fcard .fcref{font-size:10px}.fcard .fchd img{height:40px}.fcard .fcbn b{font-size:15px}.fcard .fcbn{padding:3px 10px}.fcard table.fcmeta{margin:5px 0 2px;font-size:10.5px}.fcard table.fcmeta td{padding:3px 5px}.fcard .fcsec{margin:4px 0 2px;font-size:11px;padding-bottom:2px}.fcard table.fct{font-size:10.5px}.fcard table.fct th{padding:2px 4px;font-size:10px}.fcard table.fct td{height:16px;padding:1px 4px}.fcard table.fct td.box{font-size:12px}.fcard .fclines .ln{height:14px}.fcard .fcdec{margin:3px 0;font-size:11px}.fcard .fcsig{margin-top:4px;gap:10px}.fcard .fcsig>div{min-height:24px;font-size:10px;padding-top:2px}.fcard .fcfoot{margin-top:5px;padding-top:3px;font-size:9px}}
 </style>
 
+
+<style>
+.keysheet .keyswarn{background:#b00020;color:#fff;font-weight:900;font-size:15px;text-align:center;border-radius:6px;padding:8px;margin-bottom:10px;letter-spacing:.5px}
+.keysheet table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+.keysheet th{background:#ed1c24;color:#fff;padding:6px;border:1px solid #ed1c24;font-size:12px}
+.keysheet td{border:1px solid #cfd2d6;padding:4px 6px;text-align:center}
+.keysheet td.cd{font-weight:900;direction:ltr;letter-spacing:.5px;font-size:14px}
+.keysheet td.nm{text-align:right;font-weight:700}
+@media print{.keysheet{font-size:10px}.keysheet th,.keysheet td{padding:2px 4px;font-size:10px}.keysheet td.cd{font-size:10px}.keysheet .keyswarn{font-size:11px;padding:4px;margin-bottom:6px}}
+.lblpage{width:190mm;margin:10px auto;background:#fff;border:1px solid #bbb;padding:4mm;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(6,1fr);gap:3mm;page-break-after:always}
+.lblpage.last{page-break-after:auto}
+.lbl{border:1px dashed #999;border-radius:4px;padding:2mm 1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;min-height:34mm}
+.lbl .cd{font-size:26px;font-weight:900;direction:ltr;letter-spacing:.5px;line-height:1.05}
+.lbl .nm{font-size:7.5px;color:#444;text-align:center;margin-top:1mm;line-height:1.15;max-height:9mm;overflow:hidden}
+.lbl .dt{font-size:7px;color:#666;margin-top:1.5mm;border-top:1px dotted #bbb;width:100%;text-align:center;padding-top:.8mm}
+@media print{.lblpage{border:0;margin:0;padding:0;width:auto;height:264mm;gap:2.5mm}.lbl{min-height:0}}
+</style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ed1c24">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -1285,8 +1302,54 @@ function migrate(s){
   if(applyCodeV2(s))ch=true;
   s.v=60;ch=true;
  }
+ if(!(s.v>=61)){
+  if(assignMatCodes(s))ch=true;
+  s.v=61;ch=true;
+ }
  return ch;
 }
+/* ---------- شفرات الخامات RM ---------- */
+function rmPad(n){return n<10?'00'+n:(n<100?'0'+n:''+n)}
+function assignMatCodes(s){
+ var ch=false,used={},n=1;
+ (s.mats||[]).forEach(function(m){var c=m&&m.code;if(c&&/^RM-\d{3,}$/.test(c)){used[c]=1;var k=parseInt(c.slice(3),10);if(k>=n)n=k+1;}});
+ function nxt(){while(used['RM-'+rmPad(n)])n++;var c='RM-'+rmPad(n);used[c]=1;n++;return c}
+ (s.mats||[]).forEach(function(m){if(!m.code){m.code=nxt();ch=true}});
+ return ch;
+}
+function matCode(m){return (m&&m.code)?m.code:'—'}
+function rmCodeOf(r){
+ if(!r)return '—';
+ var m=r.mid?mat(r.mid):null;
+ if(m&&m.code)return m.code;
+ if(r.name){var x=(S.mats||[]).filter(function(y){return y.name===r.name})[0];if(x&&x.code)return x.code}
+ return '—';
+}
+function scrubNames(t){
+ if(!t)return t;
+ var map={},first={};
+ (S.mats||[]).forEach(function(m){
+  if(!m.name)return;
+  var bare=m.name.replace(/\s*\([^)]*\)\s*/g,' ').replace(/\s+/g,' ').trim();
+  [m.name,bare].forEach(function(p){if(p&&p.length>2&&!map[p])map[p]=m.code});
+  var w=(bare||m.name).split(' ')[0];
+  if(w&&w.length>3){first[w]=(first[w]===undefined)?m.code:(first[w]===null?null:'__dup')}
+ });
+ Object.keys(first).forEach(function(w){ if(first[w]&&first[w]!=='__dup'&&!map[w])map[w]=first[w] });
+ var keys=Object.keys(map).sort(function(a,b){return b.length-a.length});
+ var s2=String(t);
+ keys.forEach(function(k){if(k.indexOf(' ')>0)s2=s2.split(k).join(map[k])});
+ var sep=/(\s+|[،.؛:()\-+\/]+)/;
+ s2=s2.split(sep).map(function(tok){
+  if(!tok||/^\s+$/.test(tok)||/^[،.؛:()\-+\/]+$/.test(tok))return tok;
+  if(map[tok])return map[tok];
+  var m2=tok.match(/^(وال|بال|كال|فال|ال|و)(.+)$/);
+  if(m2&&map[m2[2]])return (m2[1].charAt(0)==='و'?'و ':'')+map[m2[2]];
+  return tok;
+ }).join('');
+ return s2;
+}
+
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(!S||!S.mats||!S.forms){S=seed();migrate(S);save()}
  else if(migrate(S)){save()}}
@@ -1391,11 +1454,11 @@ function calc(f,runKg,ov,rateObj){
 let view='home',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={home:'home',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',fg:'mats',stkmat:'mats',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={home:'home',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',fg:'mats',stkmat:'mats',keys:'mats',rmlabels:'mats',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  var _onb=document.querySelector('#tabs button.on');if(_onb&&_onb.scrollIntoView){try{_onb.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}
- $('#tabs').classList.toggle('hide',view==='card'||view==='report'||view==='invprint'||view==='stk'||view==='bcard'||view==='pcard'||view==='qc');
+ $('#tabs').classList.toggle('hide',view==='card'||view==='report'||view==='invprint'||view==='stk'||view==='bcard'||view==='pcard'||view==='qc'||view==='keys'||view==='rmlabels');
  const a=$('#app');
  if(view==='home')a.innerHTML=vHome();
  else if(view==='prods')a.innerHTML=DESK?dProds():vProds();
@@ -1406,6 +1469,8 @@ function render(){
  else if(view==='qc')a.innerHTML=vQC(editId);
  else if(view==='bcard')a.innerHTML=vBatchCard(editId);
  else if(view==='pcard')a.innerHTML=vProdCard(editId);
+ else if(view==='keys')a.innerHTML=vKeys();
+ else if(view==='rmlabels')a.innerHTML=vRMLabels();
  else if(view==='mat')a.innerHTML=vMat(editId);
  else if(view==='impact')a.innerHTML=vImpact(editId);
  else if(view==='purch')a.innerHTML=DESK?dPurch():vPurch();
@@ -1702,7 +1767,7 @@ function matBlur(id){
  }
  _mPrev=null;
 }
-function addMat(){S.mats.push({id:'m_'+uid(),name:'خامة جديدة',price:0,type:'kg',note:'',updatedAt:null});save();render()}
+function addMat(){S.mats.push({id:'m_'+uid(),name:'خامة جديدة',price:0,type:'kg',note:'',updatedAt:null});assignMatCodes(S);save();render()}
 function delMat(id){const used=S.forms.filter(f=>f.items.some(r=>r.mid===id));
  if(used.length&&!confirm('الخامة مستخدمة في: '+used.map(f=>f.name).join('، ')+'. حذفها يشيلها من المنتجات. متأكد؟'))return;
  if(!used.length&&!confirm('حذف الخامة؟'))return;
@@ -1988,17 +2053,17 @@ function vBatchCard(bid){
   +'<td><b>الفني:</b> '+((b.exec&&b.exec.by)?esc(b.exec.by):'&nbsp;')+'</td>'
   +'<td><b>الكمية المخططة:</b> '+f2(b.kg)+' كجم</td>'
   +'<td><b>إصدار التركيبة:</b> '+(b.ver||1)+'</td></tr></table>';
- h+='<div class="fcsec">١. الخامات — الوزن الفعلي يتكتب بالقلم</div>';
- h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخامة</th><th style="width:120px">المطلوب (مرجع)</th><th style="width:64px">الوحدة</th><th style="width:110px">الوزن الفعلي</th><th style="width:90px">الفرق</th><th style="width:90px">توقيع</th></tr>';
+ h+='<div class="fcsec">١. الخامات — الوزن الفعلي يتكتب بالقلم <span style="font-weight:600;font-size:11px;color:#666">(بالشفرة — المفتاح عند الإدارة)</span></div>';
+ h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخامة (شفرة)</th><th style="width:120px">المطلوب (مرجع)</th><th style="width:64px">الوحدة</th><th style="width:110px">الوزن الفعلي</th><th style="width:90px">الفرق</th><th style="width:90px">توقيع</th></tr>';
  (b.rows||[]).forEach(function(r,i){
-  h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(r.name)+'</td><td class="ref">'+bQtyTxt(b,r)+'</td><td class="ref">'+bQtyUnit(b,r)+'</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>';
+  h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(rmCodeOf(r))+'</td><td class="ref">'+bQtyTxt(b,r)+'</td><td class="ref">'+bQtyUnit(b,r)+'</td><td class="blank"></td><td class="blank"></td><td class="blank"></td></tr>';
  });
  h+='</table>';
  h+='<div class="fcsec">٢. سجل خطوات التصنيع</div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th style="width:80px">الوقت</th><th>الخطوة</th><th style="width:120px">الحرارة / المدة</th><th style="width:150px">ملاحظات</th><th style="width:90px">توقيع الفني</th></tr>';
  for(var i=0;i<8;i++){
   var s=q.steps[i];
-  h+='<tr><td>'+(i+1)+'</td><td class="blank">'+(s&&s.t?esc(s.t):'&nbsp;')+'</td><td class="blank">'+(s&&s.step?esc(s.step):'&nbsp;')+'</td><td class="blank">'+(s&&s.td?esc(s.td):'&nbsp;')+'</td><td class="blank">'+(s&&s.note?esc(s.note):'&nbsp;')+'</td><td class="blank"></td></tr>';
+  h+='<tr><td>'+(i+1)+'</td><td class="blank">'+(s&&s.t?esc(s.t):'&nbsp;')+'</td><td class="blank">'+(s&&s.step?esc(scrubNames(s.step)):'&nbsp;')+'</td><td class="blank">'+(s&&s.td?esc(s.td):'&nbsp;')+'</td><td class="blank">'+(s&&s.note?esc(s.note):'&nbsp;')+'</td><td class="blank"></td></tr>';
  }
  h+='</table>';
  h+='<div class="fcsec">٣. فحوصات بعد الإنتاج</div>';
@@ -2013,27 +2078,32 @@ function vBatchCard(bid){
   +'<td class="blank">'+(q.pack.count?esc(q.pack.count):'&nbsp;')+'</td><td class="blank">'+(q.pack.type?esc(q.pack.type):'&nbsp;')+'</td>'
   +'<td class="blank">'+(q.pack.packCount?esc(q.pack.packCount):'&nbsp;')+'</td><td class="blank">'+(q.pack.waste?esc(q.pack.waste):'&nbsp;')+'</td></tr></table>';
  h+='<div class="fcsec">٥. ملاحظات فنية وانحرافات</div>';
- h+='<div class="fclines">'+(q.techNotes?'<div class="fcnote">'+esc(q.techNotes)+'</div>':'')+'<div class="ln"></div><div class="ln"></div></div>';
+ h+='<div class="fclines">'+(q.techNotes?'<div class="fcnote">'+esc(scrubNames(q.techNotes))+'</div>':'')+'<div class="ln"></div><div class="ln"></div></div>';
  h+='<div class="fcsec">٦. القرار</div>';
  h+='<div class="fcdec"><span class="dc">'+(q.decision==='مطابق'?'☑':'☐')+' مطابق</span><span class="dc">'+(q.decision==='يحتاج إعادة معالجة'?'☑':'☐')+' يحتاج إعادة معالجة</span><span class="dc">'+(q.decision==='مرفوض'?'☑':'☐')+' مرفوض</span></div>';
  h+='<div class="fcsig"><div><span>توقيع الفني</span><b>'+(q.signs.tech?esc(q.signs.tech):'')+'</b></div><div><span>المسؤول</span><b>'+(q.signs.sup?esc(q.signs.sup):'')+'</b></div><div><span>الجودة</span><b>'+(q.signs.qc?esc(q.signs.qc):'')+'</b></div><div><span>التاريخ</span><b>'+(q.signs.date?esc(q.signs.date):'')+'</b></div></div>';
  h+='<div class="fcfoot">جولدن شيلد كيم — كارت تشغيلة '+esc(b.no)+' — '+esc(b.date||'')+'</div></div>';
  return h;
 }
+var PCARD_LINE=false;
+function pcardMode(m){PCARD_LINE=(m==='line');render()}
 function vProdCard(fid){
  var f=frm(fid);
  if(!f)return '<div class="card">المنتج مش موجود</div>';
  var c=calc(f),u=(baseUnitOf(f)==='L')?'لتر':'كجم';
  var specs=f.specs||{};
- var h='<div class="row noprint" style="margin-bottom:8px"><button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>'
+ var _refTxt=PCARD_LINE?'نسخة للفني — بالشفرات':'مرجع — لا يُكتب عليه';
+ var h='<div class="row noprint" style="margin-bottom:8px"><button class="btn '+(PCARD_LINE?'ghost':'red')+'" onclick="pcardMode(\'admin\')">نسخة الإدارة (بالأسماء)</button>'
+  +'<button class="btn '+(PCARD_LINE?'red':'ghost')+'" onclick="pcardMode(\'line\')">نسخة الفني (بالشفرات)</button>'
+  +'<button class="btn dark" onclick="window.print()">طباعة / حفظ PDF</button>'
   +'<button class="btn ghost" onclick="setView(\'edit\',\''+f.id+'\')">رجوع للمنتج</button></div>';
  h+=prodStdEditor(f);
- h+='<div class="sheet fcard prod"><div class="fchd"><div><div class="fcco">جولدن شيلد كيم</div><div class="fcti">بطاقة المنتج المعيارية</div><div class="fcref">مرجع — لا يُكتب عليه</div></div>'
+ h+='<div class="sheet fcard prod"><div class="fchd"><div><div class="fcco">جولدن شيلد كيم</div><div class="fcti">بطاقة المنتج المعيارية</div><div class="fcref">'+_refTxt+'</div></div>'
   +'<div class="fcbn"><small>إصدار التركيبة</small><b>'+(f.ver||1)+'</b></div><img src="'+LOGO+'"></div>';
  h+='<table class="fcmeta"><tr><td><b>المنتج:</b> '+esc(f.name)+'</td><td><b>حجم الدفعة:</b> '+f2(f.batchKg||f.kg||0)+' كجم</td><td><b>إصدار التركيبة:</b> '+(f.ver||1)+'</td></tr>'
   +'<tr><td><b>الكود:</b> '+(f.code?esc(f.code):'<span class="nocode">بدون كود — حدده من شاشة المنتج</span>')+'</td><td><b>pH المطلوب:</b> '+(specs.ph?esc(specs.ph):(f.ph?esc(f.ph):'—'))+'</td><td><b>الوحدة:</b> '+u+'</td></tr></table>';
  h+='<div class="fcsec">التركيبة (لكل دفعة)</div>';
- h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخامة</th><th style="width:130px">الكمية للدفعة</th><th style="width:90px">الوحدة</th></tr>';
+ h+='<table class="fct"><tr><th style="width:34px">#</th><th>'+(PCARD_LINE?'الخامة (شفرة)':'الخامة')+'</th><th style="width:130px">الكمية للدفعة</th><th style="width:90px">الوحدة</th></tr>';
  var rows=(c.rows||[]).filter(function(x){return !x.r.flag||true});
  var tot=0;rows.forEach(function(x){tot+=num(x.q)});
  rows.forEach(function(x,i){
@@ -2041,14 +2111,14 @@ function vProdCard(fid){
   var qtxt=(x.r.balance?'الباقي':f3(num(x.q)))+'';
   var un=x.r.balance?'كجم':(x.r.type==='fixed'?'دفعة':stkUnit(m));
   var pct=tot?Math.round(num(x.q)/tot*1000)/10:null;
-  h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(x.r.name||(m&&m.name)||'')+'</td><td class="ref">'+qtxt+'</td><td class="ref">'+un+'</td></tr>';
+  h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?rmCodeOf(x.r):(x.r.name||(m&&m.name)||''))+'</td><td class="ref">'+qtxt+'</td><td class="ref">'+un+'</td></tr>';
  });
  h+='</table>';
  h+='<div class="fcsec">خطوات التصنيع</div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخطوة</th><th style="width:150px">الحرارة / المدة</th></tr>';
  var steps=(f.proc||[]);
  if(!steps.length)h+='<tr><td colspan="3" class="ref">مفيش خطوات مسجلة للمنتج — تتكتب من شاشة المنتج.</td></tr>';
- steps.forEach(function(s,i){h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(s.step||'')+'</td><td class="ref">'+esc(s.td||'')+'</td></tr>'});
+ steps.forEach(function(s,i){h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?scrubNames(s.step||''):(s.step||''))+'</td><td class="ref">'+esc(s.td||'')+'</td></tr>'});
  h+='</table>';
  h+='<div class="fcsec">مواصفات المنتج</div>';
  h+='<table class="fct"><tr><th>pH</th><th>اللون</th><th>القوام</th><th>الكثافة / وزن اللتر</th><th>الرغوة</th></tr><tr>'
@@ -2224,6 +2294,57 @@ function logPrice(mid,from,to,label){
 }
 
 /* ---------- شاشة الخامة: العروض والمشتريات ---------- */
+
+/* ---------- مفتاح الشفرات (للإدارة فقط) ---------- */
+function vKeys(){
+ var list=(S.mats||[]).slice();
+ var used={};(S.forms||[]).forEach(function(f){(f.items||[]).forEach(function(r){if(r.mid)used[r.mid]=1})});
+ var h='<div class="row noprint" style="margin-bottom:8px"><button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>'
+  +'<button class="btn ghost" onclick="setView(\'rmlabels\')">لاصقات الخامات</button>'
+  +'<button class="btn ghost" onclick="setView(\'mats\')">رجوع للخامات</button></div>';
+ h+='<div class="sheet keysheet"><div class="keyswarn">للإدارة فقط — لا يخرج من المكتب</div>';
+ h+='<div class="hd"><img src="'+LOGO+'"><div><div class="co">جولدن شيلد كيم</div><div class="ti">مفتاح شفرات الخامات</div></div>'
+  +'<div class="bn"><small>عدد الشفرات</small><b>'+list.length+'</b></div></div>';
+ h+='<table><tr><th style="width:90px">الشفرة</th><th>اسم الخامة</th><th style="width:80px">الوحدة</th><th style="width:90px">مستخدمة في</th></tr>';
+ list.forEach(function(m,i){
+  var c=0;(S.forms||[]).forEach(function(f){(f.items||[]).forEach(function(r){if(r.mid===m.id)c++})});
+  h+='<tr><td class="cd">'+esc(matCode(m))+'</td><td class="nm">'+esc(m.name)+'</td><td>'+stkUnit(m)+'</td><td>'+(c?c+' منتج':'—')+'</td></tr>';
+ });
+ h+='</table>';
+ h+='<div class="fcfoot">جولدن شيلد كيم — مفتاح شفرات الخامات — '+list.length+' شفرة — سري</div></div>';
+ return h;
+}
+
+/* ---------- شيت لاصقات الخامات ---------- */
+var LBL_NAME=false,LBL_CPY=1;
+function lblName(v){LBL_NAME=!!v;render()}
+function lblCpy(v){LBL_CPY=Math.max(1,Math.min(6,parseInt(v||'1',10)||1));render()}
+function vRMLabels(){
+ var list=(S.mats||[]).slice();
+ var cells=[];
+ list.forEach(function(m){for(var k=0;k<LBL_CPY;k++)cells.push(m)});
+ var per=24,pages=[];
+ for(var i=0;i<cells.length;i+=per)pages.push(cells.slice(i,i+per));
+ var h='<div class="card noprint" style="margin-bottom:8px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'
+  +'<div class="row" style="gap:8px"><button class="btn red" onclick="window.print()">طباعة الشيت</button>'
+  +'<button class="btn ghost" onclick="setView(\'keys\')">مفتاح الشفرات</button></div>'
+  +'<div class="row" style="gap:10px;align-items:center">'
+  +'<label style="font-size:13px">عدد اللاصقات لكل خامة: <select onchange="lblCpy(this.value)" style="width:auto;display:inline-block">'+[1,2,3,4,5,6].map(function(x){return '<option value="'+x+'"'+(x===LBL_CPY?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label>'
+  +'<label style="font-size:13px"><input type="checkbox" style="width:auto" '+(LBL_NAME?'checked':'')+' onchange="lblName(this.checked)"> اطبع اسم الخامة صغير تحت الشفرة</label>'
+  +'</div></div>'
+  +'<p class="note">'+cells.length+' لاصقة — '+pages.length+' صفحة A4 (٢٤ لاصقة في الصفحة). الشفرة كبيرة، وخانة تاريخ فاضية تتكتب بالقلم.</p></div>';
+ pages.forEach(function(pg,pi){
+  h+='<div class="lblpage'+(pi===pages.length-1?' last':'')+'">';
+  pg.forEach(function(m){
+   h+='<div class="lbl"><div class="cd">'+esc(matCode(m))+'</div>'
+    +(LBL_NAME?'<div class="nm">'+esc(m.name)+'</div>':'')
+    +'<div class="dt">التاريخ: ...... / ...... / .........</div></div>';
+  });
+  h+='</div>';
+ });
+ return h;
+}
+
 function vMat(id){
  var m=mat(id);if(!m)return vMats();
  var c=matCost(m),b=buyList(id),qs=quoteList(id),avg=weightedAvg(id);
@@ -2570,6 +2691,7 @@ function stkApplyPaste(){
    if((S.mats||[]).some(function(m){return stkKey(m.name)===stkKey(nm)}))return;
    var m={id:'m_'+uid(),name:nm,price:0,type:'kg',note:'اتضافت من لصق جرد '+d,updatedAt:null,priceMissing:true};
    S.mats.push(m);
+   assignMatCodes(S);
    S.stock=S.stock||{};S.stock[m.id]={open:x.qty,openDate:d,min:null};
    added++;
   });
@@ -3776,7 +3898,7 @@ function dEdit(){
 
 function dMats(){
  const log=(S.priceLog||[]).slice(-5).reverse();
- let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها ('+S.mats.length+')</h2><div class="row" style="gap:8px"><button class="btn dark" onclick="setView(\'stock\')">المخزون</button><button class="btn ghost" onclick="setView(\'stk\')">ورقة الجرد</button><button class="btn red" onclick="addMat()">+ خامة</button></div></div>'
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها ('+S.mats.length+')</h2><div class="row" style="gap:8px"><button class="btn dark" onclick="setView(\'stock\')">المخزون</button><button class="btn ghost" onclick="setView(\'stk\')">ورقة الجرد</button><button class="btn ghost" onclick="setView(\'keys\')">مفتاح الشفرات</button><button class="btn ghost" onclick="setView(\'rmlabels\')">لاصقات الخامات</button><button class="btn red" onclick="addMat()">+ خامة</button></div></div>'
   +'<p class="note">غيّر السعر هنا مرة واحدة وتتحدث كل المنتجات. «بالكيلو» = سعر الكجم، «باللتر» = سعر اللتر، «مبلغ ثابت» = تكلفة ثابتة للدفعة (لون، ملح).</p>'
   +'<div class="row" style="margin-top:8px">'+searchBox('qm','بحث باسم الخامة')+'</div></div>';
  h+='<div class="card"><table class="dt" id="qmT"><thead><tr><th>الخامة</th><th style="width:100px">النوع</th><th style="width:120px">السعر المستخدم</th><th style="width:150px">المصدر</th><th style="width:100px">التاريخ</th><th style="width:110px">سعر السوق</th><th style="width:56px"></th><th style="width:40px"></th></tr></thead><tbody>';
@@ -3926,7 +4048,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=59;
+var APP_V=61;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
