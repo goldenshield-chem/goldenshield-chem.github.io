@@ -135,6 +135,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 .fcard .fcsig>div{flex:1;border-top:1.5px solid #1b1b1b;padding-top:5px;font-size:11.5px;color:#555;min-height:44px}
 .fcard .fcsig>div span{display:block}
 .fcard .fcsig>div b{display:block;font-size:12.5px;color:#111;margin-top:2px}
+.fcard .nocode{color:#b00020;font-weight:800}
 .fcard .fcfoot{margin-top:10px;border-top:1px solid #ddd;padding-top:5px;font-size:10.5px;color:#666;text-align:center}
 @media print{.fcard{font-size:10.5px;line-height:1.35}.fcard.prod{font-size:13px}.fcard.prod table.fct td{height:24px}.fcard.prod .fcsec{font-size:13px}.fcard.prod .fcti{font-size:22px}.fcard.prod table.fct th{font-size:12px}.fcard .fcti{font-size:17px}.fcard .fcco{font-size:10px}.fcard .fcref{font-size:10px}.fcard .fchd img{height:40px}.fcard .fcbn b{font-size:15px}.fcard .fcbn{padding:3px 10px}.fcard table.fcmeta{margin:5px 0 2px;font-size:10.5px}.fcard table.fcmeta td{padding:3px 5px}.fcard .fcsec{margin:4px 0 2px;font-size:11px;padding-bottom:2px}.fcard table.fct{font-size:10.5px}.fcard table.fct th{padding:2px 4px;font-size:10px}.fcard table.fct td{height:16px;padding:1px 4px}.fcard table.fct td.box{font-size:12px}.fcard .fclines .ln{height:14px}.fcard .fcdec{margin:3px 0;font-size:11px}.fcard .fcsig{margin-top:4px;gap:10px}.fcard .fcsig>div{min-height:24px;font-size:10px;padding-top:2px}.fcard .fcfoot{margin-top:5px;padding-top:3px;font-size:9px}}
 </style>
@@ -1905,6 +1906,7 @@ function bExecBy(bid,v){
  b.exec.by=v;save();
 }
 
+function bCodeOf(b){var f=b&&b.fid?frm(b.fid):null;return String((b&&b.code)||(f&&f.code)||'').trim()}
 function bQtyTxt(b,r){
  if(r.balance)return 'الباقي حتى '+f3(b.kg)+' كجم';
  if(r.type==='fixed')return (r.wkg?f3(r.wkg)+' كجم':f3(r.q)+' ×');
@@ -1928,7 +1930,8 @@ function vBatchCard(bid){
  h+='<div class="sheet fcard"><div class="fchd"><div><div class="fcco">جولدن شيلد كيم</div><div class="fcti">كارت تشغيلة إنتاج</div></div>'
   +'<div class="fcbn"><small>رقم الباتش</small><b>'+esc(b.no)+'</b></div><img src="'+LOGO+'"></div>';
  h+='<table class="fcmeta"><tr>'
-  +'<td><b>المنتج:</b> '+esc(b.name)+(b.code?' ('+esc(b.code)+')':'')+'</td>'
+  +'<td><b>المنتج:</b> '+esc(b.name)+'</td>'
+  +'<td><b>الكود:</b> '+(bCodeOf(b)?esc(bCodeOf(b)):'<span class="nocode">بدون كود</span>')+'</td>'
   +'<td><b>التاريخ:</b> '+esc(b.date||'')+'</td>'
   +'<td><b>الوردية:</b> '+(q.shift?esc(q.shift):'&nbsp;')+'</td></tr><tr>'
   +'<td><b>الفني:</b> '+((b.exec&&b.exec.by)?esc(b.exec.by):'&nbsp;')+'</td>'
@@ -1977,7 +1980,7 @@ function vProdCard(fid){
  h+='<div class="sheet fcard prod"><div class="fchd"><div><div class="fcco">جولدن شيلد كيم</div><div class="fcti">بطاقة المنتج المعيارية</div><div class="fcref">مرجع — لا يُكتب عليه</div></div>'
   +'<div class="fcbn"><small>إصدار التركيبة</small><b>'+(f.ver||1)+'</b></div><img src="'+LOGO+'"></div>';
  h+='<table class="fcmeta"><tr><td><b>المنتج:</b> '+esc(f.name)+'</td><td><b>حجم الدفعة:</b> '+f2(f.batchKg||f.kg||0)+' كجم</td><td><b>إصدار التركيبة:</b> '+(f.ver||1)+'</td></tr>'
-  +'<tr><td><b>الكود:</b> '+(f.code?esc(f.code):'&nbsp;')+'</td><td><b>pH المطلوب:</b> '+(specs.ph?esc(specs.ph):(f.ph?esc(f.ph):'—'))+'</td><td><b>الوحدة:</b> '+u+'</td></tr></table>';
+  +'<tr><td><b>الكود:</b> '+(f.code?esc(f.code):'<span class="nocode">بدون كود — حدده من شاشة المنتج</span>')+'</td><td><b>pH المطلوب:</b> '+(specs.ph?esc(specs.ph):(f.ph?esc(f.ph):'—'))+'</td><td><b>الوحدة:</b> '+u+'</td></tr></table>';
  h+='<div class="fcsec">التركيبة (لكل دفعة)</div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخامة</th><th style="width:130px">الكمية للدفعة</th><th style="width:90px">الوحدة</th></tr>';
  var rows=(c.rows||[]).filter(function(x){return !x.r.flag||true});
