@@ -2118,6 +2118,162 @@ function stkMoveTxt(x,m){
  return (x.type==='use'?'−':'+')+f2(Math.abs(x.qty))+' '+stkUnit(m);
 }
 function stkLowCount(){return stkRows().filter(function(r){return r.low}).length}
+/* ---------- لصق جرد (v59) ---------- */
+var pasteOpen=false,pasteRaw='',pasteParsed=null,pasteAdd=false,pasteDate='';
+function stkNorm(s){
+ s=String(s==null?'':s);
+ s=s.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+ s=s.replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+ s=s.replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632)});
+ s=s.replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-1776)});
+ s=s.replace(/[()\/\-–—]+/g,' ');
+ s=s.replace(/[^\u0621-\u064Aa-zA-Z0-9.]+/g,' ');
+ s=s.replace(/\s+/g,' ').trim();
+ return s;
+}
+function stkKey(s){var k=stkNorm(s);return k.replace(/\s+/g,' ').trim()}
+function stkTok(s){return stkKey(s).split(' ').filter(function(t){return t&&!/^[0-9]+$/.test(t)&&!/^n?[0-9]+$/.test(t)}).map(function(t){return t.replace(/^ال/,'')})}
+function lev1(a,b){
+ if(a===b)return 0;
+ var la=a.length,lb=b.length;
+ if(Math.abs(la-lb)>1)return 9;
+ if(la===lb){var d=0;for(var i=0;i<la;i++)if(a[i]!==b[i])d++;return d}
+ var s=a.length<b.length?a:b,l=a.length<b.length?b:a,i=0,j2=0,d2=0;
+ while(i<s.length&&j2<l.length){if(s[i]===l[j2]){i++;j2++}else{d2++;j2++;if(d2>1)return 9}}
+ return d2+(l.length-j2);
+}
+function stkTokHit(t,u){
+ if(t===u)return true;
+ if(t.length>=4&&u.length>=4){
+  var d=lev1(t,u);
+  if(d<=1)return true;
+  if(t.length>=7&&u.length>=7&&d<=2)return true;
+  if(t.length>=4&&(u.indexOf(t)===0||t.indexOf(u)===0))return true;
+ }
+ return false;
+}
+var STK_ALIAS={'كلور خام':'m_chlorine','كحول ايثانول':'m_eth','بي كيو 7':'m_pq7','اوجيو كلين مالتي':'m_ogio','مونو بروبلين جليكول':'m_pg','ايزو بروبانول':'m_ipa','بيوتايل جليكول':'m_bg','داي ايثيلين جليكول':'m_deg','زيت صنوبر':'m_pine','مظهر ضوئي':'m_optical','اكسيد امين':'m_amineoxide','سترات صوديوم':'m_citratesalt','ملح ليمون حمض الستريك':'m_citric','بي بي فور بيتايين':'m_betaine','ملح طعام كلوريد الصوديوم':'m_salt','عطر ليمون':'m_lemon','عطر لافندر عالي':'m_lavender','عطر برسيل جل':'m_perf','تراي ايثانول امين':'m_tea'};
+function stkFindMat(raw){
+ var qk=stkKey(raw);
+ if(!qk)return null;
+ if(STK_ALIAS[qk]){var am=(S.mats||[]).filter(function(m){return m.id===STK_ALIAS[qk]})[0];if(am)return {m:am,score:95}}
+ var q=stkTok(raw);if(!q.length)return null;
+ var cands=[];
+ (S.mats||[]).forEach(function(m){
+  var kk=stkKey(m.name),k=stkTok(m.name);
+  if(!k.length)return;
+  var sc=0;
+  if(kk===qk)sc=100;
+  else if(((kk.length>=6&&qk.indexOf(kk)>=0&&(k.length>=2||q.length<=2))||(qk.length>=6&&kk.indexOf(qk)>=0&&(q.length>=2||k.length<=2))))sc=92;
+  else{
+   var hit=0;
+   q.forEach(function(t){if(k.some(function(u){return stkTokHit(t,u)}))hit++});
+   if(hit===q.length)sc=88-Math.min(20,Math.max(0,k.length-q.length)*4);
+  }
+  if(sc>0)cands.push({m:m,score:sc,extra:k.length-q.length});
+ });
+ if(!cands.length)return null;
+ cands.sort(function(a,b){return (b.score-a.score)||(a.extra-b.extra)});
+ if(cands.length>1&&cands[0].score===cands[1].score&&cands[0].extra===cands[1].extra)return null;
+ return cands[0];
+}
+function stkNum(txt){
+ var s=String(txt==null?'':txt);
+ s=s.replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632)});
+ s=s.replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-1776)});
+ s=s.replace(/٫/g,'.').replace(/,/g,'');
+ var m=s.match(/-?\d+(\.\d+)?/);
+ return m?parseFloat(m[0]):null;
+}
+function stkSplit(line){
+ var s=String(line||'').trim();
+ if(!s)return null;
+ var i=Math.max(s.lastIndexOf('='),s.lastIndexOf(':'));
+ if(i>0)return {name:s.slice(0,i),qty:s.slice(i+1)};
+ var m=s.match(/^(.*?)[\s\-–—]+([\d٠-٩۰-۹.,٫]+)\s*(كجم|كيلو|كيلو جرام|جم|جرام|لتر|كج)?$/);
+ if(m)return {name:m[1],qty:m[2]+' '+(m[3]||'')};
+ return {name:s,qty:''};
+}
+function stkParsePaste(){
+ var lines=String(pasteRaw||'').split(/\r?\n/);
+ var out=[],seen={};
+ lines.forEach(function(line){
+  var sp=stkSplit(line);if(!sp)return;
+  var q=stkNum(sp.qty);
+  var isGram=/جم|جرام/.test(sp.qty)&&!/كجم|كيلو/.test(sp.qty);
+  if(q!=null&&isGram)q=q/1000;
+  var f=stkFindMat(sp.name);
+  var it={raw:String(line).trim(),name:String(sp.name).trim(),qty:q,m:f?f.m:null,score:f?f.score:0};
+  if(q==null){it.status='badqty'}
+  else if(!f){it.status='none'}
+  else if(f.m.type==='fixed'){it.status='fixed'}
+  else if(seen[f.m.id]){it.status='dup';it.dupOf=seen[f.m.id]}
+  else{it.status='ok';seen[f.m.id]=it.raw}
+  out.push(it);
+ });
+ pasteParsed=out;
+ render();
+}
+function stkPasteStats(){
+ var s={ok:0,fixed:0,none:0,dup:0,badqty:0};
+ (pasteParsed||[]).forEach(function(x){s[x.status]=(s[x.status]||0)+1});
+ return s;
+}
+function stkApplyPaste(){
+ if(!pasteParsed||!pasteParsed.length){alert('اضغط «راجع» الأول');return}
+ var d=pasteDate||new Date().toISOString().slice(0,10);
+ var st=stkPasteStats();
+ var ok=pasteParsed.filter(function(x){return x.status==='ok'});
+ var added=0;
+ if(pasteAdd){
+  pasteParsed.filter(function(x){return x.status==='none'}).forEach(function(x){
+   var nm=String(x.name).trim();if(!nm||x.qty==null)return;
+   if((S.mats||[]).some(function(m){return stkKey(m.name)===stkKey(nm)}))return;
+   var m={id:'m_'+uid(),name:nm,price:0,type:'kg',note:'اتضافت من لصق جرد '+d,updatedAt:null,priceMissing:true};
+   S.mats.push(m);
+   S.stock=S.stock||{};S.stock[m.id]={open:x.qty,openDate:d,min:null};
+   added++;
+  });
+ }
+ ok.forEach(function(x){
+  S.stock=S.stock||{};
+  var r=S.stock[x.m.id]||{open:null,openDate:'',min:null};
+  r.open=x.qty;r.openDate=d;S.stock[x.m.id]=r;
+ });
+ save();pasteParsed=null;pasteOpen=false;
+ alert('اتسجل جرد '+fnum(ok.length)+' خامة بتاريخ '+d+(added?' + '+fnum(added)+' خامة جديدة':'')+(st.fixed?'\nمستبعد: '+fnum(st.fixed)+' خامة ثابتة (مش بتتتبع بالمخزون)':'')+(st.none?'\nمالقاش خامة: '+fnum(st.none)+' بند':''));
+ render();
+}
+function stkPastePanel(){
+ if(!pasteOpen)return '';
+ var st=stkPasteStats();
+ var h='<div class="card" style="border:2px solid #ed1c24"><div class="row" style="justify-content:space-between"><h2 style="margin:0">لصق جرد</h2><button class="btn ghost sm" onclick="pasteOpen=false;render()">إغلاق</button></div>'
+  +'<p class="note">الصق سطور بالشكل ده: <b>اسم الخامة = الرصيد بالكيلو</b> (سطر لكل خامة). الأرقام العربية والعادية الاتنين مقبولين.</p>'
+  +'<textarea id="stkPasteBox" style="width:100%;min-height:150px;font-size:14px" placeholder="تايلوز = 22.85\nجلسرين = 65.65" oninput="pasteRaw=this.value">'+esc(pasteRaw)+'</textarea>'
+  +'<div class="grid2" style="margin-top:8px"><div><label>تاريخ الجرد</label><input type="date" value="'+esc(pasteDate||'')+'" onchange="pasteDate=this.value"></div>'
+  +'<div><label>&nbsp;</label><label class="chk"><input type="checkbox" '+(pasteAdd?'checked':'')+' onchange="pasteAdd=this.checked">أضف البنود اللي مالهاش خامة كخامات جديدة (سعر ناقص)</label></div></div>'
+  +'<div class="row" style="gap:8px;margin-top:10px"><button class="btn dark" onclick="stkParsePaste()">راجع السطور</button>'
+  +(pasteParsed&&st.ok?'<button class="btn red" onclick="stkApplyPaste()">طبّق على الجرد ('+fnum(st.ok)+')</button>':'')+'</div>';
+ if(pasteParsed){
+  h+='<div class="sumline"><span>جاهز للتسجيل</span><b>'+(st.ok||0)+'</b></div>'
+   +'<div class="sumline"><span>خامات ثابتة (مش بتتتبع بالمخزون)</span><b class="'+(st.fixed?'miss':'')+'">'+(st.fixed||0)+'</b></div>'
+   +'<div class="sumline"><span>مالقاش خامة في المكتبة</span><b class="'+(st.none?'miss':'')+'">'+(st.none||0)+'</b></div>'
+   +'<div class="sumline"><span>سطور مكررة أو رقم مش واضح</span><b>'+(st.dup||0)+' / '+(st.badqty||0)+'</b></div>';
+  h+='<table class="dt" style="margin-top:8px"><thead><tr><th>السطر</th><th>الخامة في التطبيق</th><th style="width:100px">الرصيد</th><th style="width:120px">الحالة</th></tr></thead><tbody>';
+  pasteParsed.forEach(function(x){
+   var stt=x.status==='ok'?(x.score>=88?'<span style="color:#0a7a34;font-weight:800">تمام</span>':'<span style="color:#b26a00;font-weight:800">تقريبي — راجعه</span>')
+    :x.status==='fixed'?'<span style="color:#b26a00;font-weight:800">ثابتة — مستبعدة</span>'
+    :x.status==='dup'?'<span class="miss">مكرر</span>'
+    :x.status==='badqty'?'<span class="miss">الرقم مش واضح</span>'
+    :'<span class="miss">مالهاش خامة</span>';
+   h+='<tr><td>'+esc(x.raw)+'</td><td>'+(x.m?esc(x.m.name):'—')+'</td><td style="text-align:center;font-weight:800">'+(x.qty==null?MT:f2(x.qty))+'</td><td>'+stt+'</td></tr>';
+  });
+  h+='</tbody></table>';
+ }
+ h+='</div>';
+ return h;
+}
+
 function vStock(){
  var rows=stkRows();
  var openMissing=rows.filter(function(r){return r.b.balance==null}).length;
@@ -2125,7 +2281,7 @@ function vStock(){
  var valSum=0,valMissing=0;
  rows.forEach(function(r){if(r.v==null)valMissing++;else valSum+=r.v});
  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">مخزون الخامات ('+rows.length+')</h2>'
-  +'<div class="row" style="gap:6px"><button class="btn red sm" onclick="setView(\'stk\')">طباعة ورقة الجرد</button><button class="btn dark sm" onclick="setView(\'fg\')">المنتج التام</button><button class="btn ghost sm" onclick="setView(\'mats\')">الخامات</button></div></div>'
+  +'<div class="row" style="gap:6px"><button class="btn red sm" onclick="setView(\'stk\')">طباعة ورقة الجرد</button><button class="btn dark sm" onclick="pasteOpen=true;pasteParsed=null;render()">لصق جرد</button><button class="btn dark sm" onclick="setView(\'fg\')">المنتج التام</button><button class="btn ghost sm" onclick="setView(\'mats\')">الخامات</button></div></div>'+stkPastePanel()
   +'<p class="note">الرصيد = الجرد الافتتاحي + المشتريات − الاستهلاك من كارت التشغيل ± التسويات. الحركات اللي قبل تاريخ الجرد مش بتتحسب.</p>'
   +'<div class="sumline"><span>عليها جرد افتتاحي</span><b>'+(rows.length-openMissing)+' من '+rows.length+'</b></div>'
   +'<div class="sumline"><span>قيمة المخزون (بآخر سعر شراء)</span><b>'+f2(valSum)+' ج'+(valMissing?' • '+fnum(valMissing)+' خامة بدون تقييم':'')+'</b></div>'
