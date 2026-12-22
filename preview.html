@@ -933,6 +933,27 @@ function seedInvoices35(s){
   s.exp.push({id:'e_del65652',month:'2026-12',name:'توصيل فاتورة 65652 (الاسكندرية للكيماويات)',amount:30,kind:'indirect'});
  }
 }
+/* ---------- تكويد المنتجات اللي من غير كود (v59) ---------- */
+var CODE_BY_ID={f_persil:'LQ-001',f_1gn0pxc:'P-002',f_8bpa3i6:'DW-002',f_2bcdodh:'DW-003',f_bad7fa2:'DW-004',f_rpe1mbi:'DW-005',f_6ddpi8h:'LQ-002',f_0x9iq2c:'SF-002',f_teaim3t:'CL-001',f_8m2t413:'DS-002',f_cw32l13:'GL-001',f_f8q7hsz:'DG-001',f_h3faqfu:'HW-002',f_umpv3oa:'SH-002',f_xmy88xm:'AF-002',f_5i1jdhm:'CL-002'};
+var CODE_BY_NAME={'برسيل جل':'LQ-001','صابون سائل أصفر':'P-002','بريل أصفر':'DW-002','بريل أخضر':'DW-003','بريل سوبر بالبلسم':'DW-004','سوبر ألترا بالبلسم والجلسرين':'DW-005','جل الملابس':'LQ-002','داوني (منعم أقمشة)':'SF-002','كلوركس الألوان':'CL-001','ديتول (معقم ومطهر أرضيات)':'DS-002','جلانس':'GL-001','مزيل الدهون':'DG-001','هاند ووش':'HW-002','شاور جل':'SH-002','معطرات':'AF-002','كلوركس الألوان — تركيبة ٢ (٥٠ كجم)':'CL-002'};
+function applyCodeFix(s){
+ var ch=false,used={};
+ (s.forms||[]).forEach(function(f){var c=String(f.code||'').trim();if(c)used[c]=1});
+ (s.forms||[]).forEach(function(f){
+  if(String(f.code||'').trim())return;
+  var nm=String(f.name||'').trim();
+  var nmN=nm.replace(/[\u064B-\u0652\u0670\u0640]/g,'');
+  var byName=null;
+  if(!CODE_BY_NAME[nm]){
+   for(var k in CODE_BY_NAME){if(k.replace(/[\u064B-\u0652\u0670\u0640]/g,'')===nmN){byName=CODE_BY_NAME[k];break}}
+  }
+  var c=CODE_BY_ID[f.id]||CODE_BY_NAME[nm]||byName;
+  if(c&&used[c]){c=''}          /* لو الكود مستخدم بالفعل ما نلمسش حاجة */
+  if(c){f.code=c;used[c]=1;ch=true}
+ });
+ return ch;
+}
+
 function migrate(s){
  let ch=false;
  if(!s.exp){s.exp=[];ch=true}
@@ -1228,11 +1249,16 @@ function migrate(s){
   (s.invoices||[]).forEach(function(inv){(inv.items||[]).forEach(function(it){if(!it.alloc)it.alloc=[]})});
   s.v=58;ch=true;
  }
+
  if(!(s.v>=45)){
   s.customers=Array.isArray(s.customers)?s.customers:[];
   s.invoices=Array.isArray(s.invoices)?s.invoices:[];
   s.receipts=Array.isArray(s.receipts)?s.receipts:[];
   s.v=45;ch=true;
+ }
+ if(!(s.v>=59)){
+  if(applyCodeFix(s))ch=true;
+  s.v=59;ch=true;
  }
  return ch;
 }
