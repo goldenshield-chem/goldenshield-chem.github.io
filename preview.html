@@ -1514,7 +1514,7 @@ function indirectRate(){
 const UFACT={kg:1,g:0.001,L:1,ml:0.001};
 function uFactor(u){return UFACT[u]==null?1:UFACT[u]}
 function uLbl(u){return u==='g'?'جرام':u==='ml'?'مللي':u==='L'?'لتر':'كجم'}
-function baseUnitOf(m){return m&&m.type==='L'?'L':'kg'}
+function baseUnitOf(m){if(!m)return 'kg';if(m.type==='L')return 'L';if(!m.type&&m.unit==='L')return 'L';return 'kg'}
 function uNorm(u,m){var b=baseUnitOf(m);if(b==='L')return u==='ml'?'ml':'L';return u==='g'?'g':'kg'}
 function qBase(r,m){return num(r.qty)*uFactor(uNorm(r.u,m))}
 function unitSelect(r,m){
@@ -2186,7 +2186,7 @@ function vBatchCard(bid){
   +'<td><b>التاريخ:</b> '+esc(b.date||'')+'</td>'
   +'<td><b>الوردية:</b> '+(q.shift?esc(q.shift):'&nbsp;')+'</td></tr><tr>'
   +'<td><b>الفني:</b> '+((b.exec&&b.exec.by)?esc(b.exec.by):'&nbsp;')+'</td>'
-  +'<td><b>الكمية المخططة:</b> '+f2(b.kg)+' كجم</td>'
+  +'<td><b>الكمية المخططة:</b> '+f2(b.kg)+(bUnit(b)==='L'?' لتر':' كجم')+'</td>'
   +'<td><b>إصدار التركيبة:</b> '+(b.ver||1)+'</td>'
   +'<td><b>pH المستهدف:</b> '+(bPhTxt(b)?esc(bPhTxt(b)):'')+'</td></tr></table>';
  h+='<div class="fcsec">١. الخامات — الوزن الفعلي يتكتب بالقلم <span style="font-weight:600;font-size:11px;color:#666">(بالشفرة — المفتاح عند الإدارة)</span></div>';
@@ -2236,7 +2236,7 @@ function vProdCard(fid){
  h+=prodStdEditor(f);
  h+='<div class="sheet fcard prod"><div class="fchd"><div><div class="fcco">جولدن شيلد كيم</div><div class="fcti">بطاقة المنتج المعيارية</div><div class="fcref">'+_refTxt+'</div></div>'
   +'<div class="fcbn"><small>إصدار التركيبة</small><b>'+(f.ver||1)+'</b></div><img src="'+LOGO+'"></div>';
- h+='<table class="fcmeta"><tr><td><b>المنتج:</b> '+esc(f.name)+'</td><td><b>حجم الدفعة:</b> '+f2(f.batchKg||f.kg||0)+' كجم</td><td><b>إصدار التركيبة:</b> '+(f.ver||1)+'</td></tr>'
+ h+='<table class="fcmeta"><tr><td><b>المنتج:</b> '+esc(f.name)+'</td><td><b>حجم الدفعة:</b> '+f2(f.batchKg||f.kg||0)+' '+u+'</td><td><b>إصدار التركيبة:</b> '+(f.ver||1)+'</td></tr>'
   +'<tr><td><b>الكود:</b> '+(f.code?esc(f.code):'<span class="nocode">بدون كود — حدده من شاشة المنتج</span>')+'</td><td><b>pH المطلوب:</b> '+(specs.ph?esc(specs.ph):(f.ph?esc(f.ph):'—'))+'</td><td><b>الوحدة:</b> '+u+'</td></tr></table>';
  h+='<div class="fcsec">التركيبة (لكل دفعة)</div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th>'+(PCARD_LINE?'الخامة (شفرة)':'الخامة')+'</th><th style="width:130px">الكمية للدفعة</th><th style="width:90px">الوحدة</th></tr>';
@@ -4307,7 +4307,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=65;
+var APP_V=67;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
