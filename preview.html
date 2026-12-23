@@ -1353,6 +1353,10 @@ function migrate(s){
   if(applyPh64(s))ch=true;
   s.v=64;ch=true;
  }
+ if(!(s.v>=65)){
+  if(seedForms65(s))ch=true;
+  s.v=65;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1433,6 +1437,24 @@ function seedFormulas63(s){
 }
 
 
+
+/* ---------- v65: ٣ منتجات جديدة بانتظار التركيبة ---------- */
+var NEW_FORMS65=[
+ {name:'سوبر جل متعدد الاستعمالات',code:'SPE-1304',unit:'kg',batch:100,ph:'٧ — ٨'},
+ {name:'منظف التواليت جل — ثقيل',code:'BTH-703',unit:'kg',batch:100,ph:'١.٥ — ٢.٥'},
+ {name:'شامبو السيارات',code:'CAR-1206',unit:'L',batch:100,ph:'٧ — ٧.٥'}
+];
+function seedForms65(s){
+ var ch=false;
+ NEW_FORMS65.forEach(function(p){
+  var ex=(s.forms||[]).filter(function(f){return f.code===p.code||f.name===p.name})[0];
+  if(ex)return;
+  s.forms.push({id:'f_'+Math.random().toString(36).slice(2,9),name:p.name,code:p.code,unit:p.unit,batchKg:p.batch,density:1,
+   items:[],proc:[],specs:{ph:p.ph},warn:'',ver:1,createdAt:new Date().toISOString().slice(0,10),pending:'بانتظار التركيبة'});
+  ch=true;
+ });
+ return ch;
+}
 /* ---------- v64: pH المستهدف للمنتجات القائمة ---------- */
 var PH64=[
  {ph:'٦.٥ — ٧',codes:['DSH-101','DSH-102','DSH-103','DSH-104','DSH-105']},
@@ -2228,6 +2250,7 @@ function vProdCard(fid){
   var pct=tot?Math.round(num(x.q)/tot*1000)/10:null;
   h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?rmCodeOf(x.r):(x.r.name||(m&&m.name)||''))+'</td><td class="ref">'+qtxt+'</td><td class="ref">'+un+'</td></tr>';
  });
+ if(!rows.length&&f.pending)h+='<tr><td colspan="4" class="ref">'+esc(f.pending)+'</td></tr>';
  h+='</table>';
  h+='<div class="fcsec">خطوات التصنيع</div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخطوة</th><th style="width:150px">الحرارة / المدة</th></tr>';
@@ -4284,7 +4307,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=64;
+var APP_V=65;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
