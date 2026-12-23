@@ -11,6 +11,7 @@
  }catch(e){}
 })();
 </script>
+
 <!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
@@ -165,6 +166,44 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="تكاليف جولدن شيلد">
 <meta name="apple-mobile-web-app-capable" content="yes">
+
+<style>
+.pform{font-size:14px;line-height:1.5}
+.pform .phd{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:3px solid #ed1c24;padding-bottom:8px}
+.pform .phd img{height:54px}
+.pform .pco{font-size:12px;color:#ed1c24;font-weight:800}
+.pform .pti{font-size:22px;font-weight:800;margin-top:2px}
+.pform .pbn{text-align:center;border:2px solid #1b1b1b;border-radius:8px;padding:5px 14px}
+.pform .pbn small{display:block;font-size:10.5px;color:#555}
+.pform .pbn b{font-size:18px;direction:ltr;display:inline-block}
+.pform table.pmeta{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}
+.pform table.pmeta td{border:1px solid #bbb;padding:6px 8px}
+.pform table.pt{width:100%;border-collapse:collapse;font-size:12.5px}
+.pform table.pt th{background:#ed1c24;color:#fff;font-weight:700;padding:5px 6px;border:1px solid #ed1c24;font-size:12px}
+.pform table.pt td{border:1px solid #cfd2d6;padding:4px 6px;height:26px}
+.pform table.pt td.c{text-align:center}
+.pform table.pt td.cd{font-weight:900;direction:ltr;letter-spacing:.5px}
+.pform table.pt td.nm{font-weight:700;text-align:right}
+.pform table.pt td.big{height:34px}
+.pform .psig{display:flex;gap:12px;margin-top:14px}
+.pform .psig>div{flex:1;border-top:1.5px solid #1b1b1b;padding-top:5px;font-size:11.5px;color:#555;min-height:42px}
+.pform .psig>div span{display:block}
+.pform .psig>div b{display:block;font-size:12.5px;color:#111;margin-top:2px}
+.pform .pfoot{margin-top:10px;border-top:1px solid #ddd;padding-top:5px;font-size:10.5px;color:#666;text-align:center}
+@media print{.pform{font-size:11px}.pform .pti{font-size:17px}.pform .phd img{height:38px}.pform .pbn b{font-size:14px}.pform .pbn{padding:3px 10px}
+ .pform table.pmeta{font-size:10px;margin:5px 0}.pform table.pmeta td{padding:3px 5px}
+ .pform table.pt{font-size:10px}.pform table.pt th{font-size:9.5px;padding:2px 4px}.pform table.pt td{height:17px;padding:1px 4px}
+ .pform table.pt td.big{height:24px}.pform .psig{margin-top:8px;gap:10px}.pform .psig>div{min-height:26px;font-size:10px;padding-top:2px}
+ .pform .pfoot{font-size:9px;margin-top:5px;padding-top:3px}}
+</style>
+<style>
+.pform .notesbox{border:1px solid #bbb;border-radius:4px;min-height:70px;padding:6px 8px;font-size:13px;margin-top:8px}
+@media print{.pform .notesbox{min-height:100px;font-size:10px}}
+.pform.att table.pt td{height:30px}
+.pform.iss table.pt td{height:34px}
+.pform.pack table.pt td{height:32px}
+@media print{.pform.att table.pt td{height:21px}.pform.iss table.pt td{height:29px}.pform.pack table.pt td{height:29px}}
+</style>
 </head>
 <style>
 .miss{color:#b00020;font-weight:800}
@@ -1454,11 +1493,11 @@ function calc(f,runKg,ov,rateObj){
 let view='home',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={home:'home',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',fg:'mats',stkmat:'mats',keys:'mats',rmlabels:'mats',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={home:'home',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',fg:'mats',stkmat:'mats',keys:'mats',rmlabels:'mats',att:'more',issue:'more',pack:'more',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  var _onb=document.querySelector('#tabs button.on');if(_onb&&_onb.scrollIntoView){try{_onb.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}
- $('#tabs').classList.toggle('hide',view==='card'||view==='report'||view==='invprint'||view==='stk'||view==='bcard'||view==='pcard'||view==='qc'||view==='keys'||view==='rmlabels');
+ $('#tabs').classList.toggle('hide',view==='card'||view==='report'||view==='invprint'||view==='stk'||view==='bcard'||view==='pcard'||view==='qc'||view==='keys'||view==='rmlabels'||view==='att'||view==='issue'||view==='pack');
  const a=$('#app');
  if(view==='home')a.innerHTML=vHome();
  else if(view==='prods')a.innerHTML=DESK?dProds():vProds();
@@ -1471,6 +1510,9 @@ function render(){
  else if(view==='pcard')a.innerHTML=vProdCard(editId);
  else if(view==='keys')a.innerHTML=vKeys();
  else if(view==='rmlabels')a.innerHTML=vRMLabels();
+ else if(view==='att')a.innerHTML=vAttCard();
+ else if(view==='issue')a.innerHTML=vIssue(editId);
+ else if(view==='pack')a.innerHTML=vPackLog();
  else if(view==='mat')a.innerHTML=vMat(editId);
  else if(view==='impact')a.innerHTML=vImpact(editId);
  else if(view==='purch')a.innerHTML=DESK?dPurch():vPurch();
@@ -2042,6 +2084,7 @@ function vBatchCard(bid){
  var q=bQC(b),u=(bUnit(b)==='L')?'لتر':'كجم';
  var h='<div class="row noprint" style="margin-bottom:8px"><button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>'
   +'<button class="btn ghost" onclick="setView(\'qc\',\''+b.id+'\')">بيانات الكارت</button>'
+  +'<button class="btn ghost" onclick="setView(\'issue\',\''+b.id+'\')">إذن صرف خامات</button>'
   +'<button class="btn ghost" onclick="setView(\'card\',\''+b.id+'\')">رجوع للباتش</button></div>';
  h+='<div class="sheet fcard"><div class="fchd"><div><div class="fcco">جولدن شيلد كيم</div><div class="fcti">كارت تشغيلة إنتاج</div></div>'
   +'<div class="fcbn"><small>رقم الباتش</small><b>'+esc(b.no)+'</b></div><img src="'+LOGO+'"></div>';
@@ -2218,7 +2261,9 @@ function delBatch(id){if(!confirm('حذف الباتش من السجل؟ رقم�
 
 /* ---------- نسخة احتياطية ---------- */
 function vMore(){
- return `<div class="card"><h2>نسخة احتياطية</h2><p class="note">البيانات محفوظة على متصفح هذا الموبايل فقط (منتجات، خامات، مصاريف، تشغيل). انسخ النص ده واحتفظ به، ولو غيّرت الموبايل الصقه هنا واضغط «استرجاع».</p>
+ return `<div class="card"><h2>ورقيات المصنع</h2><p class="note">كروت وبطاقات تتطبع A4 من التطبيق: حضور وانصراف، إذن صرف خامات بالشفرة، سجل تعبئة يومي.</p>
+ <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px"><button class="btn dark sm" onclick="setView('att')">كارت حضور وانصراف</button><button class="btn dark sm" onclick="setView('issue')">إذن صرف خامات</button><button class="btn dark sm" onclick="setView('pack')">سجل التعبئة اليومي</button></div></div>
+ <div class="card"><h2>نسخة احتياطية</h2><p class="note">البيانات محفوظة على متصفح هذا الموبايل فقط (منتجات، خامات، مصاريف، تشغيل). انسخ النص ده واحتفظ به، ولو غيّرت الموبايل الصقه هنا واضغط «استرجاع».</p>
  <textarea id="bk" rows="7" style="font-size:11px;direction:ltr"></textarea>
  <div class="row" style="margin-top:8px"><button class="btn red sm" onclick="doExport()">تنزيل ملف نسخة</button><button class="btn dark sm" onclick="pickImport()">استيراد من ملف</button><input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="$('#bk').value=JSON.stringify(S);$('#bk').select();try{document.execCommand('copy')}catch(e){}">نسخ البيانات</button>
@@ -2342,6 +2387,124 @@ function vRMLabels(){
   });
   h+='</div>';
  });
+ return h;
+}
+
+
+/* ---------- ورقيات المصنع: حضور / إذن صرف / سجل تعبئة ---------- */
+function attDef(){if(!S.att)S.att={name:'',job:'',no:'',month:'',dates:false};return S.att}
+function attSet(k,v){var a=attDef();a[k]=v;save()}
+function attMonth(){var a=attDef();if(!a.month){var d=new Date();a.month=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}return a.month}
+function attToggleDates(v){var a=attDef();a.dates=!!v;save();render()}
+function attSetMonth(v){var a=attDef();a.month=v||a.month;save();render()}
+var AR_WD=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+var AR_MO=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function attDays(){
+ var mo=attMonth(),y=+mo.slice(0,4),m=+mo.slice(5,7);
+ var n=new Date(y,m,0).getDate(),out=[];
+ for(var d=1;d<=n;d++){var dt=new Date(y,m-1,d);out.push({d:d,wd:AR_WD[dt.getDay()],dt:('0'+d).slice(-2)+'/'+('0'+m).slice(-2)})}
+ return out;
+}
+function vAttCard(){
+ var a=attDef(),mo=attMonth(),days=attDays();
+ var y=+mo.slice(0,4),m=+mo.slice(5,7);
+ var h='<div class="row noprint" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">'
+  +'<button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>'
+  +'<button class="btn ghost" onclick="setView(\'more\')">رجوع</button></div>';
+ h+='<div class="card noprint" style="margin-bottom:8px"><h2 style="margin:0 0 8px">بيانات الكارت</h2><div class="grid2">'
+  +'<div><label>اسم العامل</label><input value="'+esc(a.name)+'" oninput="attSet(\'name\',this.value)"></div>'
+  +'<div><label>الوظيفة</label><input value="'+esc(a.job)+'" oninput="attSet(\'job\',this.value)"></div>'
+  +'<div><label>رقم العامل</label><input value="'+esc(a.no)+'" oninput="attSet(\'no\',this.value)"></div>'
+  +'<div><label>الشهر</label><input type="month" value="'+mo+'" onchange="attSetMonth(this.value)"></div>'
+  +'</div><label style="display:block;margin-top:10px;font-size:13px"><input type="checkbox" style="width:auto" '+(a.dates?'checked':'')+' onchange="attToggleDates(this.checked)"> اطبع التواريخ جاهزة (بدون علامة: التواريخ فاضية تتكتب بالقلم)</label></div>';
+ h+='<div class="sheet pform att"><div class="phd"><div><div class="pco">جولدن شيلد كيم</div><div class="pti">كارت حضور وانصراف</div></div>'
+  +'<div class="pbn"><small>الشهر</small><b>'+AR_MO[m-1]+' '+y+'</b></div><img src="'+LOGO+'"></div>';
+ h+='<table class="pmeta"><tr><td style="width:34%"><b>اسم العامل:</b> '+esc(a.name||'')+'</td><td style="width:33%"><b>الوظيفة:</b> '+esc(a.job||'')+'</td><td><b>الرقم:</b> '+esc(a.no||'')+'</td></tr></table>';
+ h+='<table class="pt"><tr><th style="width:34px">#</th><th style="width:78px">اليوم</th><th style="width:70px">التاريخ</th><th>الحضور</th><th>الانصراف</th><th style="width:80px">إضافي (س)</th><th>ملاحظات</th><th style="width:110px">توقيع العامل</th></tr>';
+ days.forEach(function(x){
+  h+='<tr><td class="c">'+x.d+'</td><td class="c">'+x.wd+'</td><td class="c">'+(a.dates?x.dt:'')+'</td><td></td><td></td><td></td><td></td><td></td></tr>';
+ });
+ h+='</table>';
+ h+='<table class="pt" style="margin-top:6px"><tr><th>مجموع أيام الحضور</th><th>مجموع أيام الغياب</th><th>مجموع ساعات الإضافي</th><th>مجموع الخصم</th><th>رصيد الإجازات</th></tr>'
+  +'<tr><td class="big"></td><td class="big"></td><td class="big"></td><td class="big"></td><td class="big"></td></tr></table>';
+ h+='<div class="psig"><div><span>توقيع العامل</span><b></b></div><div><span>توقيع المشرف</span><b></b></div><div><span>اعتماد الإدارة</span><b></b></div></div>';
+ h+='<div class="pfoot">جولدن شيلد كيم — كارت حضور وانصراف — '+AR_MO[m-1]+' '+y+'</div></div>';
+ return h;
+}
+
+function nextIssueNo(){
+ S.issueSeq=(S.issueSeq||0)+1;
+ var d=new Date(),y=String(d.getFullYear()).slice(2),m=('0'+(d.getMonth()+1)).slice(-2),dd=('0'+d.getDate()).slice(-2);
+ return 'IS-'+y+m+dd+'-'+('0'+S.issueSeq).slice(-2);
+}
+function vIssue(bid){
+ var b=bid?S.batches.filter(function(x){return x.id===bid})[0]:null;
+ var h='<div class="row noprint" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">'
+  +'<button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>'
+  +'<button class="btn ghost" onclick="newIssueNo()">رقم إذن جديد</button>';
+ h+=b?'<button class="btn ghost" onclick="setView(\'bcard\',\''+b.id+'\')">رجوع لكارت التشغيلة</button>':'<button class="btn ghost" onclick="setView(\'more\')">رجوع</button>';
+ h+='</div>';
+ if(!b){
+  var bs=(S.batches||[]).slice().sort(function(x,y){return (y.date||'').localeCompare(x.date||'')});
+  h+='<div class="card"><h2 style="margin:0 0 8px">اختار الباتش اللي عايز إذن صرف له</h2>';
+  if(!bs.length)h+='<p class="note">مفيش تشغيلات مسجلة. اعمل كارت تشغيلة الأول.</p>';
+  bs.forEach(function(x){h+='<div class="sumline" onclick="setView(\'issue\',\''+x.id+'\')" style="cursor:pointer"><span>'+esc(x.no)+'</span><b>'+esc(x.name)+' — '+esc(x.date||'')+'</b></div>'});
+  h+='</div>';
+  return h;
+ }
+ if(!b.issueNo){b.issueNo=nextIssueNo();save()}
+ var q=bQC(b),rows=(b.rows||[]).slice();
+ var need=Math.max(10,rows.length);
+ h+='<div class="sheet pform iss"><div class="phd"><div><div class="pco">جولدن شيلد كيم</div><div class="pti">إذن صرف خامات من المخزن</div></div>'
+  +'<div class="pbn"><small>رقم الإذن</small><b>'+esc(b.issueNo)+'</b></div><img src="'+LOGO+'"></div>';
+ h+='<table class="pmeta"><tr><td style="width:25%"><b>التاريخ:</b> '+esc(b.date||'')+'</td><td style="width:37%"><b>المنتج:</b> '+esc(b.name)+' <span style="color:#666">('+esc(bCodeOf(b)||'')+')</span></td>'
+  +'<td style="width:22%"><b>الباتش:</b> '+esc(b.no)+'</td><td><b>الوردية:</b> '+(q.shift?esc(q.shift):'')+'</td></tr></table>';
+ h+='<table class="pt"><tr><th style="width:34px">#</th><th style="width:110px">الشفرة (RM)</th><th style="width:120px">الكمية المطلوبة</th><th style="width:120px">الكمية المصروفة</th><th style="width:90px">الفرق</th><th style="width:130px">توقيع المستلم</th></tr>';
+ for(var i=0;i<need;i++){
+  var r=rows[i];
+  h+='<tr><td class="c">'+(i+1)+'</td><td class="c cd">'+(r?esc(rmCodeOf(r)):'')+'</td><td class="c">'+(r?esc(bQtyTxt(b,r)+' '+bQtyUnit(b,r)):'')+'</td><td></td><td></td><td></td></tr>';
+ }
+ h+='</table>';
+ h+='<div class="notesbox"><b>ملاحظات:</b></div>';
+ h+='<div class="psig"><div><span>أمين المخزن</span><b></b></div><div><span>الفني المستلم</span><b></b></div><div><span>التاريخ والوقت</span><b></b></div></div>';
+ h+='<div class="pfoot">جولدن شيلد كيم — إذن صرف خامات '+esc(b.issueNo)+' — '+esc(b.no)+'</div></div>';
+ return h;
+}
+function newIssueNo(){alert('رقم الإذن الجديد بيتحدد لوحده لما تفتح إذن لباتش تاني. لو عايز رقم جديد لنفس الباتش: امسح رقمه من بيانات الكارت.');}
+
+function plogDef(){if(!S.plog){var d=new Date();S.plog={date:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),shift:'',by:''}}return S.plog}
+function plogSet(k,v){var p=plogDef();p[k]=v;save()}
+function plogSetDate(v){var p=plogDef();p.date=v||p.date;save();render()}
+function plogShift(v){var p=plogDef();p.shift=v;save();render()}
+function vPackLog(){
+ var p=plogDef();
+ var bs=(S.batches||[]).filter(function(b){return (b.date||'')===p.date});
+ var rows=[];
+ bs.forEach(function(b){
+  var q=bQC(b);
+  rows.push({name:b.name,code:bCodeOf(b)||'',no:b.no,type:(q.pack&&q.pack.type)||'',count:(q.pack&&q.pack.count)||'',waste:(q.pack&&q.pack.waste)||''});
+ });
+ var need=Math.max(16,rows.length);
+ var h='<div class="row noprint" style="margin-bottom:8px;flex-wrap:wrap;gap:8px">'
+  +'<button class="btn red" onclick="window.print()">طباعة / حفظ PDF</button>'
+  +'<button class="btn ghost" onclick="setView(\'more\')">رجوع</button></div>';
+ h+='<div class="card noprint" style="margin-bottom:8px"><h2 style="margin:0 0 8px">بيانات اليوم</h2><div class="grid2">'
+  +'<div><label>التاريخ</label><input type="date" value="'+esc(p.date)+'" onchange="plogSetDate(this.value)"></div>'
+  +'<div><label>الوردية</label><select onchange="plogShift(this.value)">'+['','صباحي (٨–٤)','مسائي (٤–١٢)','ليلي (١٢–٨)'].map(function(x){return '<option value="'+x+'"'+(x===p.shift?' selected':'')+'>'+(x||'—')+'</option>'}).join('')+'</select></div>'
+  +'<div><label>المسؤول</label><input value="'+esc(p.by)+'" oninput="plogSet(\'by\',this.value)"></div>'
+  +'</div><p class="note">'+rows.length+' تشغيلة مسجلة في اليوم ده اتعبّت تلقائي — الباقي سطور فاضية تتكتب بالقلم.</p></div>';
+ h+='<div class="sheet pform pack"><div class="phd"><div><div class="pco">جولدن شيلد كيم</div><div class="pti">سجل التعبئة اليومي</div></div>'
+  +'<div class="pbn"><small>التاريخ</small><b>'+esc(p.date)+'</b></div><img src="'+LOGO+'"></div>';
+ h+='<table class="pmeta"><tr><td style="width:40%"><b>الوردية:</b> '+esc(p.shift||'')+'</td><td><b>المسؤول:</b> '+esc(p.by||'')+'</td></tr></table>';
+ h+='<table class="pt"><tr><th style="width:34px">#</th><th>المنتج وكوده</th><th style="width:120px">رقم الباتش</th><th style="width:120px">نوع العبوة</th><th style="width:90px">عدد العبوات</th><th style="width:80px">هالك</th><th style="width:130px">ملاحظات</th></tr>';
+ for(var i=0;i<need;i++){
+  var r=rows[i];
+  h+='<tr><td class="c">'+(i+1)+'</td><td class="nm">'+(r?esc(r.name)+(r.code?' <span style="color:#666">('+esc(r.code)+')</span>':''):'')+'</td><td class="c">'+(r?esc(r.no):'')+'</td><td class="c">'+(r?esc(r.type):'')+'</td><td class="c">'+(r?esc(String(r.count)):'')+'</td><td class="c">'+(r?esc(String(r.waste)):'')+'</td><td></td></tr>';
+ }
+ h+='</table>';
+ h+='<table class="pt" style="margin-top:6px"><tr><th style="width:60%">إجمالي عدد العبوات</th><th>إجمالي الهالك</th></tr><tr><td class="big"></td><td class="big"></td></tr></table>';
+ h+='<div class="psig"><div><span>توقيع المسؤول</span><b></b></div><div><span>مراجعة المخزن</span><b></b></div><div><span>اعتماد الإدارة</span><b></b></div></div>';
+ h+='<div class="pfoot">جولدن شيلد كيم — سجل التعبئة اليومي — '+esc(p.date)+'</div></div>';
  return h;
 }
 
@@ -4048,7 +4211,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=61;
+var APP_V=62;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
