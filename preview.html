@@ -2157,13 +2157,15 @@ function bExecBy(bid,v){
 
 function bCodeOf(b){var f=b&&b.fid?frm(b.fid):null;return String((b&&b.code)||(f&&f.code)||'').trim()}
 function bQtyTxt(b,r){
- if(r.balance)return 'الباقي حتى '+f3(b.kg)+' كجم';
+ var bu=(bUnit(b)==='L')?'لتر':'كجم';
+ if(r.balance)return 'الباقي حتى '+f3(b.kg)+' '+bu;
  if(r.type==='fixed')return (r.wkg?f3(r.wkg)+' كجم':f3(r.q)+' ×');
  var uu=uNorm(r.u,{type:r.type});
  return f3(r.q/uFactor(uu))+' '+uLbl(uu);
 }
 function bQtyUnit(b,r){
- if(r.balance)return 'كجم';
+ var bu=(bUnit(b)==='L')?'لتر':'كجم';
+ if(r.balance)return bu;
  if(r.type==='fixed')return 'دفعة';
  var uu=uNorm(r.u,{type:r.type});
  return uLbl(uu);
@@ -4307,7 +4309,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=67;
+var APP_V=68;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
