@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#e8112d">
-<meta name="app-version" content="2026-12-23-AE">
+<meta name="app-version" content="2026-12-23-AG">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/4-icon-192.png">
 <link rel="apple-touch-icon" href="/4-icon-192.png">
@@ -77,6 +77,8 @@ button.danger{color:var(--red);border-color:#f3b6bf;background:#fff}
 .plrow .plname{grid-column:1/-1;font-weight:800;font-size:13.5px;line-height:1.5}
 .plrow .plmeta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:#6b6467;font-weight:700;line-height:1.8}
 .plrow .mini{align-self:center}
+.plhist{grid-column:1/-1;font-size:11px;color:#8a6a2f;font-weight:700}
+.plflag{grid-column:1/-1;font-size:11px;color:#b3261e;font-weight:800}
 #printSheet{display:none;width:595.28pt;height:841.89pt;position:relative;overflow:hidden;background:#fff;direction:rtl;font-family:AlQabas,sans-serif}
 #printSheet.multi{height:auto}
 #printSheet .psheet{position:relative;width:595.28pt;height:841.89pt;overflow:hidden;background:#fff;direction:rtl;page-break-after:always}
@@ -378,7 +380,7 @@ body.dpOpen{overflow:hidden}
         <button class="mini" id="restoreBtn">استرجاع من ملف</button>
         <input type="file" id="restoreFile" accept=".json,application/json" class="hidden">
       </div>
-      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-23-AE</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
+      <p class="hint" style="background:#f7f7f8;border-color:var(--line);color:var(--muted)">الإصدار <b id="appVer">2026-12-23-AG</b> · البيانات محفوظة على الجهاز ده بس. اعمل نسخة احتياطية من وقت للتاني — لو مسحت بيانات المتصفح بتروح.</p>
     </div>
   </section>
 
@@ -1329,11 +1331,22 @@ const PL_SEED = {
   name: "أسعار المنصور", custCode: "C_150", custName: "شركة المنصور للتجارة والتوريدات",
   rows: [
     { name: "صابون متعدد الأغراض", pack: 10, price: 115, date: "2026-12-20" },
-    { name: "شاور جل", pack: 5, price: 175, date: "2026-12-20" },
+    { name: "شاور جل", pack: 5, price: 175, date: "2026-12-20", hist: [{ price: 175, date: "2026-10-31" }, { price: 165, date: "2026-12-04" }] },
     { name: "معطر أرضيات", pack: 5, price: 150, date: "2026-12-20" },
     { name: "جل تنظيف الملابس", pack: 5, price: 219, date: "2026-12-20" },
-    { name: "منظف وملمع أرضيات", pack: 5, price: 100, date: "2026-12-20" },
-    { name: "بريل متعدد الاستخدامات", pack: 5, price: 80, date: "2026-12-20" }
+    { name: "منظف وملمع أرضيات", pack: 5, price: 100, date: "2026-12-20", hist: [{ price: 100, date: "2026-12-04" }] },
+    { name: "بريل متعدد الاستخدامات", pack: 5, price: 80, date: "2026-12-20", hist: [{ price: 80, date: "2026-12-04" }, { price: 90, date: "2026-10-31" }, { price: 80, date: "2026-10-31" }], flag: "تعارض سعري في فاتورة 31/10: 90 و80" },
+    { name: "جركن ٥ لتر ديتول مركز", pack: 5, price: 55, date: "2026-12-04", hist: [{ price: 55, date: "2026-10-31" }] },
+    { name: "جركن ٥ لتر معطر جو متعدد", pack: 5, price: 150, date: "2026-12-04", hist: [{ price: 150, date: "2026-10-31" }] },
+    { name: "جركن كلورا ٥ لتر", pack: 5, price: 55, date: "2026-12-04", hist: [{ price: 55, date: "2026-10-31" }] },
+    { name: "ملمع زجاج وأسطح بوليشا ٥ لتر", pack: 5, price: 100, date: "2026-12-04", hist: [{ price: 100, date: "2026-10-31" }] },
+    { name: "جركن ٥ لتر مذيب دهون صعبة مركز", pack: 5, price: 210, date: "2026-12-04" },
+    { name: "جركن ١٠ لتر بريمكر صابون مركز", pack: 10, price: 115, date: "2026-12-04", hist: [{ price: 115, date: "2026-10-31" }] },
+    { name: "منعم أقمشة كومفورت ٥ لتر", pack: 5, price: 129, date: "2026-12-04" },
+    { name: "جركن شامبو ٥ لتر", pack: 5, price: 175, date: "2026-12-04", hist: [{ price: 175, date: "2026-10-31" }] },
+    { name: "فلانشر أرضيات", pack: 1, price: 45, date: "2026-12-04", hist: [{ price: 45, date: "2026-10-31" }] },
+    { name: "جركن ٥ لتر هاند سوب", pack: 5, price: 110, date: "2026-12-04", hist: [{ price: 110, date: "2026-10-31" }] },
+    { name: "ملمع باركيه BARKII", pack: 1, price: 195, date: "2026-12-04" }
   ]
 };
 let PL_SEL = null;
@@ -1342,13 +1355,48 @@ function pricePerKg(row){
   if (!(k > 0)) return 0;
   return Math.round((p/k)*100)/100;
 }
+function plNorm(n){ return String(n||"").replace(/[\u064B-\u0652]/g,"").replace(/\s+/g," ").trim().toLowerCase(); }
+const PL_ALIAS = { "صابون ٥ لتر بريل": "بريل متعدد الاستخدامات",
+                   "منظف وملمع أرضيات فلورا ٥ لتر": "منظف وملمع أرضيات",
+                   "جركن ٥ لتر شاور جل مميز": "شاور جل" };
 function ensurePriceLists(){
   if (!Array.isArray(DB.priceLists)) DB.priceLists = [];
-  if (!DB.priceLists.some(l=>l && l.custCode === PL_SEED.custCode)){
-    DB.priceLists.push({ id: uid(), name: PL_SEED.name, custCode: PL_SEED.custCode, custName: PL_SEED.custName,
-      rows: PL_SEED.rows.map(r=>({ name:r.name, pack:r.pack, price:r.price, date:r.date })) });
-    saveDBLocal();
+  let l = DB.priceLists.find(x=>x && x.custCode === PL_SEED.custCode);
+  if (!l){
+    l = { id: uid(), name: PL_SEED.name, custCode: PL_SEED.custCode, custName: PL_SEED.custName, rows: [] };
+    DB.priceLists.push(l);
   }
+  if (!Array.isArray(l.rows)) l.rows = [];
+  Object.keys(PL_ALIAS).forEach(aliasName=>{
+    const target = PL_ALIAS[aliasName];
+    const idx = l.rows.findIndex(r=>r && plNorm(r.name) === plNorm(aliasName));
+    if (idx < 0) return;
+    const src = l.rows[idx];
+    const dst = l.rows.find(r=>r && plNorm(r.name) === plNorm(target));
+    if (!dst) return;
+    dst.hist = Array.isArray(dst.hist) ? dst.hist : [];
+    if (src.date && !dst.hist.some(x=>x && x.date === src.date && Number(x.price) === Number(src.price))){
+      dst.hist.push({ price: src.price, date: src.date });
+    }
+    l.rows.splice(idx, 1);
+  });
+  PL_SEED.rows.forEach(seed=>{
+    const target = PL_ALIAS[seed.name] || seed.name;
+    const row = l.rows.find(r=>plNorm(r.name) === plNorm(target));
+    if (row){
+      if (seed.flag) row.flag = seed.flag;
+      (seed.hist||[]).forEach(h=>{
+        row.hist = Array.isArray(row.hist) ? row.hist : [];
+        if (!row.hist.some(x=>x && x.date === h.date)) row.hist.push({ price: h.price, date: h.date });
+      });
+    } else {
+      const nr = { name: target, pack: seed.pack, price: seed.price, date: seed.date };
+      if (seed.flag) nr.flag = seed.flag;
+      if (seed.hist && seed.hist.length) nr.hist = seed.hist.map(h=>({ price: h.price, date: h.date }));
+      l.rows.push(nr);
+    }
+  });
+  saveDBLocal();
 }
 function plCurrent(){
   if (!DB.priceLists.length) return null;
@@ -1366,7 +1414,9 @@ function renderPriceLists(){
     const kg = pricePerKg(r);
     return '<div class="plrow">'+
       '<div class="plname">'+esc(r.name)+'</div>'+
-      '<div class="plmeta"><span>عبوة '+esc(String(r.pack))+'</span><span>سعر العبوة '+fmtNum(r.price)+' ج</span><span>الكيلو '+fmtNum(kg)+' ج</span><span>'+esc(dmy(r.date)||r.date||"—")+'</span></div>'+
+      '<div class="plmeta"><span>عبوة '+esc(String(r.pack))+'</span><span>سعر العبوة '+fmtNum(r.price)+' ج</span><span>'+(Number(r.pack)>1?'الكيلو ':'للوحدة ')+fmtNum(kg)+' ج</span><span>'+esc(dmy(r.date)||r.date||"—")+'</span></div>'+
+      ((r.hist&&r.hist.length)?'<div class="plhist">سابقًا: '+r.hist.map(h=>fmtNum(h.price)+' ج ('+esc(dmy(h.date)||h.date||"")+')').join(' · ')+'</div>':'')+
+      (r.flag?'<div class="plflag">⚠ '+esc(r.flag)+'</div>':'')+
       '<button class="mini" data-pldel="'+i+'">حذف</button>'+
     '</div>';
   }).join("");
