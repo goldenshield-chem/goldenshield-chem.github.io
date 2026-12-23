@@ -1345,6 +1345,14 @@ function migrate(s){
   if(assignMatCodes(s))ch=true;
   s.v=61;ch=true;
  }
+ if(!(s.v>=63)){
+  if(seedFormulas63(s))ch=true;
+  s.v=63;ch=true;
+ }
+ if(!(s.v>=64)){
+  if(applyPh64(s))ch=true;
+  s.v=64;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1389,6 +1397,67 @@ function scrubNames(t){
  return s2;
 }
 
+var NEW_MATS63=[{"id": "m_sodaash", "name": "صودا آش (كربونات صوديوم)", "unit": "kg"}, {"id": "m_non7", "name": "نونيونيك 7EO (فاتي كحول 7 مول)", "unit": "kg"}, {"id": "m_cotton", "name": "عطر زهرة القطن", "unit": "kg"}];
+var NEW_FORMS63=[{"name": "سائل غسيل الصحون — بريميوم", "code": "DSH-106", "unit": "kg", "batch": 100, "ph": "٦.٥ — ٧", "items": [["m_texa", 20, "kg"], ["m_sulf", 5, "kg"], ["m_soda", 0.7, "kg"], ["m_amineoxide", 6, "kg"], ["m_betaine", 4, "kg"], ["m_glycerin", 1, "kg"], ["m_lemon", 50, "g"], ["m_pres", 150, "g"], ["m_salt", 1.5, "kg"], ["m_citric", 200, "g"], ["m_water", 62, "L"]], "proc": [["٥٠ لتر ماء في برميل نظيف", "٥٠ لتر"], ["السلفونيك ببطء مع التحريك", "—"], ["الصودا المذابة في دلو لوحدها شيئًا فشيئًا حتى pH ~٧ (القياس هو الحكم)", "حتى pH ٧"], ["التكسابون مع تحريك هادي حتى يذوب خالص", "—"], ["أمين أوكسايد ثم بيتايين ثم جليسرين", "—"], ["كمّل الماء حتى ٩٨ لتر", "٩٨ لتر"], ["العطر والحافظة واللون", "—"], ["لو pH أعلى من ٧: أضف حمض ليمون لحد ما تتظبط", "حتى ٢٠٠ جم"], ["الملح في الآخر ربع كيلو بعد ربع كيلو لحد ما يتقل", "١–٢ كجم"]], "warn": ""}, {"name": "مزيل الدهون للمطبخ والأفران", "code": "DGR-804", "unit": "L", "batch": 100, "ph": "١٢.٥ — ١٣", "items": [["m_soda", 1, "kg"], ["m_sodaash", 2, "kg"], ["m_citratesalt", 1, "kg"], ["m_non7", 3, "kg"], ["m_texa", 2, "kg"], ["m_bg", 3, "kg"], ["m_lemon", 200, "g"], ["m_water", 88, "L"]], "proc": [["٧٠ لتر ماء في البرميل", "٧٠ لتر"], ["الصودا الكاوية المذابة ببطء (الصودا على المياه دائمًا)", "—"], ["صودا آش شيئًا فشيئًا مع التحريك حتى تذوب", "—"], ["السترات", "—"], ["في وعاء صغير اخلط العطر مع النونيونيك ثم أضفهما", "—"], ["التكسابون ثم البيوتيل جليكول", "—"], ["كمّل الماء ثم سيبها ١٢ ساعة قبل التعبئة", "١٢ ساعة"]], "warn": "ممنوع على الألومنيوم / الخشب / الدهان / الرخام — القلوي القوي يسوّد الألومنيوم. جرّب العطر في دفعة صغيرة الأول."}, {"name": "المنظف العام", "code": "SPE-1303", "unit": "L", "batch": 100, "ph": "٧ — ٨", "items": [["m_sulf", 3, "kg"], ["m_soda", 420, "g"], ["m_texa", 4, "kg"], ["m_non7", 4, "kg"], ["m_citratesalt", 1, "kg"], ["m_edta", 200, "g"], ["m_cotton", 800, "g"], ["m_pres", 150, "g"], ["m_color", 1, "دفعة"], ["m_water", 86, "L"]], "proc": [["٧٠ لتر ماء", "٧٠ لتر"], ["السلفونيك ببطء", "—"], ["الصودا المذابة شيئًا فشيئًا حتى pH ~٧.٥", "حتى pH ٧.٥"], ["التكسابون ثم النونيونيك", "—"], ["السترات والإيديتا", "—"], ["كمّل الماء", "—"], ["العطر والحافظة واللون ثم غطي البرميل ١٢ ساعة قبل التعبئة", "١٢ ساعة"]], "warn": "لو العطر طفى كبقع زيتية: اخلطه المرة الجاية مع النونيونيك في وعاء جانبي قبل الإضافة."}, {"name": "منظف الزجاج والمرايا", "code": "GLS-604", "unit": "L", "batch": 100, "ph": "متعادل", "items": [["m_ipa", 10, "kg"], ["m_texa", 150, "g"], ["m_tween20", 200, "g"], ["m_parfum", 50, "g"], ["m_ammonia", 300, "g"], ["m_pres", 100, "g"], ["m_color", 1, "دفعة"], ["m_water", 89, "L"]], "proc": [["في وعاء صغير اخلط العطر مع البوليسوربات لحد ما يشف", "—"], ["٨٠ لتر ماء في البرميل + خليط العطر مع التحريك", "٨٠ لتر"], ["التكسابون بهدوء (كمية قليلة جدًا)", "—"], ["في مكان متهوي وبعيد عن أي نار: الكحول ثم الأمونيا لو استعملتها", "—"], ["الحافظة واللون وكمّل الماء", "—"], ["عبئ في عبوات محكمة", "—"]], "warn": "قابل للاشتعال — بعيد عن أي نار. ماء مقطر فقط. زيادة التكسابون بتعمل خطوط وضباب. الأمونيا اختيارية."}, {"name": "مزيل البقع للملابس", "code": "LAU-204", "unit": "kg", "batch": 100, "ph": "٧ — ٨", "items": [["m_non7", 10, "kg"], ["m_texa", 5, "kg"], ["m_citratesalt", 2, "kg"], ["m_pg", 5, "kg"], ["m_edta", 200, "g"], ["m_parfum", 200, "g"], ["m_pres", 150, "g"], ["m_water", 77, "L"]], "proc": [["٦٠ لتر ماء + ذوّب فيه السترات والإيديتا", "٦٠ لتر"], ["في وعاء جانبي اخلط العطر مع النونيونيك جيدًا ثم أضفه", "—"], ["التكسابون ببطء مع تحريك هادي ثم البروبيلين جليكول", "—"], ["كمّل الماء والحافظة", "—"], ["افحص pH ٧–٨", "—"], ["١٢ ساعة ثم عبئ", "١٢ ساعة"]], "warn": ""}];
+
+function seedFormulas63(s){
+ var ch=false;
+ (NEW_MATS63||[]).forEach(function(x){
+  var hit=(s.mats||[]).filter(function(m){return m.name===x.name})[0];
+  if(!hit){s.mats.push({id:x.id,name:x.name,price:0,type:x.unit,note:'',updatedAt:null,priceMissing:true});ch=true}
+ });
+ function midFor(id,name){
+  var byId=(s.mats||[]).filter(function(m){return m.id===id})[0];
+  if(byId)return byId.id;
+  var byName=(s.mats||[]).filter(function(m){return m.name===name})[0];
+  return byName?byName.id:null;
+ }
+ (NEW_FORMS63||[]).forEach(function(p){
+  var ex=(s.forms||[]).filter(function(f){return f.name===p.name})[0];
+  if(ex)return;
+  var items=[];
+  p.items.forEach(function(it){
+   var mid=midFor(it[0],'');
+   if(!mid)return;
+   var _m=(s.mats||[]).filter(function(mm){return mm.id===mid})[0];
+   if(_m&&_m.type==='fixed')items.push({id:'r_'+Math.random().toString(36).slice(2,9),mid:mid,qty:1,u:'',wkg:it[1],wu:(it[2]==='L'?'لتر':(it[2]==='دفعة'?'دفعة':'كجم')),flag:false,note:''});
+   else items.push({id:'r_'+Math.random().toString(36).slice(2,9),mid:mid,qty:it[1],u:it[2],flag:false,note:''});
+  });
+  s.forms.push({id:'f_'+Math.random().toString(36).slice(2,9),name:p.name,code:p.code,unit:p.unit,
+   batchKg:p.batch,density:1,items:items,proc:p.proc.map(function(x){return {step:x[0],td:x[1]}}),
+   specs:{ph:p.ph},warn:p.warn||'',ver:1,createdAt:new Date().toISOString().slice(0,10)});
+  ch=true;
+ });
+ if(assignMatCodes(s))ch=true;
+ return ch;
+}
+
+
+/* ---------- v64: pH المستهدف للمنتجات القائمة ---------- */
+var PH64=[
+ {ph:'٦.٥ — ٧',codes:['DSH-101','DSH-102','DSH-103','DSH-104','DSH-105']},
+ {ph:'١٢.٥ — ١٣',codes:['DGR-801','DGR-803']},
+ {ph:'٨ — ٩',codes:['LAU-201','LAU-202']},
+ {ph:'٣ — ٤',codes:['SFT-301','SFT-302']},
+ {ph:'٦.٥ — ٧.٥',codes:['FLR-504','FLR-505']},
+ {ph:'متعادل',codes:['GLS-601','GLS-602','FLR-503','AIR-1102','AIR-1103']},
+ {ph:'٢ — ٣',codes:['BTH-701','BTH-702']},
+ {ph:'٥.٥',codes:['HND-902','SHR-1001']},
+ {ph:'٥.٥ — ٦.٥',codes:['HND-903']},
+ {ph:'٥.٥ — ٦',codes:['SHR-1002']},
+ {ph:'٧ — ٨',codes:['CAR-1205']}
+];
+function applyPh64(s){
+ var ch=false,map={};
+ PH64.forEach(function(g){g.codes.forEach(function(c){map[c]=g.ph})});
+ (s.forms||[]).forEach(function(f){
+  var v=map[f.code];if(!v)return;
+  f.specs=f.specs||{};
+  if(f.specs.ph)return;
+  f.specs.ph=v;ch=true;
+ });
+ return ch;
+}
 function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
  if(!S||!S.mats||!S.forms){S=seed();migrate(S);save()}
  else if(migrate(S)){save()}}
@@ -2078,6 +2147,7 @@ function bQtyUnit(b,r){
  return uLbl(uu);
 }
 function fcCell(v,cls){return '<td class="'+(cls||'')+'">'+(v==null||v===''?'&nbsp;':v)+'</td>'}
+function bPhTxt(b){var f=(b&&b.fid)?frm(b.fid):null;var p=f&&f.specs?f.specs.ph:'';return p||''}
 function vBatchCard(bid){
  var b=S.batches.filter(function(x){return x.id===bid})[0];
  if(!b)return '<div class="card">الباتش مش موجود</div>';
@@ -2095,7 +2165,8 @@ function vBatchCard(bid){
   +'<td><b>الوردية:</b> '+(q.shift?esc(q.shift):'&nbsp;')+'</td></tr><tr>'
   +'<td><b>الفني:</b> '+((b.exec&&b.exec.by)?esc(b.exec.by):'&nbsp;')+'</td>'
   +'<td><b>الكمية المخططة:</b> '+f2(b.kg)+' كجم</td>'
-  +'<td><b>إصدار التركيبة:</b> '+(b.ver||1)+'</td></tr></table>';
+  +'<td><b>إصدار التركيبة:</b> '+(b.ver||1)+'</td>'
+  +'<td><b>pH المستهدف:</b> '+(bPhTxt(b)?esc(bPhTxt(b)):'')+'</td></tr></table>';
  h+='<div class="fcsec">١. الخامات — الوزن الفعلي يتكتب بالقلم <span style="font-weight:600;font-size:11px;color:#666">(بالشفرة — المفتاح عند الإدارة)</span></div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخامة (شفرة)</th><th style="width:120px">المطلوب (مرجع)</th><th style="width:64px">الوحدة</th><th style="width:110px">الوزن الفعلي</th><th style="width:90px">الفرق</th><th style="width:90px">توقيع</th></tr>';
  (b.rows||[]).forEach(function(r,i){
@@ -2151,8 +2222,9 @@ function vProdCard(fid){
  var tot=0;rows.forEach(function(x){tot+=num(x.q)});
  rows.forEach(function(x,i){
   var m=x.m||mat(x.r.mid);
-  var qtxt=(x.r.balance?'الباقي':f3(num(x.q)))+'';
-  var un=x.r.balance?'كجم':(x.r.type==='fixed'?'دفعة':stkUnit(m));
+  var qtxt,un;
+  if((m&&m.type==='fixed')||x.r.type==='fixed'){qtxt=(isNum(x.r.wkg)?f3(num(x.r.wkg)):'1');un=(isNum(x.r.wkg)?(x.r.wu||'كجم'):'دفعة')}
+  else {qtxt=(x.r.balance?'الباقي':f3(num(x.q)))+'';un=x.r.balance?'كجم':stkUnit(m);}
   var pct=tot?Math.round(num(x.q)/tot*1000)/10:null;
   h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?rmCodeOf(x.r):(x.r.name||(m&&m.name)||''))+'</td><td class="ref">'+qtxt+'</td><td class="ref">'+un+'</td></tr>';
  });
@@ -2166,7 +2238,8 @@ function vProdCard(fid){
  h+='<div class="fcsec">مواصفات المنتج</div>';
  h+='<table class="fct"><tr><th>pH</th><th>اللون</th><th>القوام</th><th>الكثافة / وزن اللتر</th><th>الرغوة</th></tr><tr>'
   +['ph','color','texture','density','foam'].map(function(k){return '<td class="ref">'+(specs[k]?esc(specs[k]):'—')+'</td>'}).join('')+'</tr></table>';
- h+='<div class="fcsig"><div><span>توقيع الجودة</span><b></b></div><div><span>التاريخ</span><b></b></div></div>';
+ if(f.warn)h+='<div class="fcsec">تحذيرات وملاحظات</div><div class="fclines"><div class="fcnote">'+esc(f.warn)+'</div></div>';
+h+='<div class="fcsig"><div><span>توقيع الجودة</span><b></b></div><div><span>التاريخ</span><b></b></div></div>';
  h+='<div class="fcfoot">مرجع — لا يُكتب عليه • جولدن شيلد كيم • '+esc(f.name)+' • إصدار '+(f.ver||1)+'</div></div>';
  return h;
 }
@@ -4211,7 +4284,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=62;
+var APP_V=64;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
