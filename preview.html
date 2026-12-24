@@ -1533,7 +1533,7 @@ function vItems(){
    +'<span class="dim" style="font-size:11.5px;direction:ltr">'+esc(f.code||'—')+'</span></div>'
    +'<div class="row" style="gap:12px;margin-top:5px;flex-wrap:wrap">'
    +'<span style="font-size:12px">التكلفة/كجم: <b class="'+(perKg==null?'miss':'')+'">'+(perKg==null?'ناقص':f2(perKg)+' ج')+'</b></span>'
-   +'<span style="font-size:12px">عبوة ٥ كجم: <b class="'+(p5==null?'miss':'')+'">'+(p5==null?'ناقص':f2(p5)+' ج')+'</b></span>'
+   +'<span style="font-size:12px">عبوة 5 كجم: <b class="'+(p5==null?'miss':'')+'">'+(p5==null?'ناقص':f2(p5)+' ج')+'</b></span>'
    +'<span style="font-size:12px">البيع: <b class="'+(sell==null?'miss':'')+'">'+(sell==null?'ناقص':f2(sell)+' ج/كجم'+(sell5!=null?' • عبوة '+f2(sell5)+' ج':''))+'</b></span>'
    +'</div></div></div>';
  });
@@ -4260,7 +4260,7 @@ function vHome(){
  var mInv=list.filter(function(x){return String(x.date||'').slice(0,7)===m});
  var h='';
  h+='<div class="card" style="border:2px solid var(--red)"><div class="row" style="justify-content:space-between;align-items:center">'
-  +'<div><b style="font-size:16px">الأصناف والتكاليف</b><div class="dim" style="font-size:12px">كل صنف: تكلفة الكيلو + عبوة ٥ كجم + سعر البيع</div></div>'
+  +'<div><b style="font-size:16px">الأصناف والتكاليف</b><div class="dim" style="font-size:12px">كل صنف: تكلفة الكيلو + عبوة 5 كجم + سعر البيع</div></div>'
   +'<button class="btn red" onclick="setView(\'items\')">افتح</button></div></div>';
  h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">الرئيسية</h2><span class="dim" style="font-size:12px">'+mLabel(m)+'</span></div>'
   +'<p class="note">نظرة سريعة على الشغل: مبيعات الشهر، الخزنة، المخزون، واللي محتاج تصرف.</p>'
@@ -4733,7 +4733,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=82;
+var APP_V=83;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
