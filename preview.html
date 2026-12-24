@@ -1371,6 +1371,10 @@ function migrate(s){
   if(repriceRun73(s))ch=true;
   s.v=73;ch=true;
  }
+ if(!(s.v>=75)){
+  if(seedSell75(s))ch=true;
+  s.v=75;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1455,6 +1459,46 @@ function seedFormulas63(s){
 
 
 
+
+/* ---------- v75: أسعار بيع علاء ٢٤/١٢ (قايمة المصنع) + عبوة ٥ كجم ٢٦ ج ---------- */
+var SELL75=[['HND-901',15,'صابون سائل'],['HND-903',15,'صابون سائل'],['SFT-301',25,'داوني (منعم)'],
+ ['SFT-302',25,'داوني (منعم)'],['FLR-501',20,'ديتول (مطهر أرضيات)'],['FLR-502',20,'ديتول (مطهر أرضيات)'],
+ ['BTH-701',30,'منظف حمامات'],['BTH-702',30,'منظف حمامات'],['AIR-1101',50,'معطرات أرضيات'],
+ ['BLC-401',15,'كلور معقم ومطهر'],['HND-902',40,'هاند ووش']];
+var NEW_FORMS75=[
+ {name:'ملمع استنالس ونواكل',code:'SPE-1305',unit:'L',batch:100,ph:'',sell:60},
+ {name:'ملمع أسطح خشب وجلود',code:'FLR-506',unit:'L',batch:100,ph:'',sell:60}
+];
+function seedSell75(s){
+ var ch=false;
+ s.sellLog=s.sellLog||[];
+ SELL75.forEach(function(a){
+  var f=(s.forms||[]).filter(function(x){return x.code===a[0]})[0];
+  if(!f)return;
+  var old=(f.sellPerL==null||f.sellPerL==='')?null:num(f.sellPerL);
+  if(old===a[1]&&f.sellFrom)return;
+  f.sellPerL=a[1];f.sellFrom=false;f.sellSrc='سعر علاء — قايمة المصنع ٢٤/١٢';
+  s.sellLog.push({code:f.code,name:f.name,from:old,to:a[1],at:'2026-12-24',src:'سعر علاء — قايمة المصنع ٢٤/١٢',label:a[2]});
+  ch=true;
+ });
+ NEW_FORMS75.forEach(function(p){
+  var ex=(s.forms||[]).filter(function(x){return x.code===p.code||x.name===p.name})[0];
+  if(ex)return;
+  s.forms.push({id:'f_'+Math.random().toString(36).slice(2,9),name:p.name,code:p.code,unit:p.unit,batchKg:p.batch,density:1,
+   items:[],proc:[],specs:{ph:p.ph},warn:'',ver:1,createdAt:'2026-12-24',pending:'بانتظار التركيبة',
+   sellPerL:p.sell,sellFrom:false,sellSrc:'سعر علاء — قايمة المصنع ٢٤/١٢',packs:[],margin:20,useIndirect:true});
+  s.sellLog.push({code:p.code,name:p.name,from:null,to:p.sell,at:'2026-12-24',src:'سعر علاء — قايمة المصنع ٢٤/١٢',label:'صنف جديد'});
+  ch=true;
+ });
+ (s.forms||[]).forEach(function(f){
+  f.packs=f.packs||[];
+  var has=f.packs.some(function(x){return num(x.size)===5&&(x.unit||'kg')==='kg'});
+  if(has)return;
+  f.packs.push({id:'pk'+Math.random().toString(36).slice(2,8),size:5,unit:'kg',cost:26});
+  ch=true;
+ });
+ return ch;
+}
 /* ---------- v73: أسعار شركة الإسكندرية ٢٤/١٢ (أساس حساب التكلفة) ---------- */
 var ALEX73=[
  ['m_edta',210,'اديتا'],['m_tylose',260,'تايلوز بلاك هورس'],['m_soda',70,'صودا قشور'],
@@ -4445,7 +4489,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=74;
+var APP_V=76;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
