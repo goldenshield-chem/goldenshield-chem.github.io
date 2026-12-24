@@ -1398,6 +1398,10 @@ function migrate(s){
   if(repriceRun81(s))ch=true;
   s.v=81;ch=true;
  }
+ if(!(s.v>=82)){
+  if(seedGreen82(s))ch=true;
+  s.v=82;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1488,6 +1492,54 @@ function seedFormulas63(s){
 
 
 
+
+/* ---------- v82: تركيبة بريل أخضر (طن) + شاشة الأصناف ---------- */
+var RUN82={code:'DSH-102',kg:1000,
+ items:[['m_edta',1,'kg'],['m_tylose',3,'kg'],['m_soda',4.51,'kg'],['m_sulf',25,'kg'],['m_texa',10,'kg'],
+        ['m_glycerin',1,'kg'],['m_pres',2,'kg'],['m_color',0.7,'kg'],['m_parfum',1.2,'kg'],['m_salt',18,'kg'],['m_water_n',933.59,'kg']]};
+function seedGreen82(s){
+ var f=(s.forms||[]).filter(function(x){return x.code===RUN82.code})[0];
+ if(!f)return false;
+ if(f.items&&f.items.length)return false;
+ var it=[];
+ RUN82.items.forEach(function(x){
+  var m=(s.mats||[]).filter(function(mm){return mm.id===x[0]})[0];
+  if(!m)return;
+  it.push({id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:'kg',flag:false,note:''});
+ });
+ f.items=it;f.batchKg=RUN82.kg;
+ return true;
+}
+function vItems(){
+ var h='<div class="card"><h2>الأصناف والتكاليف</h2>'
+  +'<p class="note">كل صنف وتكلفته. اضغط على الصنف تفتح تفاصيله وخاماته وكارت التشغيل.</p>';
+ var withCost=0,noCost=0;
+ S.forms.forEach(function(f){var has=(f.items||[]).length>0;if(has)withCost++;else noCost++});
+ h+='<div class="row" style="gap:10px;margin-bottom:8px"><span class="dim" style="font-size:12px">'+fnum(S.forms.length)+' صنف</span>'
+  +'<span class="dim" style="font-size:12px">• '+fnum(withCost)+' محسوب</span>'
+  +'<span class="dim" style="font-size:12px">• '+fnum(noCost)+' بانتظار التركيبة</span></div>';
+ h+='<div class="list">';
+ S.forms.forEach(function(f){
+  var has=(f.items||[]).length>0;
+  var c=has?calc(f):null;
+  var perKg=(c&&c.perKg!=null)?c.perKg:null;
+  var p5=null;
+  if(c&&c.packs){var x=c.packs.filter(function(p){return num(p.size)===5&&(p.unit||'kg')==='kg'})[0];if(x&&x.full!=null)p5=x.full}
+  var sell=isNum(f.sellPerL)?num(f.sellPerL):null;
+  var sell5=sell!=null?sell*5:null;
+  h+='<div class="li" style="cursor:pointer" onclick="setView(\'edit\',\''+f.id+'\')"><div style="width:100%">'
+   +'<div class="row" style="justify-content:space-between;align-items:center">'
+   +'<b style="font-size:13.5px">'+esc(f.name)+'</b>'
+   +'<span class="dim" style="font-size:11.5px;direction:ltr">'+esc(f.code||'—')+'</span></div>'
+   +'<div class="row" style="gap:12px;margin-top:5px;flex-wrap:wrap">'
+   +'<span style="font-size:12px">التكلفة/كجم: <b class="'+(perKg==null?'miss':'')+'">'+(perKg==null?'ناقص':f2(perKg)+' ج')+'</b></span>'
+   +'<span style="font-size:12px">عبوة ٥ كجم: <b class="'+(p5==null?'miss':'')+'">'+(p5==null?'ناقص':f2(p5)+' ج')+'</b></span>'
+   +'<span style="font-size:12px">البيع: <b class="'+(sell==null?'miss':'')+'">'+(sell==null?'ناقص':f2(sell)+' ج/كجم'+(sell5!=null?' • عبوة '+f2(sell5)+' ج':''))+'</b></span>'
+   +'</div></div></div>';
+ });
+ h+='</div></div>';
+ return h;
+}
 /* ---------- v81: مياه عادية ٥٠٠ ج/الطن + مقطرة ١٠٠٠ ج/الطن (سعر علاء ٢٤/١٢) ---------- */
 function applyWater81(s){
  var ch=false;
@@ -1952,7 +2004,7 @@ function calc(f,runKg,ov,rateObj){
 let view='home',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={home:'home',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',fg:'mats',stkmat:'mats',keys:'mats',rmlabels:'mats',att:'more',issue:'more',pack:'more',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={home:'home',items:'prods',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',fg:'mats',stkmat:'mats',keys:'mats',rmlabels:'mats',att:'more',issue:'more',pack:'more',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  var _onb=document.querySelector('#tabs button.on');if(_onb&&_onb.scrollIntoView){try{_onb.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}
@@ -1960,6 +2012,7 @@ function render(){
  const a=$('#app');
  if(view==='home')a.innerHTML=vHome();
  else if(view==='prods')a.innerHTML=DESK?dProds():vProds();
+ else if(view==='items')a.innerHTML=vItems();
  else if(view==='mats')a.innerHTML=DESK?dMats():vMats();
  else if(view==='edit')a.innerHTML=DESK?dEdit():vEdit();
  else if(view==='run')a.innerHTML=vRun();
@@ -4206,6 +4259,9 @@ function vHome(){
  var list=invList();
  var mInv=list.filter(function(x){return String(x.date||'').slice(0,7)===m});
  var h='';
+ h+='<div class="card" style="border:2px solid var(--red)"><div class="row" style="justify-content:space-between;align-items:center">'
+  +'<div><b style="font-size:16px">الأصناف والتكاليف</b><div class="dim" style="font-size:12px">كل صنف: تكلفة الكيلو + عبوة ٥ كجم + سعر البيع</div></div>'
+  +'<button class="btn red" onclick="setView(\'items\')">افتح</button></div></div>';
  h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">الرئيسية</h2><span class="dim" style="font-size:12px">'+mLabel(m)+'</span></div>'
   +'<p class="note">نظرة سريعة على الشغل: مبيعات الشهر، الخزنة، المخزون، واللي محتاج تصرف.</p>'
   +'<div class="kpis">'
@@ -4677,7 +4733,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=81;
+var APP_V=82;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
