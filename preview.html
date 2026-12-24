@@ -1379,6 +1379,20 @@ function migrate(s){
   if(mergePolish77(s))ch=true;
   s.v=77;ch=true;
  }
+ if(!(s.v>=78)){
+  if(applySaltColor78(s))ch=true;
+  if(repriceRun78(s))ch=true;
+  s.v=78;ch=true;
+ }
+ if(!(s.v>=79)){
+  if(applyWater79(s))ch=true;
+  if(repriceRun79(s))ch=true;
+  s.v=79;ch=true;
+ }
+ if(!(s.v>=80)){
+  if(fixColorQty80(s))ch=true;
+  s.v=80;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1465,6 +1479,105 @@ function seedFormulas63(s){
 
 
 
+
+
+
+/* ---------- v80: اللون «حسب الرغبة» كميته مش محددة — مايتحسبش كيلو كامل ---------- */
+function fixColorQty80(s){
+ var ch=false;
+ (s.forms||[]).forEach(function(f){
+  (f.items||[]).forEach(function(r){
+   if(r.mid==='m_color'&&r.wu==='دفعة'){r.qty=0;r.note='لون حسب الرغبة — الكمية مش محددة';ch=true}
+  });
+ });
+ return ch;
+}
+/* ---------- v79: المياه المقطرة ١٠٠٠ ج/الطن = ١ ج/كجم (سعر علاء ٢٤/١٢) ---------- */
+function applyWater79(s){
+ var ch=false;
+ s.priceLog=s.priceLog||[];
+ var m=(s.mats||[]).filter(function(x){return x.id==='m_water'})[0];
+ if(m){
+  var old=num(m.price);
+  m.prevPrice=old;m.prevDate=m.updatedAt?String(m.updatedAt).slice(0,10):'';
+  m.type='kg';m.price=1;m.priceOverride=true;m.priceMissing=false;
+  m.priceSrc='سعر علاء — مياه ١٠٠٠ ج/الطن ٢٤/١٢';m.updatedAt='2026-12-24';
+  s.priceLog.push({id:'p_'+uid(),mid:m.id,name:m.name,from:old,to:1,at:'2026-12-24',src:'سعر علاء — مياه ١٠٠٠ ج/الطن ٢٤/١٢'});
+  ch=true;
+ }
+ (s.forms||[]).forEach(function(f){
+  (f.items||[]).forEach(function(r){
+   if(r.mid==='m_water'){r.qty=(r.wkg!=null?num(r.wkg):num(r.qty));r.u='kg';r.wkg=null;r.bal=false;ch=true}
+  });
+ });
+ (s.batches||[]).forEach(function(b){
+  (b.rows||[]).forEach(function(r){
+   if(r.mid==='m_water'){r.q=(r.wkg!=null?num(r.wkg):num(r.q));r.u='kg';r.wkg=null;r.type='kg';r.balance=false}
+  });
+ });
+ return ch;
+}
+function repriceRun79(s){
+ var b=(s.batches||[]).filter(function(x){return x.no==='GS-261223-01'})[0];
+ if(!b)return false;
+ var t=0;
+ (b.rows||[]).forEach(function(r){
+  var m=(s.mats||[]).filter(function(x){return x.id===r.mid})[0];
+  if(!m)return;
+  var mc=matCost(m);
+  r.price=mc.price;r.c=r6(num(r.q)*num(r.price));t+=num(r.c);
+ });
+ b.total=r6(t);b.perKg=r6(t/num(b.kg));
+ b.issued=(b.rows||[]).map(function(r){return {mid:r.mid,name:r.name,q:r.q,price:r.price,c:r.c}});
+ b.costActual=r6(t+num(b.labour));
+ return true;
+}
+/* ---------- v78: الملح ٣ ج/كجم، اللون ٢٥٠ ج/كجم، المياه بصفر (سعر علاء ٢٤/١٢) ---------- */
+function applySaltColor78(s){
+ var ch=false;
+ s.priceLog=s.priceLog||[];
+ function M(id){return (s.mats||[]).filter(function(m){return m.id===id})[0]}
+ function setp(m,pr,src){
+  if(!m)return;
+  var old=num(m.price);
+  m.prevPrice=old;m.prevDate=m.updatedAt?String(m.updatedAt).slice(0,10):'';
+  m.price=pr;m.priceOverride=true;m.priceMissing=false;m.priceSrc=src;m.updatedAt='2026-12-24';
+  s.priceLog.push({id:'p_'+uid(),mid:m.id,name:m.name,from:old,to:pr,at:'2026-12-24',src:src});
+ }
+ var salt=M('m_salt'),color=M('m_color'),water=M('m_water');
+ if(salt){salt.type='kg';setp(salt,3,'سعر علاء — ملح ٣ ج/كجم ٢٤/١٢');ch=true}
+ if(color){color.type='kg';setp(color,250,'سعر علاء — لون ٢٥٠ ج/كجم ٢٤/١٢');ch=true}
+ if(water){setp(water,0,'سعر علاء — المياه بصفر ٢٤/١٢');ch=true}
+ (s.forms||[]).forEach(function(f){
+  (f.items||[]).forEach(function(r){
+   if(r.mid==='m_salt'){r.qty=(r.wkg!=null?num(r.wkg):num(r.qty));r.u='kg';r.wkg=null;ch=true}
+   else if(r.mid==='m_color'){if(r.wkg!=null){r.qty=num(r.wkg)}else{r.qty=0;r.note='لون حسب الرغبة — الكمية مش محددة'}r.u='kg';r.wkg=null;ch=true}
+  });
+ });
+ (s.batches||[]).forEach(function(b){
+  (b.rows||[]).forEach(function(r){
+   if(r.mid==='m_salt'){r.q=(r.wkg!=null?num(r.wkg):num(r.q));r.u='kg';r.wkg=null;r.type='kg'}
+   else if(r.mid==='m_color'){r.q=(r.wkg!=null?num(r.wkg):0);r.u='kg';r.wkg=null;r.type='kg'}
+   else if(r.mid==='m_water'){r.type='fixed'}
+  });
+ });
+ return ch;
+}
+function repriceRun78(s){
+ var b=(s.batches||[]).filter(function(x){return x.no==='GS-261223-01'})[0];
+ if(!b)return false;
+ var t=0;
+ (b.rows||[]).forEach(function(r){
+  var m=(s.mats||[]).filter(function(x){return x.id===r.mid})[0];
+  if(!m)return;
+  var mc=matCost(m);
+  r.price=mc.price;r.c=r6(num(r.q)*num(r.price));t+=num(r.c);
+ });
+ b.total=r6(t);b.perKg=r6(t/num(b.kg));
+ b.issued=(b.rows||[]).map(function(r){return {mid:r.mid,name:r.name,q:r.q,price:r.price,c:r.c}});
+ b.costActual=r6(t+num(b.labour));
+ return true;
+}
 /* ---------- v77: دمج ملمع الاستنالس على SPE-1302 وحذف SPE-1305 المكرر ---------- */
 function mergePolish77(s){
  var ch=false;
@@ -4508,7 +4621,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=77;
+var APP_V=80;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
