@@ -1366,6 +1366,11 @@ function migrate(s){
   if(repriceRun71(s))ch=true;
   s.v=71;ch=true;
  }
+ if(!(s.v>=73)){
+  if(applyAlex73(s))ch=true;
+  if(repriceRun73(s))ch=true;
+  s.v=73;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1449,6 +1454,57 @@ function seedFormulas63(s){
 
 
 
+
+/* ---------- v73: أسعار شركة الإسكندرية ٢٤/١٢ (أساس حساب التكلفة) ---------- */
+var ALEX73=[
+ ['m_edta',210,'اديتا'],['m_tylose',260,'تايلوز بلاك هورس'],['m_soda',70,'صودا قشور'],
+ ['m_texa',140,'تاكسبون SLES'],['m_nb9',200,'سيماسول'],['m_bg',240,'بيوتايل جليكول'],
+ ['m_anti',220,'انتي فوم'],['m_eber',200,'مصدف سائل'],['m_pine',350,'زيت صنوبر'],
+ ['m_citratesalt',95,'ملح ليمون'],['m_pq7',125,'PQ7'],['m_cocamidopropyl',225,'كمبرلان KD'],
+ ['m_alphaolefin',145,'الفا اولفين سلفونات سائل'],['m_metasilicate',75,'صوديوم ميتا سليكات'],
+ ['m_tea',255,'تراي ايثانول امين'],['m_phosphoric',140,'حامض فسفوريك'],['m_koh',105,'هيدروكسيد بوتاسيوم'],
+ ['m_carbopol',620,'كاربابول'],['m_eth',85,'كحول ايثيلي 99'],['m_glycerin',170,'جلسرين طبي'],
+ ['m_betaine',105,'بيتائين PP4'],['m_ipa',190,'ايزوبروبانول'],['m_tween20',200,'توين 20'],
+ ['m_pg',170,'مونو بروبلين جلايكول'],['m_amineoxide',200,'اوكسيد امين'],['m_non7',240,'فاتي كحول'],
+ ['m_sodaash',35,'صودا اش'],['m_ibarol',260,'ايبارول'],['m_parmitol',260,'بارمتول'],
+ ['m_optical',450,'مسطع ضوئي'],['m_xanthan',245,'زانثان جم']
+];
+function applyAlex73(s){
+ var ch=false;
+ s.priceLog=s.priceLog||[];
+ ALEX73.forEach(function(a){
+  var m=(s.mats||[]).filter(function(x){return x.id===a[0]})[0];
+  if(!m)return;
+  var old=num(m.price);
+  m.prevPrice=old;
+  m.prevDate=m.updatedAt?String(m.updatedAt).slice(0,10):'';
+  m.prevLabel=m.priceOverride?((m.priceSrc||'سعر علاء')):(m.price>0?'سعر سابق':'ناقص');
+  m.price=a[1];
+  m.priceOverride=true;
+  m.priceMissing=false;
+  m.priceSrc='شركة الإسكندرية — قائمة ٢٤/١٢';
+  m.alexRef=a[2];
+  m.updatedAt='2026-12-24';
+  s.priceLog.push({id:'p_'+uid(),mid:m.id,name:m.name,from:old,to:a[1],at:'2026-12-24',src:'شركة الإسكندرية — قائمة ٢٤/١٢'});
+  ch=true;
+ });
+ return ch;
+}
+function repriceRun73(s){
+ var b=(s.batches||[]).filter(function(x){return x.no==='GS-261223-01'})[0];
+ if(!b)return false;
+ var t=0;
+ (b.rows||[]).forEach(function(r){
+  var m=(s.mats||[]).filter(function(x){return x.id===r.mid})[0];
+  if(!m)return;
+  var mc=matCost(m);
+  r.price=mc.price;r.c=r6(num(r.q)*num(r.price));t+=num(r.c);
+ });
+ b.total=r6(t);b.perKg=r6(t/num(b.kg));
+ b.issued=(b.rows||[]).map(function(r){return {mid:r.mid,name:r.name,q:r.q,price:r.price,c:r.c}});
+ b.costActual=r6(t+num(b.labour));
+ return true;
+}
 /* ---------- v71: أسعار علاء ٢٣/١٢ (سلفونيك ٦٢ كجم / ١١٠٠٠ ج — رائحة ليمون ١٠٠٠ ج) ---------- */
 function applyPrices71(s){
  var ch=false;
@@ -2482,7 +2538,7 @@ function matCost(m){
  if(!m)return {price:0,src:'missing',label:MT,date:'',supplier:''};
  if(m.priceOverride&&num(m.price)>0){
   var po=(m.pack&&m.pack.size&&m.packPrice)?(' (من عبوة '+m.pack.name+' '+f2(m.pack.size)+' بسعر '+f2(m.packPrice)+' ج)'):'';
-  return {price:num(m.price),src:'manual',label:'سعر علاء'+po,date:m.updatedAt?dmy(String(m.updatedAt).slice(0,10)):'',supplier:'',n:0,avg:null};
+  return {price:num(m.price),src:'manual',label:(m.priceSrc||'سعر علاء')+po,date:m.updatedAt?dmy(String(m.updatedAt).slice(0,10)):'',supplier:'',n:0,avg:null};
  }
  var allB=buyList(m.id);
  var b=allB.filter(function(p){return unitOk(p,m)});
@@ -4389,7 +4445,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=72;
+var APP_V=74;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
