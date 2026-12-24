@@ -1524,7 +1524,6 @@ function vItems(){
   var c=has?calc(f):null;
   var perKg=(c&&c.perKg!=null)?c.perKg:null;
   var p5=null;
-  if(c&&c.packs){var x=c.packs.filter(function(p){return num(p.size)===5&&(p.unit||'kg')==='kg'})[0];if(x&&x.full!=null)p5=x.full}
   var sell=isNum(f.sellPerL)?num(f.sellPerL):null;
   var sell5=sell!=null?sell*5:null;
   h+='<div class="li" style="cursor:pointer" onclick="setView(\'edit\',\''+f.id+'\')"><div style="width:100%">'
@@ -1532,8 +1531,7 @@ function vItems(){
    +'<b style="font-size:13.5px">'+esc(f.name)+'</b>'
    +'<span class="dim" style="font-size:11.5px;direction:ltr">'+esc(f.code||'—')+'</span></div>'
    +'<div class="row" style="gap:12px;margin-top:5px;flex-wrap:wrap">'
-   +'<span style="font-size:12px">التكلفة/كجم: <b class="'+(perKg==null?'miss':'')+'">'+(perKg==null?'ناقص':f2(perKg)+' ج')+'</b></span>'
-   +'<span style="font-size:12px">عبوة 5 كجم: <b class="'+(p5==null?'miss':'')+'">'+(p5==null?'ناقص':f2(p5)+' ج')+'</b></span>'
+   +'<span style="font-size:12px">التكلفة/كجم (خامات، بدون تعبئة): <b class="'+(perKg==null?'miss':'')+'">'+(perKg==null?'ناقص':f2(perKg)+' ج')+'</b></span>'
    +'<span style="font-size:12px">البيع: <b class="'+(sell==null?'miss':'')+'">'+(sell==null?'ناقص':f2(sell)+' ج/كجم'+(sell5!=null?' • عبوة '+f2(sell5)+' ج':''))+'</b></span>'
    +'</div></div></div>';
  });
@@ -2100,7 +2098,7 @@ function packsHTML(f,desk){
  const c=calc(f),list=c.packs||[],mg=f2(num(f.margin));
  const money=function(v){return v==null?'<span class="miss">'+MT+'</span>':f2(v)+' ج'};
  if(desk){
-  let h='<table class="dt" id="packsT"><thead><tr><th>العبوة</th><th style="width:130px">الكمية</th><th style="width:120px">العبوة الفاضية (ج)</th><th style="width:125px">المحتوى (بدون عبوة)</th><th style="width:130px">تكلفة العبوة كاملة</th><th style="width:140px">سعر مقترح بهامش '+mg+'٪</th><th style="width:110px">ربح العبوة</th><th style="width:40px"></th></tr></thead><tbody>';
+  let h='<table class="dt" id="packsT"><thead><tr><th>العبوة</th><th style="width:130px">الكمية</th><th style="width:120px">العبوة الفاضية (ج)</th><th style="width:125px">المحتوى (بدون عبوة)</th><th style="width:130px">تكلفة العبوة كاملة (خامات + تعبئة)</th><th style="width:140px">سعر مقترح بهامش '+mg+'٪</th><th style="width:110px">ربح العبوة</th><th style="width:40px"></th></tr></thead><tbody>';
   if(!list.length)h+='<tr><td colspan="8" class="dim">مفيش عبوات. اضغط «+ عبوة».</td></tr>';
   list.forEach(function(x){
    h+='<tr><td><div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">'
@@ -2171,7 +2169,7 @@ function vEdit(){
  <p class="note">الكثافة 1 معناها أن اللتر = 1 كجم.</p>
  <div id="sum"></div></div>
  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">العبوات</h2><button class="btn ghost sm" onclick="addPack()">+ عبوة</button></div>
- <p class="note">كل عبوة: الحجم والوحدة وسعر العبوة الفاضية. التكلفة الكاملة = (الكمية × تكلفة الكيلو) + غير المباشرة + سعر العبوة الفاضية. عبوة ٥ لتر: سعر العبوة الفاضية بيتحط ٢٦ ج تلقائيًا (تقدر تغيّره).</p>
+ <p class="note">التعبئة بند منفصل، مش ضمن تكلفة الكيلو. كل عبوة: الحجم والوحدة وسعر العبوة الفاضية. التكلفة الكاملة = (الكمية × تكلفة الكيلو) + غير المباشرة + سعر العبوة الفاضية. عبوة ٥ لتر: سعر العبوة الفاضية بيتحط ٢٦ ج تلقائيًا (تقدر تغيّره).</p>
  <div id="packs">${packsHTML(f,false)}</div></div>
  <div class="card"><h2>بيانات التشغيل</h2><div class="grid2">
  <div><label>pH المطلوب</label><input value="${esc(f.ph)}" oninput="fEdit('ph',this.value)"><label class="chk" style="margin-top:4px"><input type="checkbox" ${f.phFlag?'checked':''} onchange="fEdit('phFlag',this.checked)">غير مؤكد ⚠</label></div>
@@ -2197,9 +2195,9 @@ function refreshSum(){
  let h=`<div class="sumline"><span>خامات الدفعة</span><b>${f2(c.mats)} ج</b></div>
  <div class="sumline"><span>عمالة وكهرباء ومياه</span><b>${f2(c.labour)} ج</b></div>
  <div class="sumline big"><span>تكلفة الدفعة (${f2(c.run)} كجم)</span><span>${f2(c.total)} ج</span></div>
- <div class="sumline"><span>تكلفة الكيلو (بدون تعبئة)</span><b>${f2(c.perKg)} ج</b></div>
+ <div class="sumline"><span>تكلفة الكيلو (خامات وعمالة، بدون تعبئة)</span><b>${f2(c.perKg)} ج</b></div>
  <div class="sumline"><span>تكلفة اللتر (خامات + عمالة)</span><b>${f2(c.perL)} ج</b></div>
- <div class="sumline"><span>+ تعبئة</span><b>${f2(c.packL)} ج/لتر</b></div>
+ <div class="sumline"><span>+ تعبئة (مش ضمن تكلفة الكيلو)</span><b>${f2(c.packL)} ج/لتر</b></div>
  <div class="sumline"><span>+ غير مباشرة${rate?' ('+f2(rate.rate)+' ج/لتر)':''}</span><b>${f.useIndirect===false?'مش مطبّق':(rate?f2(c.ind)+' ج/لتر':MISS)}</b></div>
  ${c.rows.filter(x=>x.m.marketUsed).length?'<div class="sumline"><span>خامات بسعر استرشادي (سوق)</span><b style="color:#8a5a00">'+c.rows.filter(x=>x.m.marketUsed).length+' من '+c.rows.length+'</b></div>':''}
  ${(function(){var li=lastImpact(f);if(!li)return '';return '<div style="font-size:12px;line-height:1.8;margin:6px 0;padding:6px 8px;background:#fff6f6;border-radius:8px">آخر تغيير سعر: <b>'+esc(li.ev.name)+'</b> من '+f2(li.ev.from)+' لـ '+f2(li.ev.to)+' <span style="color:'+(li.dCost>0?'#b00020':'#0a7a2f')+';font-weight:700">('+(li.dCost>0?'+':'')+fnum(li.dCost)+' ج/لتر)</span></div>'})()}
@@ -4260,7 +4258,7 @@ function vHome(){
  var mInv=list.filter(function(x){return String(x.date||'').slice(0,7)===m});
  var h='';
  h+='<div class="card" style="border:2px solid var(--red)"><div class="row" style="justify-content:space-between;align-items:center">'
-  +'<div><b style="font-size:16px">الأصناف والتكاليف</b><div class="dim" style="font-size:12px">كل صنف: تكلفة الكيلو + عبوة 5 كجم + سعر البيع</div></div>'
+  +'<div><b style="font-size:16px">الأصناف والتكاليف</b><div class="dim" style="font-size:12px">كل صنف: تكلفة الكيلو + سعر البيع</div></div>'
   +'<button class="btn red" onclick="setView(\'items\')">افتح</button></div></div>';
  h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">الرئيسية</h2><span class="dim" style="font-size:12px">'+mLabel(m)+'</span></div>'
   +'<p class="note">نظرة سريعة على الشغل: مبيعات الشهر، الخزنة، المخزون، واللي محتاج تصرف.</p>'
@@ -4562,7 +4560,7 @@ function dEdit(){
  h+='</tbody></table>';
  h+='<div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div></div>';
  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">العبوات</h2><button class="btn ghost sm" onclick="addPack()">+ عبوة</button></div>'
-  +'<p class="note">كل عبوة: الحجم والوحدة وسعر العبوة الفاضية. التكلفة الكاملة = (الكمية × تكلفة الكيلو) + غير المباشرة + سعر العبوة الفاضية. عبوة ٥ لتر: سعر العبوة الفاضية بيتحط ٢٦ ج تلقائيًا (تقدر تغيّره).</p>'
+  +'<p class="note">التعبئة بند منفصل، مش ضمن تكلفة الكيلو. كل عبوة: الحجم والوحدة وسعر العبوة الفاضية. التكلفة الكاملة = (الكمية × تكلفة الكيلو) + غير المباشرة + سعر العبوة الفاضية. عبوة ٥ لتر: سعر العبوة الفاضية بيتحط ٢٦ ج تلقائيًا (تقدر تغيّره).</p>'
   +'<div id="packs">'+packsHTML(f,true)+'</div></div>';
  h+='</div><div class="dside">';
  h+='<div class="card"><h2>التكلفة</h2><div id="sum"></div></div>';
@@ -4733,7 +4731,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=83;
+var APP_V=84;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
