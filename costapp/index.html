@@ -1036,7 +1036,9 @@ function migrate(s){
   if(f.useIndirect===undefined){f.useIndirect=true;ch=true}
  });
  (s.forms||[]).forEach(f=>{if(f.code===undefined){f.code='';ch=true}});
+ (s.removedCodes=s.removedCodes||[]);
  PRODUCTS14.forEach(p=>{
+  if(s.removedCodes.indexOf(p.name)>=0)return;
   if(!s.forms.some(f=>String(f.name).trim()===p.name)){s.forms.push(emptyProduct(p.name,p.sell,p.from));ch=true}
  });
  if(!s.mats.some(m=>m.id==='m_lemon')){
@@ -1451,6 +1453,10 @@ function migrate(s){
   if(_t2&&!_t2.approved27){_t2.approved27=true;ch=true}
   s.v=104;ch=true;
  }
+ if(!(s.v>=105)){
+  if(purgeEmpty105(s))ch=true;
+  s.v=105;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1848,6 +1854,33 @@ function seedToilet102(s){
  f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';f.margin=20;
  s.forms.push(f);
  return true;
+}
+/* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
+function formRefs(s,f){
+ var refs=[];
+ (s.batches||[]).forEach(function(b){if(b&&(b.fid===f.id||(f.code&&b.code===f.code)||(b.name&&b.name===f.name)))refs.push('دفعة '+(b.no||''))});
+ (s.invoices||[]).forEach(function(inv){(inv.items||[]).forEach(function(it){if(it&&(it.fid===f.id||(f.code&&it.code===f.code)||(it.name&&it.name===f.name)))refs.push('فاتورة '+(inv.no||''))})});
+ (s.receipts||[]).forEach(function(r){(r.items||[]).forEach(function(it){if(it&&(it.fid===f.id||(it.name&&it.name===f.name)))refs.push('تحصيل')})});
+ (s.sellLog||[]).forEach(function(x){if(x&&((f.code&&x.code===f.code)||(x.name&&x.name===f.name)))refs.push('سجل سعر بيع')});
+ Object.keys(s.stock||{}).forEach(function(k){if(k===f.id)refs.push('مخزون')});
+ (s.stockMoves||[]).forEach(function(m){if(m&&(m.fid===f.id||m.mid===f.id))refs.push('حركة مخزون')});
+ return refs;
+}
+function purgeEmpty105(s){
+ s.removedCodes=s.removedCodes||[];
+ var ch=false,kept=[];
+ (s.forms||[]).forEach(function(f){
+  var empty=!(f.items&&f.items.length);
+  if(!empty||f.approved27){kept.push(f);return}
+  var refs=formRefs(s,f);
+  if(refs.length){f.keepRefs=refs.slice(0,3).join('، ');kept.push(f);return}
+  var key=(f.code&&String(f.code).trim())||String(f.name||'').trim();
+  if(key&&s.removedCodes.indexOf(key)<0)s.removedCodes.push(key);
+  if(f.name&&s.removedCodes.indexOf(String(f.name).trim())<0)s.removedCodes.push(String(f.name).trim());
+  ch=true;
+ });
+ if(ch)s.forms=kept;
+ return ch;
 }
 function vItems(){
  var h='<div class="card"><h2>الأصناف والتكاليف</h2>'
@@ -5117,7 +5150,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=104;
+var APP_V=105;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
