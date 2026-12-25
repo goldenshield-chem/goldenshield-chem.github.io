@@ -1393,6 +1393,10 @@ function migrate(s){
   if(noAmmonia85(s))ch=true;
   s.v=85;ch=true;
  }
+ if(!(s.v>=86)){
+  if(fixSrc86(s))ch=true;
+  s.v=86;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1520,6 +1524,15 @@ function noAmmonia85(s){
   var hasPack=(f.proc||[]).some(function(x){return String(x.step||'').indexOf('عبوات محكمة')>=0});
   if(!hasPack){f.proc.push({step:'عبئ فورًا في عبوات محكمة بعد الخلط (الكحول بيطير)',td:'—'});ch=true}
  }
+ return ch;
+}
+/* ---------- v86: مصدر التركيبة وهامش افتراضي للمنتجات اللي جاية من تركيبات علاء ---------- */
+function fixSrc86(s){
+ var ch=false;
+ (s.forms||[]).forEach(function(f){
+  if(!f.src){f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';ch=true}
+  if(!(num(f.margin)>0)){f.margin=20;ch=true}
+ });
  return ch;
 }
 function vItems(){
@@ -4743,7 +4756,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=85;
+var APP_V=86;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
