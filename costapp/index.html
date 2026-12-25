@@ -1461,6 +1461,10 @@ function migrate(s){
   if(seedRustOven108(s))ch=true;
   s.v=108;ch=true;
  }
+ if(!(s.v>=109)){
+  if(seedGlass109(s))ch=true;
+  s.v=109;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1907,6 +1911,29 @@ function seedRustOven108(s){
  if(mk(RUST108))ch=true;
  if(mk(OVEN108))ch=true;
  return ch;
+}
+/* ---------- v109: تركيبة ٣ — ملمع زجاج (٢٠٠ كجم) معتمد ٢٠٢٧ — من غير نشادر ---------- */
+var GLASS109={code:'GLS-605',name:'ملمع زجاج — تركيبة ٢ (٢٠٠ كجم)',batch:200,density:1,
+ items:[
+  ['m_eth',10,'kg',false,'إيثانول'],
+  ['m_ipa',20,'kg',false,'أيزوبروبانول'],
+  ['m_pg',3,'kg',false,'بروبلين جليكول'],
+  ['m_texa',150,'g',false,'تكسابون ١٥٠ جم'],
+  ['m_anti',6,'g',false,'مانع رغوة ٦ جم'],
+  ['m_parfum',400,'g',true,'عطر ٤٠٠ جم — سعر ناقص'],
+  ['m_color',8,'g',false,'لون ٨ جم'],
+  ['m_water',166.436,'kg',false,'الباقي لحد ٢٠٠ كجم']
+ ],
+ warn:['النشادر ٣٠٪ مش داخلة التركيبة (قرار علاء ٢٦/١٢ — «هنطلعها بره»)','سعر العطر ناقص','الكثافة مفترضة ١ — لو مختلفة التكلفة/لتر تتغير'],
+ src:'تركيبة علاء — ٢٦/١٢/٢٠٢٦'};
+function seedGlass109(s){
+ if((s.forms||[]).some(function(x){return x.code===GLASS109.code}))return false;
+ var f=emptyProduct(GLASS109.name,null,false);
+ f.code=GLASS109.code;f.unit='kg';f.batchKg=GLASS109.batch;f.density=GLASS109.density;
+ f.items=GLASS109.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
+ f.warn=GLASS109.warn;f.src=GLASS109.src;f.margin=20;f.approved27=true;
+ s.forms.push(f);
+ return true;
 }
 /* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
 function formRefs(s,f){
@@ -5237,7 +5264,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=108;
+var APP_V=109;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
