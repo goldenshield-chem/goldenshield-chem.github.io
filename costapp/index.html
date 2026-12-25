@@ -2372,14 +2372,19 @@ function vProds(){
  <div class="sumline"><span>خامات بسعر استرشادي (سوق)</span><b style="color:#8a5a00">${S.mats.filter(m=>m.marketUsed).length}</b></div>
  <div class="sumline"><span>معدل غير المباشرة المطبّق</span><b>${rate?f2(rate.rate)+' ج/لتر — '+mLabel(rate.month):MISS+' <small>(تبويب المصاريف)</small>'}</b></div>
  <p class="note">غيّر سعر خامة في تبويب الخامات → تكلفة كل منتج بتتحدث لوحدها، وتقدر تشوف الفرق قبل/بعد.</p></div>`;
- h+='<div class="card"><h2>القائمة</h2>';
- S.forms.forEach(f=>{const c=calc(f);
+ const apprN=S.forms.filter(f=>f.approved27).length;
+ h+='<div class="card"><h2>القائمة</h2>'
+  +'<div class="row" style="gap:8px;margin-bottom:10px">'
+  +'<button class="btn '+(itemsFilter==='all'?'red':'ghost')+' sm" onclick="setItemsFilter(\'all\')">الكل ('+fnum(S.forms.length)+')</button>'
+  +'<button class="btn '+(itemsFilter==='appr'?'red':'ghost')+' sm" onclick="setItemsFilter(\'appr\')">معتمد ٢٠٢٧ ('+fnum(apprN)+')</button>'
+  +'</div>';
+ S.forms.filter(f=>itemsFilter!=='appr'||f.approved27).forEach(f=>{const c=calc(f);
   const sell=f.sellPerL==null?MISS:(f.sellFrom?'من ':'')+f2(f.sellPerL)+' ج/لتر';
   h+=`<div class="pcard" style="padding:9px 10px">
    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap">
-    <b class="nm" style="flex:1;min-width:0">${esc(f.name)}</b>
+    <span class="row" style="flex:1;min-width:0;gap:6px;align-items:center;flex-wrap:wrap"><b class="nm">${esc(f.name)}</b>${f.approved27?'<span style="font-size:10.5px;font-weight:800;color:#fff;background:#b00020;border-radius:6px;padding:2px 6px;white-space:nowrap">معتمد ٢٠٢٧</span>':''}</span>
     <span style="flex:none;font-size:13px;font-weight:800">${sell}</span>
-    <button class="btn ghost sm" style="flex:none" onclick="setView('edit','${f.id}')">فتح</button></div>
+    <button class="btn red sm" style="flex:none" onclick="setView('edit','${f.id}')">التركيبة</button></div>
    <div class="sub" style="margin-top:3px">${c.incomplete?MT+' تركيبة — ادخل المكوّنات':costLine(c)}</div></div>`;
  });
  return h+'</div>';
@@ -4823,19 +4828,23 @@ function dProds(){
  const miss=S.forms.filter(function(f){return calc(f).incomplete}).length;
  let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المنتجات والتكلفة</h2><button class="btn red" onclick="newForm()">+ منتج</button></div>'
   +'<div class="kpis">'+kpi('عدد المنتجات',S.forms.length)+kpi('تركيبتها ناقصة',miss,miss>0)+kpi('خامات بسعر سوق',S.mats.filter(function(m){return m.marketUsed}).length)+kpi('معدل غير المباشرة',rate?f2(rate.rate)+' ج/لتر':MT,!rate)+'</div>'
-  +'<div class="row" style="margin-top:12px">'+searchBox('qp','بحث باسم المنتج أو الكود')+'</div></div>';
+  +'<div class="row" style="margin-top:12px">'+searchBox('qp','بحث باسم المنتج أو الكود')+'</div>'
+  +'<div class="row" style="margin-top:10px;gap:8px">'
+  +'<button class="btn '+(itemsFilter==='all'?'red':'ghost')+' sm" onclick="setItemsFilter(\'all\')">الكل ('+fnum(S.forms.length)+')</button>'
+  +'<button class="btn '+(itemsFilter==='appr'?'red':'ghost')+' sm" onclick="setItemsFilter(\'appr\')">معتمد ٢٠٢٧ ('+fnum(S.forms.filter(function(x){return x.approved27}).length)+')</button>'
+  +'</div></div>';
  h+='<div class="card"><table class="dt" id="qpT"><thead><tr><th style="width:36px">#</th><th>المنتج</th><th style="width:90px">الكود</th><th style="width:90px">الدفعة كجم</th><th style="width:110px">تكلفة/كجم</th><th style="width:110px">سعر البيع</th><th style="width:100px">ربح/لتر</th><th>ملاحظات</th><th style="width:64px"></th></tr></thead><tbody>';
- S.forms.forEach(function(f,i){
+ S.forms.filter(function(x){return itemsFilter!=='appr'||x.approved27}).forEach(function(f,i){
   const c=calc(f);
   const sell=f.sellPerL==null?MISS:(f.sellFrom?'من ':'')+f2(f.sellPerL);
   const pr=c.profitL==null?MISS:'<span style="color:'+(c.profitL<0?'#b00020':'#0a7a2f')+';font-weight:800">'+fnum(c.profitL)+'</span>';
   const note=c.incomplete?MT+' تركيبة':(c.missMats.length?'سعر ناقص: '+c.missMats.map(esc).join('، '):'');
-  h+='<tr data-n="'+esc((f.name+' '+(f.code||'')).toLowerCase())+'"><td>'+(i+1)+'</td><td><b>'+esc(f.name)+'</b></td>'
+  h+='<tr data-n="'+esc((f.name+' '+(f.code||'')).toLowerCase())+'"><td>'+(i+1)+'</td><td><b>'+esc(f.name)+'</b>'+(f.approved27?' <span style="font-size:10.5px;font-weight:800;color:#fff;background:#b00020;border-radius:6px;padding:2px 6px;white-space:nowrap">معتمد ٢٠٢٧</span>':'')+'</td>'
    +'<td style="direction:ltr;text-align:center">'+esc(f.code||'—')+'</td>'
    +'<td style="text-align:center">'+(f.batchKg?f2(f.batchKg):MT)+'</td>'
    +'<td style="text-align:center;font-weight:800">'+(c.incomplete?MT:f2(c.costLTotal)+' ج')+'</td>'
    +'<td style="text-align:center">'+sell+'</td><td style="text-align:center">'+pr+'</td>'
-   +'<td class="dim">'+note+'</td><td><button class="btn ghost sm" onclick="setView(\'edit\',\''+f.id+'\')">فتح</button></td></tr>'});
+   +'<td class="dim">'+note+'</td><td><button class="btn red sm" onclick="setView(\'edit\',\''+f.id+'\')">التركيبة</button></td></tr>'});
  h+='</tbody></table></div>';
  return h;
 }
@@ -5043,7 +5052,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=97;
+var APP_V=100;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
@@ -5543,11 +5552,53 @@ function ivBatchOptions(fid){
  return h;
 }
 /* ---------- تشغيل كتطبيق مثبت (PWA) ---------- */
-if(/\/costapp\//.test(location.pathname)&&'serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
- window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
+/* ---------- v100: إيقاف الـservice worker (كان بيعلّق التطبيق) — بنلغي أي نسخة متسجلة ونمسح كاشها ---------- */
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){
+ window.addEventListener('load',function(){
+  try{
+   navigator.serviceWorker.getRegistrations().then(function(rs){
+    rs.forEach(function(r){var sc=r.scope||'';if(sc.indexOf('/costapp/')>=0){try{r.unregister()}catch(e){}}});
+   }).catch(function(){});
+  }catch(e){}
+  try{
+   if(window.caches&&caches.keys)caches.keys().then(function(ks){
+    ks.forEach(function(k){if(k.indexOf('gsc-cost-')===0){try{caches.delete(k)}catch(e){}}});
+   }).catch(function(){});
+  }catch(e){}
+ });
 }
 
-load();render();
+/* ---------- v99: حماية من التعليق — أي خطأ يظهر برسالة وزرار بدل شاشة فاضية ---------- */
+function fatalBox(err){
+ try{
+  var a=document.getElementById('app'); if(!a)return;
+  var msg=(err&&(err.message||err))||'خطأ غير معروف';
+  a.innerHTML='<div class="card" style="margin-top:14px"><h2>حصلت مشكلة في فتح التطبيق</h2>'
+   +'<p class="note">بياناتك على الجهاز سليمة — المشكلة في عرض الصفحة بس.</p>'
+   +'<div class="warnbox" style="direction:ltr;text-align:left;font-size:12px">'+String(msg).replace(/[<>]/g,'')+'</div>'
+   +'<div class="row" style="margin-top:12px;gap:8px;flex-wrap:wrap">'
+   +'<button class="btn red" onclick="location.replace(location.pathname+\'?t=\'+Date.now())">إعادة المحاولة</button>'
+   +'<button class="btn dark" onclick="location.replace(location.pathname+\'?safe=1\')">فتح وضع آمن (نسخة احتياطية)</button>'
+   +'<button class="btn ghost" onclick="location.reload()">تحديث الصفحة</button></div>'
+   +'<p class="note">في الوضع الآمن بيقفل شاشات العرض ويوريك تاب «مزيد» عشان تنزّل نسخة احتياطية.</p></div>';
+ }catch(e){}
+}
+function boot(){
+ var safe=/[?&]safe=1/.test(location.search);
+ try{ load(); }catch(e){ try{ S=seed(); }catch(e2){ S={v:1,mats:[],forms:[]}; } }
+ try{
+  if(safe){ setView('more'); }
+  render();
+ }catch(e){ fatalBox(e); }
+ /* لو الصفحة فضلت فاضية بعد ٨ ثواني */
+ setTimeout(function(){
+  try{
+   var a=document.getElementById('app');
+   if(a&&!a.children.length){ fatalBox('الصفحة ما اكتملتش — يمكن الشبكة بطيئة أو نسخة قديمة محفوظة'); }
+  }catch(e){}
+ },8000);
+}
+boot();
 
 </script>
 </body>
