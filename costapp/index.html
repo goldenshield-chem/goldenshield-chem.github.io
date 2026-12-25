@@ -1405,6 +1405,10 @@ function migrate(s){
   if(seedFloor88(s))ch=true;
   s.v=88;ch=true;
  }
+ if(!(s.v>=89)){
+  if(seedHand89(s))ch=true;
+  s.v=89;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1596,6 +1600,32 @@ function seedFloor88(s){
  f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';
  f.margin=20;
  s.forms.push(f);
+ return true;
+}
+/* ---------- v89: صابون الأيدي الاقتصادي HND-902 — تركيبة علاء ٢٥/١٢ (دفعة ١٠٠ لتر، بدون كمبرلان) ---------- */
+var HAND89={
+ code:'HND-902',batch:100,
+ items:[['m_texa',10,'kg',false,''],['m_betaine',3,'kg',false,''],['m_glycerin',1,'kg',false,''],['m_edta',100,'g',false,''],['m_pres',80,'g',false,'فينوكسي إيثانول'],['m_parfum',400,'g',false,''],['m_color',0,'g',false,'لون نقط'],['m_salt',1.5,'kg',false,'حسب التقل'],['m_water',83,'kg',false,'']],
+ proc:['٦٠ كجم ماء وأذب فيه الإيديتا والجليسرين',
+  'أضف التكسابون ببطء مع تحريك هادي حتى يذوب',
+  'أضف البيتايين',
+  'كمّل الماء',
+  'أضف الحافظة واللون',
+  'حمض ليمون لحد pH ٥.٥–٦.٥ (مش بند ثابت)',
+  'الملح في الآخر تدريجي حسب التقل',
+  'اترك ٢٤ ساعة ثم عبئ'],
+ warn:'منتج تجميلي — محتاج ترخيص من الجهة الصحية قبل البيع. تركيبة تقريبية: جرّب دفعة تجربة الأول. سائل شفاف ملون، مناسب لعبوات الجالون الكبيرة.'
+};
+function seedHand89(s){
+ var f=(s.forms||[]).filter(function(x){return x.code===HAND89.code})[0];
+ if(!f)return false;
+ if(f.items&&f.items.length)return false;
+ f.items=HAND89.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
+ f.batchKg=HAND89.batch;f.unit='L';f.density=1;
+ f.proc=HAND89.proc.map(function(t){return {step:t,td:'—'}});
+ f.warn=HAND89.warn;f.specs={ph:'٥.٥ — ٦.٥'};
+ f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';
+ if(!(num(f.margin)>0))f.margin=20;
  return true;
 }
 function vItems(){
@@ -4819,7 +4849,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=88;
+var APP_V=89;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
