@@ -1417,6 +1417,10 @@ function migrate(s){
   if(seedShampoo91(s))ch=true;
   s.v=91;ch=true;
  }
+ if(!(s.v>=92)){
+  if(seedCarpet92(s))ch=true;
+  s.v=92;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1701,6 +1705,30 @@ function seedShampoo91(s){
  f.warn=SHAMPOO91.warn;f.specs={ph:'٥.٥ — ٦'};
  f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';f.ver=(num(f.ver)||1)+1;
  if(!(num(f.margin)>0))f.margin=20;
+ return true;
+}
+/* ---------- v92: شامبو السجاد والموكيت LAU-205 — تركيبة علاء ٢٥/١٢ (دفعة ١٠٠ لتر) ---------- */
+var CARPET92={
+ code:'LAU-205',batch:100,
+ items:[['m_texa',12,'kg',false,''],['m_betaine',3,'kg',false,''],['m_citratesalt',1,'kg',false,'سترات صوديوم'],['m_edta',100,'g',false,''],['m_parfum',400,'g',false,''],['m_pres',150,'g',false,''],['m_water',83,'kg',false,'']],
+ proc:['٦٠ لتر ماء + السترات والإيديتا',
+  'تكسابون ببطء مع تحريك حتى يذوب',
+  'بيتايين',
+  'كمّل الماء',
+  'أضف العطر والحافظة',
+  'افحص pH ٧–٨',
+  'اترك ١٢ ساعة ثم عبئ'],
+ warn:'جرّب على مكان مخفي أولًا. ممنوع على السجاد الحريري والصوف الحساس. بعيد عن الأطفال. ممنوع يختلط بالكلور. غلطة شائعة: إغراق السجاد بالماء — الرغوة فقط، لأن القاعدة تفضل رطبة أيام وتظهر رائحة عفن. الاستعمال: كوب صغير في ٥ لتر ماء، تُفرك الرغوة بالفرشاة، يُترك يجف ثم يُشفط بالمكنسة.'
+};
+function seedCarpet92(s){
+ if((s.forms||[]).some(function(x){return x.code===CARPET92.code}))return false;
+ var f=emptyProduct('شامبو السجاد والموكيت',null,false);
+ f.code=CARPET92.code;f.unit='L';f.batchKg=CARPET92.batch;f.density=1;
+ f.items=CARPET92.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
+ f.proc=CARPET92.proc.map(function(t){return {step:t,td:'—'}});
+ f.warn=CARPET92.warn;f.specs={ph:'٧ — ٨'};
+ f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';f.margin=20;
+ s.forms.push(f);
  return true;
 }
 function vItems(){
@@ -4924,7 +4952,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=91;
+var APP_V=92;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
