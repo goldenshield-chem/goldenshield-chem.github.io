@@ -1429,6 +1429,14 @@ function migrate(s){
   if(pricePearl94(s))ch=true;
   s.v=94;ch=true;
  }
+ if(!(s.v>=95)){
+  if(fixNums95(s))ch=true;
+  s.v=95;ch=true;
+ }
+ if(!(s.v>=96)){
+  if(markApproved96(s))ch=true;
+  s.v=96;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1779,6 +1787,28 @@ function pricePearl94(s){
  });
  return ch;
 }
+/* ---------- v95: تركيبة المنتج أول حاجة في صفحة الصنف + زرار «التركيبة» في القايمة + تصفير الحقول الرقمية الناقصة ---------- */
+function fixNums95(s){
+ var ch=false;
+ (s.forms||[]).forEach(function(f){
+  ['labour','packPerKg','jerryEmpty','batchKg','density','margin'].forEach(function(k){
+   if(f[k]===undefined||f[k]===null||isNaN(num(f[k]))){f[k]=0;ch=true}
+  });
+ });
+ return ch;
+}
+/* ---------- v96: علامة «معتمد ٢٠٢٧» + فلتر في قايمة الأصناف ---------- */
+var APPROVED27=['DSH-101','DSH-102','DSH-106','DGR-804','SPE-1303','LAU-204','GLS-604','FLR-506','FLR-507','LAU-205','HND-902','HND-906','SHR-1002','SHR-1003'];
+function markApproved96(s){
+ var ch=false;
+ (s.forms||[]).forEach(function(f){
+  var want=APPROVED27.indexOf(f.code)>=0;
+  if(!!f.approved27!==want){f.approved27=want;ch=true}
+ });
+ return ch;
+}
+var itemsFilter='all';
+function setItemsFilter(v){itemsFilter=v;render()}
 function vItems(){
  var h='<div class="card"><h2>الأصناف والتكاليف</h2>'
   +'<p class="note">كل صنف وتكلفته. اضغط على الصنف تفتح تفاصيله وخاماته وكارت التشغيل.</p>';
@@ -1787,8 +1817,13 @@ function vItems(){
  h+='<div class="row" style="gap:10px;margin-bottom:8px"><span class="dim" style="font-size:12px">'+fnum(S.forms.length)+' صنف</span>'
   +'<span class="dim" style="font-size:12px">• '+fnum(withCost)+' محسوب</span>'
   +'<span class="dim" style="font-size:12px">• '+fnum(noCost)+' بانتظار التركيبة</span></div>';
+ var apprN=S.forms.filter(function(f){return f.approved27}).length;
+ h+='<div class="row" style="gap:8px;margin-bottom:10px">'
+  +'<button class="btn '+(itemsFilter==='all'?'red':'ghost')+' sm" onclick="setItemsFilter(\'all\')">الكل ('+fnum(S.forms.length)+')</button>'
+  +'<button class="btn '+(itemsFilter==='appr'?'red':'ghost')+' sm" onclick="setItemsFilter(\'appr\')">معتمد ٢٠٢٧ ('+fnum(apprN)+')</button>'
+  +'</div>';
  h+='<div class="list">';
- S.forms.forEach(function(f){
+ S.forms.filter(function(f){return itemsFilter!=='appr'||f.approved27}).forEach(function(f){
   var has=(f.items||[]).length>0;
   var c=has?calc(f):null;
   var perKg=(c&&c.perKg!=null)?c.perKg:null;
@@ -1797,11 +1832,17 @@ function vItems(){
   var sell5=sell!=null?sell*5:null;
   h+='<div class="li" style="cursor:pointer" onclick="setView(\'edit\',\''+f.id+'\')"><div style="width:100%">'
    +'<div class="row" style="justify-content:space-between;align-items:center">'
-   +'<b style="font-size:13.5px">'+esc(f.name)+'</b>'
+   +'<span class="row" style="gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:13.5px">'+esc(f.name)+'</b>'
+   +(f.approved27?'<span style="font-size:10.5px;font-weight:800;color:#fff;background:#b00020;border-radius:6px;padding:2px 6px;white-space:nowrap">معتمد ٢٠٢٧</span>':'')
+   +'</span>'
    +'<span class="dim" style="font-size:11.5px;direction:ltr">'+esc(f.code||'—')+'</span></div>'
    +'<div class="row" style="gap:12px;margin-top:5px;flex-wrap:wrap">'
    +'<span style="font-size:12px">التكلفة/كجم (خامات، بدون تعبئة): <b class="'+(perKg==null?'miss':'')+'">'+(perKg==null?'ناقص':f2(perKg)+' ج')+'</b></span>'
    +'<span style="font-size:12px">البيع: <b class="'+(sell==null?'miss':'')+'">'+(sell==null?'ناقص':f2(sell)+' ج/كجم'+(sell5!=null?' • عبوة '+f2(sell5)+' ج':''))+'</b></span>'
+   +'</div>'
+   +'<div class="row" style="justify-content:space-between;align-items:center;margin-top:7px;gap:8px">'
+   +'<button class="btn red sm" onclick="event.stopPropagation();setView(\'edit\',\''+f.id+'\')">التركيبة</button>'
+   +'<span class="dim" style="font-size:11px">'+(has?('اضغط تشوف الخامات وكمياتها ('+f.items.length+' خامة)'):'لسه من غير تركيبة')+'</span>'
    +'</div></div></div>';
  });
  h+='</div></div>';
@@ -2411,8 +2452,9 @@ function vEdit(){
  <div class="grid2" style="margin-top:10px"><div><label>كود المنتج (اختياري)</label><input value="${esc(f.code||'')}" placeholder="مثال: P-001" oninput="fEdit('code',this.value)"></div>
  <div><label>مصدر التركيبة</label><input value="${esc(f.src||'')}" placeholder="كارت تشغيل / ورق التركيبات" oninput="fEdit('src',this.value)"></div></div>
  <div class="grid2" style="margin-top:10px"><div><label>حجم الدفعة (كجم)</label><input inputmode="decimal" value="${f.batchKg}" oninput="fEdit('batchKg',num(this.value),1)"></div>
- <div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div></div>
- <div class="card"><h2>المكوّنات</h2><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
+ <div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div>
+ ${f.approved27?'<div class="okbox" style="margin-top:10px;font-weight:800">✓ التركيبة معتمدة لإنتاج ٢٠٢٧</div>':''}</div>
+ <div class="card"><h2>تركيبة المنتج</h2><p class="note">كل خامة وكميتها في الدفعة (${f2(f.batchKg)} كجم). ${f.items.length?('عدد الخامات: '+f.items.length):'التركيبة لسه فاضية.'}</p><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
  f.items.forEach((r,i)=>{const mm=mat(r.mid);
   const unit=mm?(mm.balance?'الباقي':(mm.type==='fixed'?'مرات':(mm.type==='L'?'لتر':'كجم'))):'';
   const open=!!(r.note||r.flag);
@@ -4810,7 +4852,8 @@ function dEdit(){
   +'<div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="'+f.labour+'" oninput="fEdit(\'labour\',num(this.value),1)"></div>'
   +'<div><label>مصدر التركيبة</label><input value="'+esc(f.src||'')+'" oninput="fEdit(\'src\',this.value)"></div>'
   +'<div><label>الكثافة (كجم/لتر)</label><input inputmode="decimal" value="'+f.density+'" oninput="fEdit(\'density\',num(this.value),1)"></div></div></div>';
- h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المكوّنات ('+f.items.length+')</h2><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div>'
+ if(f.approved27)h+='<div class="okbox" style="margin-bottom:10px;font-weight:800">✓ التركيبة معتمدة لإنتاج ٢٠٢٧</div>';
+ h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">تركيبة المنتج ('+f.items.length+')</h2><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div>'
   +'<table class="dt" id="itemsT"><thead><tr><th style="width:32px">#</th><th>الخامة</th><th style="width:96px">الكمية</th><th style="width:86px">الوحدة</th><th style="width:96px">سعر الوحدة</th><th style="width:100px">التكلفة</th><th style="width:40px"></th></tr></thead><tbody>';
  if(!f.items.length)h+='<tr><td colspan="7" class="dim">مفيش مكوّنات. اضغط «+ إضافة خامة».</td></tr>';
  f.items.forEach(function(r,i){
@@ -4836,8 +4879,8 @@ function dEdit(){
  h+='<div class="card"><h2>البيع والعبوة</h2><div class="grid2">'
   +'<div><label>سعر بيع اللتر (ج)</label><input inputmode="decimal" placeholder="ناقص" value="'+(f.sellPerL==null?'':f.sellPerL)+'" oninput="fEdit(\'sellPerL\',this.value===\'\'?null:num(this.value),1)"></div>'
   +'<div><label>نوع السعر</label><select onchange="fEdit(\'sellFrom\',this.value===\'from\',1)"><option value="fixed"'+(f.sellFrom?'':' selected')+'>سعر ثابت</option><option value="from"'+(f.sellFrom?' selected':'')+'>يبدأ من</option></select></div>'
-  +'<div><label>تكلفة التعبئة لكل كجم (ج)</label><input inputmode="decimal" value="'+f.packPerKg+'" oninput="fEdit(\'packPerKg\',num(this.value),1)"></div>'
-  +'<div><label>هامش مقترح (٪)</label><input inputmode="decimal" value="'+f.margin+'" oninput="fEdit(\'margin\',num(this.value),1)"></div></div>'
+  +'<div><label>تكلفة التعبئة لكل كجم (ج)</label><input inputmode="decimal" value="'+(f.packPerKg==null?0:f.packPerKg)+'" oninput="fEdit(\'packPerKg\',num(this.value),1)"></div>'
+  +'<div><label>هامش مقترح (٪)</label><input inputmode="decimal" value="'+(f.margin==null?0:f.margin)+'" oninput="fEdit(\'margin\',num(this.value),1)"></div></div>'
   +'<label class="chk" style="margin-top:8px"><input type="checkbox" '+(f.useIndirect!==false?'checked':'')+' onchange="fEdit(\'useIndirect\',this.checked,1)">تطبيق التكاليف غير المباشرة</label></div>';
  h+='<div class="card"><h2>بيانات التشغيل</h2><div class="grid2">'
   +'<div><label>pH المطلوب</label><input value="'+esc(f.ph)+'" oninput="fEdit(\'ph\',this.value)"></div>'
@@ -5000,7 +5043,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=94;
+var APP_V=96;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
