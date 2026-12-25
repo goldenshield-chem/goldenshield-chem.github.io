@@ -1453,7 +1453,7 @@ function migrate(s){
   if(_t2&&!_t2.approved27){_t2.approved27=true;ch=true}
   s.v=104;ch=true;
  }
- if(!(s.v>=105)){
+ if(!(s.v>=105)&&!s.skipPurge105){
   if(purgeEmpty105(s))ch=true;
   s.v=105;ch=true;
  }
@@ -4896,7 +4896,7 @@ function applyImportText(txt,srcName){
  var before=counts(S),fileC=counts(d);
  if(!confirm('هيتم استبدال بيانات الجهاز ده ببيانات الملف.\n\nالموجود دلوقتي: '+summ(before)+'\n\nالملف: '+summ(fileC)+'\n\nمتأكد؟'))return;
  S_prev=JSON.stringify(S);
- S=d;migrate(S);save();
+ d.skipPurge105=true; S=d;migrate(S);save();
  var back=null;try{back=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  var after=back?counts(back):null;
  var same=false;try{same=!!back&&JSON.stringify(back)===JSON.stringify(S)}catch(e){}
@@ -5150,7 +5150,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=105;
+var APP_V=106;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
