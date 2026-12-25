@@ -1437,6 +1437,10 @@ function migrate(s){
   if(markApproved96(s))ch=true;
   s.v=96;ch=true;
  }
+ if(!(s.v>=102)){
+  if(seedToilet102(s))ch=true;
+  s.v=102;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1809,6 +1813,32 @@ function markApproved96(s){
 }
 var itemsFilter='all';
 function setItemsFilter(v){itemsFilter=v;render()}
+/* ---------- v102: جل منظف التواليت الثقيل BTH-704 — تركيبة علاء ٢٥/١٢ (دفعة ١٠٠ كجم) ---------- */
+var TOILET102={
+ code:'BTH-704',batch:100,
+ items:[['m_water',85.55,'kg',false,'٧٠ كجم في الأول + ١٥.٥٥ للإكمال'],['m_tylose',1,'kg',false,'تايلوز'],['m_citric',8,'kg',false,'حمض الليمون'],['m_non7',3,'kg',false,'نونيونيك ٧ إي أو'],['m_texa',2,'kg',false,'تكسابون'],['m_parfum',300,'g',false,'عطر سنوفر أو ليمون'],['m_pres',150,'g',false,'مادة حافظة'],['m_color',0,'g',false,'لون أزرق أو أخضر — نقط']],
+ proc:['٧٠ لتر ماء دافي في البرميل',
+  'التايلوز يُرشّ زي المطر الخفيف مع تحريك قوي، وبعدها ينساب ساعة كاملة لحد ما ينتفخ ويتقل',
+  'حمض الليمون يُذاب في شوية ماء دافي ويضاف بالراحة مع التحريك',
+  'في وعاء جانبي اخلط العطر مع النونيونيك وأضفهم',
+  'التكسابون بهدوء',
+  'كمّل الماء وأضف الحافظة واللون',
+  'اترك ٢٤ ساعة ثم عبئ'],
+ warn:'ممنوع يختلط بالكلور. ممنوع الاستعمال بعد الكلور مباشرة في نفس التواليت — اشطف كويس بين أي منتجين. ممنوع على الرخام. مهيّج للعين والجلد. بعيد عن الأطفال. الاستعمال: يُوضع تحت حرف التواليت، يُترك ١٠ دقايق، يُفرك، ثم يُسحب السيفون.'
+};
+function seedToilet102(s){
+ if((s.forms||[]).some(function(x){return x.code===TOILET102.code}))return false;
+ var f=emptyProduct('جل منظف التواليت',null,false);
+ f.code=TOILET102.code;f.unit='kg';f.batchKg=TOILET102.batch;f.density=1;
+ f.items=TOILET102.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
+ f.proc=TOILET102.proc.map(function(t){return {step:t,td:'—'}});
+ f.warn=TOILET102.warn;
+ f.specs={ph:'١.٥ — ٢.٥'};
+ f.steps='جل ثقيل — عبوة رقبة مائلة. يُوضع تحت حرف التواليت، يُترك ١٠ دقايق، يُفرك، ثم يُسحب السيفون.';
+ f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';f.margin=20;
+ s.forms.push(f);
+ return true;
+}
 function vItems(){
  var h='<div class="card"><h2>الأصناف والتكاليف</h2>'
   +'<p class="note">كل صنف وتكلفته. اضغط على الصنف تفتح تفاصيله وخاماته وكارت التشغيل.</p>';
@@ -5077,7 +5107,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=101;
+var APP_V=102;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
