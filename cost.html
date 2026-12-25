@@ -1409,6 +1409,10 @@ function migrate(s){
   if(seedHand89(s))ch=true;
   s.v=89;ch=true;
  }
+ if(!(s.v>=90)){
+  if(seedShower90(s))ch=true;
+  s.v=90;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1626,6 +1630,39 @@ function seedHand89(s){
  f.warn=HAND89.warn;f.specs={ph:'٥.٥ — ٦.٥'};
  f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';
  if(!(num(f.margin)>0))f.margin=20;
+ return true;
+}
+/* ---------- v90: شاور جيل كريمي SHR-1003 — تركيبة علاء ٢٥/١٢ (دفعة ١٠٠ كجم) ---------- */
+var SHOWER90={
+ code:'SHR-1003',batch:100,
+ items:[['m_texa',15,'kg',false,''],['m_betaine',8,'kg',false,''],['m_decylgluc',5,'kg',false,''],['m_glycerin',4,'kg',false,''],['m_almondoil',1,'kg',false,'زيت لوز حلو (أو عباد الشمس)'],['m_peg7',2,'kg',false,''],['m_pq7',0.5,'kg',false,'بولي كواتيرنيوم ٧'],['m_pearl',3,'kg',false,'جلايكول ديستياريت سائل جاهز'],['m_panthenol',0.5,'kg',false,''],['m_edta',100,'g',false,''],['m_pres',800,'g',false,'فينوكسي إيثانول'],['m_parfum',1,'kg',false,''],['m_water',59.1,'kg',false,'']],
+ proc:['٣٥ كجم ماء + إيديتا + جليسرين + بولي كواتيرنيوم ٧ مع تحريك حتى يذوبوا',
+  'تكسابون ببطء مع تحريك هادي',
+  'بيتايين',
+  'ديسيل جلوكوسايد',
+  'البيرل',
+  'كمّل الماء',
+  'في وعاء منفصل اخلط الزيت مع PEG-7 حتى يتجانسوا وأضفهم قبل العطر',
+  'تحت ٤٠° أضف البانثينول والحافظة والعطر واللون',
+  'اضبط pH على ٥.٥ بحمض الليمون ثم الملح شوية شوية للتقل'],
+ warn:'للاستعمال الخارجي. عند دخوله العين تُشطف بالماء جيدًا. بعيد عن الأطفال. غلطة شائعة: إضافة الزيت مباشرة بتطفو وتفصل — لازم يتخلط مع PEG-7 الأول.'
+};
+function seedShower90(s){
+ var ch=false;
+ [['m_decylgluc','ديسيل جلوكوسايد'],['m_almondoil','زيت لوز حلو'],['m_pearl','بيرل (جلايكول ديستياريت)'],['m_panthenol','بانثينول']].forEach(function(p){
+  if(!s.mats.some(function(m){return m.id===p[0]})){
+   s.mats.push({id:p[0],name:p[1],price:0,type:'kg',note:'السعر ناقص — محتاج سعر من علاء (تركيبة الشاور جيل ٢٥/١٢)',updatedAt:null,priceMissing:true});ch=true;
+  }
+ });
+ if((s.forms||[]).some(function(x){return x.code===SHOWER90.code}))return ch;
+ var f=emptyProduct('شاور جيل كريمي',null,false);
+ f.code=SHOWER90.code;f.unit='kg';f.batchKg=SHOWER90.batch;f.density=1;
+ f.items=SHOWER90.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
+ f.proc=SHOWER90.proc.map(function(t){return {step:t,td:'—'}});
+ f.warn=SHOWER90.warn;f.specs={ph:'٥.٥'};
+ f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';
+ f.margin=20;
+ s.forms.push(f);
  return true;
 }
 function vItems(){
@@ -4849,7 +4886,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=89;
+var APP_V=90;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
