@@ -1421,6 +1421,10 @@ function migrate(s){
   if(seedCarpet92(s))ch=true;
   s.v=92;ch=true;
  }
+ if(!(s.v>=93)){
+  if(seedLuxHand93(s))ch=true;
+  s.v=93;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1727,6 +1731,33 @@ function seedCarpet92(s){
  f.items=CARPET92.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
  f.proc=CARPET92.proc.map(function(t){return {step:t,td:'—'}});
  f.warn=CARPET92.warn;f.specs={ph:'٧ — ٨'};
+ f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';f.margin=20;
+ s.forms.push(f);
+ return true;
+}
+/* ---------- v93: صابون الأيدي الفاخر HND-906 — تركيبة علاء ٢٥/١٢ (دفعة ١٠٠ كجم) ---------- */
+var LUXHAND93={
+ code:'HND-906',batch:100,
+ items:[['m_texa',12,'kg',false,''],['m_betaine',8,'kg',false,''],['m_decylgluc',4,'kg',false,''],['m_glycerin',3,'kg',false,''],['m_pq7',0.5,'kg',false,'بولي كواتيرنيوم ٧'],['m_panthenol',0.5,'kg',true,'بانثينول + زيت ألوفيرا — مبدئي، مستني تأكيد علاء'],['m_pearl',1.5,'kg',false,'جلايكول ديستياريت سائل'],['m_edta',100,'g',false,''],['m_pres',800,'g',false,'فينوكسي إيثانول'],['m_parfum',600,'g',false,'عطر حديقة الورد'],['m_color',0,'g',false,'لون زهري باستيل — نقط'],['m_water',69,'kg',false,'']],
+ proc:['٤١ كجم ماء + إيديتا + جليسرين + بولي كواتيرنيوم ٧ حتى يذوبوا',
+  'تكسابون ببطء مع تحريك هادي',
+  'بيتايين',
+  'ديسيل جلوكوسايد',
+  'البيرل',
+  'كمّل الماء',
+  'تحت ٤٠° أضف البانثينول والألوفيرا والحافظة والعطر واللون',
+  'اضبط pH ٥.٥ بحمض الليمون',
+  'الملح تدريجيًا للتقل',
+  'اترك ٢٤ ساعة ثم عبئ'],
+ warn:'للاستعمال الخارجي. عند دخوله العين تُشطف بالماء جيدًا. بعيد عن الأطفال. كريمي لؤلؤي زهري بعطر ورد — ده الفرق عن الاقتصادي HND-902.'
+};
+function seedLuxHand93(s){
+ if((s.forms||[]).some(function(x){return x.code===LUXHAND93.code}))return false;
+ var f=emptyProduct('صابون أيدي فاخر',null,false);
+ f.code=LUXHAND93.code;f.unit='kg';f.batchKg=LUXHAND93.batch;f.density=1;
+ f.items=LUXHAND93.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
+ f.proc=LUXHAND93.proc.map(function(t){return {step:t,td:'—'}});
+ f.warn=LUXHAND93.warn;f.specs={ph:'٥.٥'};
  f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';f.margin=20;
  s.forms.push(f);
  return true;
@@ -4952,7 +4983,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=92;
+var APP_V=93;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
