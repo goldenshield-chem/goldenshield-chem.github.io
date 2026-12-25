@@ -1401,6 +1401,10 @@ function migrate(s){
   if(seedPolish87(s))ch=true;
   s.v=87;ch=true;
  }
+ if(!(s.v>=88)){
+  if(seedFloor88(s))ch=true;
+  s.v=88;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1569,6 +1573,30 @@ function seedPolish87(s){
   ch=true;
  }
  return ch;
+}
+/* ---------- v88: معطر ومنظف الأرضيات — صنف جديد FLR-507 (تركيبة علاء ٢٥/١٢، دفعة ١٠٠ لتر) — FLR-501 في التطبيق اسمه ديتول فمش هنحط التركيبة عليه ---------- */
+var FLOOR88={
+ code:'FLR-507',batch:100,
+ items:[['m_parfum',1.5,'kg',false,''],['m_nb9',2,'kg',false,''],['m_texa',1,'kg',true,'الكمية مبدئية — مستني تأكيد علاء'],['m_pg',1,'kg',false,''],['m_pres',150,'g',false,''],['m_color',0,'g',false,'لون نقط'],['m_water',94,'kg',false,'']],
+ proc:['اخلط العطر مع النونيل والبروبلين جليكول في وعاء جانبي حتى يصير شفاف متجانس',
+  '٨٠ لتر ماء في البرميل وأضف خليط العطر ببطء مع التحريك',
+  'أضف التكسابون بهدوء',
+  'كمّل الماء وأضف الحافظة واللون',
+  'اترك ١٢ ساعة ثم عبئ',
+  'لو ظهرت عكارة، زوّد النونيل شوية في المرة الجاية'],
+ warn:'بعيد عن الأطفال. ممنوع يختلط بالكلور. ممنوع البلع. سائل شفاف بلا رغوة، مش محتاج شطف — غطاء أو غطائين في سطل ماء.'
+};
+function seedFloor88(s){
+ if((s.forms||[]).some(function(x){return x.code===FLOOR88.code}))return false;
+ var f=emptyProduct('معطر ومنظف الأرضيات',null,false);
+ f.code=FLOOR88.code;f.unit='L';f.batchKg=FLOOR88.batch;f.density=1;
+ f.items=FLOOR88.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
+ f.proc=FLOOR88.proc.map(function(t){return {step:t,td:'—'}});
+ f.warn=FLOOR88.warn;f.specs={ph:'٦.٥ — ٧.٥'};
+ f.src='تركيبة علاء — ٢٥/١٢/٢٠٢٦';
+ f.margin=20;
+ s.forms.push(f);
+ return true;
 }
 function vItems(){
  var h='<div class="card"><h2>الأصناف والتكاليف</h2>'
@@ -4791,7 +4819,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=87;
+var APP_V=88;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
