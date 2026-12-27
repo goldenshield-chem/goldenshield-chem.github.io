@@ -5275,7 +5275,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=111;
+var APP_V=112;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
@@ -5806,6 +5806,23 @@ function fatalBox(err){
    +'<p class="note">في الوضع الآمن بيقفل شاشات العرض ويوريك تاب «مزيد» عشان تنزّل نسخة احتياطية.</p></div>';
  }catch(e){}
 }
+/* ---------- v112: تحديث ذاتي — لو على السيرفر نسخة أحدث، امسح الكاش وريلود مرة واحدة ---------- */
+function autoUpdate(){
+ try{
+  if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){try{r.unregister()}catch(e){}})}).catch(function(){})}
+  if(window.caches&&caches.keys){caches.keys().then(function(ks){ks.forEach(function(k){try{if(k.indexOf('gsc-cost-')===0)caches.delete(k)}catch(e){}})}).catch(function(){})}
+ }catch(e){}
+ setTimeout(function(){
+  try{
+   fetch('version.json?ts='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+    if(!d||!(num(d.v)>num(APP_V)))return;
+    var key='gsc_upd_'+d.v;
+    try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch(e){}
+    try{location.replace(location.pathname+'?v='+encodeURIComponent(d.v)+(location.hash||''))}catch(e){}
+   }).catch(function(){});
+  }catch(e){}
+ },1200);
+}
 function boot(){
  var safe=/[?&]safe=1/.test(location.search);
  try{ load(); }catch(e){ try{ S=seed(); }catch(e2){ S={v:1,mats:[],forms:[]}; } }
@@ -5822,6 +5839,7 @@ function boot(){
  },8000);
 }
 boot();
+try{autoUpdate()}catch(e){}
 
 </script>
 </body>
