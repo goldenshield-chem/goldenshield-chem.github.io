@@ -88,6 +88,30 @@ input:focus,select:focus,textarea:focus{outline:2px solid #ed1c2433;border-color
 .invdoc .note2{margin-top:8px;font-size:12.5px}
 .invdoc .foot{margin-top:16px;display:flex;justify-content:space-between;font-size:11.5px;color:#555;border-top:1px solid #ddd;padding-top:8px}
 @media print{.invdoc .top img{height:52px}}
+.psec{margin-top:12px}
+.psec-h{font-size:12px;font-weight:900;color:#b00020;border-bottom:1px solid #f0c9cb;padding-bottom:3px;margin-bottom:6px}
+.kpis2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.k2{background:#fff6f6;border:1px solid #f3d6d8;border-radius:10px;padding:8px 6px;text-align:center}
+.k2 span{display:block;font-size:11px;color:#6b7280;font-weight:700;margin-bottom:2px}
+.k2 b{font-size:22px;font-weight:900;line-height:1.1}
+.k2 b.pos{color:#0a7a2f}.k2 b.neg{color:#b00020}
+.remline{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f7f8fa;border:1px solid #e6e8ec;border-radius:9px;padding:7px 10px;margin:8px 0;font-size:12.5px;font-weight:800}
+.remline b{font-size:14px}
+.remline.bad{background:#fff5f5;border-color:#f3c9cb}
+.remline.bad b{color:#b00020}
+.remline.ok{background:#f2fbf4;border-color:#cfe9d6}
+.remline.ok b{color:#0a7a2f}
+input.dirty{border-color:#b00020!important;background:#fff5f5!important}
+/* ---------- v114: معالجة لونية — الخانات المدخلة تبان خانات، والناتج نص، واللون له معنى واحد ---------- */
+#itemsT thead th{background:#ed1c24;color:#fff;font-weight:800;border-color:#ed1c24}
+#itemsT tbody tr:hover,#itemsT tbody tr:focus-within{background:#fff7f7}
+#itemsT input[inputmode="decimal"],#itemsT select{background:#fbfbfc;border:1px solid #e3e5e9;border-radius:7px;padding:6px 6px;font-weight:700}
+#itemsT input[inputmode="decimal"]:focus,#itemsT select:focus{border-color:#ed1c24;background:#fff;outline:none;box-shadow:0 0 0 2px rgba(237,28,36,.08)}
+#itemsT input.dirty{border-color:#b00020!important;background:#fff5f5!important}
+.costcell{font-weight:900;color:#1b1b1b;white-space:nowrap}
+.ihead{background:#ed1c24;color:#fff;border-radius:8px;font-weight:800}
+.ihead span{color:#fff}
+.item:hover,.item:focus-within{background:#fff7f7;border-radius:9px}
 .hide{display:none!important}
 @media print{
  body{background:#fff}.noprint{display:none!important}.wrap{padding:0;max-width:none}
@@ -2411,7 +2435,7 @@ function uNorm(u,m){
 function qBase(r,m){return num(r.qty)*uFactor(uNorm(r.u,m))}
 function unitSelect(r,m){
  var u=uNorm(r.u,m),b=baseUnitOf(m);
- var opts=(b==='L')?[['L','لتر'],['ml','مللي']]:[['kg','كجم'],['g','جرام']];
+ var opts=(b==='L')?[['L','لتر'],['ml','مللي'],['kg','كجم']]:[['kg','كجم'],['g','جرام'],['L','لتر']];
  return '<select class="unit" onchange="iEdit(\''+r.id+'\',\'u\',this.value,1)">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===u?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
 }
 
@@ -2623,7 +2647,7 @@ function vEdit(){
  <div class="grid2" style="margin-top:10px"><div><label>حجم الدفعة (كجم)</label><input inputmode="decimal" value="${f.batchKg}" oninput="fEdit('batchKg',num(this.value),1)"></div>
  <div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div>
  ${f.approved27?'<div class="okbox" style="margin-top:10px;font-weight:800">✓ التركيبة معتمدة لإنتاج ٢٠٢٧</div>':''}</div>
- <div class="card"><h2>تركيبة المنتج</h2><p class="note">كل خامة وكميتها في الدفعة (${f2(f.batchKg)} كجم). ${f.items.length?('عدد الخامات: '+f.items.length):'التركيبة لسه فاضية.'}</p><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
+ <div class="card"><h2>تركيبة المنتج</h2><p class="note">كل خامة وكميتها في الدفعة (${f2(f.batchKg)} كجم). ${f.items.length?('عدد الخامات: '+f.items.length):'التركيبة لسه فاضية.'}</p><div class="remline" id="remLine"></div><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
  f.items.forEach((r,i)=>{const mm=mat(r.mid);
   const unit=mm?(mm.balance?'الباقي':(mm.type==='fixed'?'مرات':(mm.type==='L'?'لتر':'كجم'))):'';
   const open=!!(r.note||r.flag);
@@ -2634,7 +2658,7 @@ function vEdit(){
     ${mm&&mm.balance?`<label class="chk" style="flex:none;margin:0;font-size:11px"><input type="checkbox" ${r.bal===false?'':'checked'} onchange="iEdit('${r.id}','bal',this.checked)">الباقي</label>`:''}
     ${mm&&mm.type==='fixed'?`<input inputmode="decimal" title="وزن بالكيلو (اختياري)" style="width:52px;flex:none;padding:8px 2px;font-size:12.5px;text-align:center" placeholder="كجم" value="${r.wkg==null?'':r.wkg}" oninput="iEdit('${r.id}','wkg',this.value===''?null:num(this.value))">`:unitSelect(r,mm)}
     <button class="del" onclick="delItem('${r.id}')">×</button></div>
-   <div class="sub"><button class="lnk" onclick="toggleNote('${r.id}')">ملاحظة / تأكيد ⚠</button><button class="lnk" onclick="askRowPrice('${r.id}')">تعديل سعر الخامة</button><span id="c_${r.id}"></span></div>
+   <div class="sub"><button class="lnk" onclick="toggleNote('${r.id}')">ملاحظة / تأكيد ⚠</button><button class="lnk" onclick="askRowPrice('${r.id}')">تعديل سعر الخامة</button><span class="costcell" id="c_${r.id}"></span></div>
    <div id="n_${r.id}" class="${open?'':'hide'}"><input style="padding:5px 8px;font-size:12.5px;margin-bottom:4px" placeholder="ملاحظة (اختياري)" value="${esc(r.note)}" oninput="iEdit('${r.id}','note',this.value)">
    <label class="chk"><input type="checkbox" ${r.flag?'checked':''} onchange="iEdit('${r.id}','flag',this.checked,1)">غير مؤكد ⚠</label></div>
   </div>`});
@@ -2690,12 +2714,27 @@ function applyMatPrice(mid,val){
 function addItem(){const f=frm(editId);f.items.push({id:uid(),mid:S.mats[0]?S.mats[0].id:'',qty:0,u:'',flag:false,note:''});fBump(f);save();render()}
 function dupForm(id){const f=JSON.parse(JSON.stringify(frm(id)));f.id='f_'+uid();f.name+=' (نسخة)';f.items.forEach(r=>r.id=uid());S.forms.push(f);save();setView('edit',f.id)}
 function delForm(id){if(!confirm('حذف المنتج؟ سجل التشغيل القديم يفضل محفوظ.'))return;S.forms=S.forms.filter(f=>f.id!==id);save();setView('prods')}
+function rowSumKg(f){
+ var sum=0;
+ (f.items||[]).forEach(function(r){var m=mat(r.mid);if(!m)return;if(m.balance&&r.bal!==false)return;sum+=qBase(r,m)});
+ return sum;
+}
+function updateRemainder(f){
+ var el=document.getElementById('remLine');if(!el)return;
+ var batch=num(f.batchKg)||0,sum=rowSumKg(f),rem=batch-sum;
+ if(!batch){el.className='remline';el.innerHTML='<span>الباقي لتكملة الدفعة</span><b>—</b>';return}
+ if(rem>0.0005){el.className='remline';el.innerHTML='<span>الباقي لتكملة الدفعة</span><b>'+f3(rem)+' كجم</b>'}
+ else if(rem<-0.0005){el.className='remline bad';el.innerHTML='<span>⚠ الخامات زيادة عن الدفعة</span><b>'+f3(-rem)+' كجم زيادة</b>'}
+ else{el.className='remline ok';el.innerHTML='<span>الدفعة مكتملة</span><b>✓</b>'}
+}
 function refreshSum(){
  const f=frm(editId);if(!f)return;const c=calc(f);const el=$('#sum');if(!el)return;
+ updateRemainder(f);
  if(c.incomplete){el.innerHTML='<div class="warnbox">'+MISS+' التركيبة: ضيف المكوّنات وحجم الدفعة عشان التكلفة تتحسب.</div>';return}
  c.rows.forEach(x=>{const e=document.getElementById('c_'+x.r.id);if(e)e.textContent='= '+f2(x.c)+' ج'});
  const rate=indirectRate();
- let h=`<div class="sumline"><span>خامات الدفعة</span><b>${f2(c.mats)} ج</b></div>
+ let h=`<div class="psec"><div class="psec-h">التكلفة</div>
+ <div class="sumline"><span>خامات الدفعة</span><b>${f2(c.mats)} ج</b></div>
  <div class="sumline"><span>عمالة وكهرباء ومياه</span><b>${f2(c.labour)} ج</b></div>
  <div class="sumline big"><span>تكلفة الدفعة (${f2(c.run)} كجم)</span><span>${f2(c.total)} ج</span></div>
  <div class="sumline"><span>تكلفة الكيلو (خامات وعمالة، بدون تعبئة)</span><b>${f2(c.perKg)} ج</b></div>
@@ -2705,17 +2744,61 @@ function refreshSum(){
  ${c.rows.filter(x=>x.m.marketUsed).length?'<div class="sumline"><span>خامات بسعر استرشادي (سوق)</span><b style="color:#8a5a00">'+c.rows.filter(x=>x.m.marketUsed).length+' من '+c.rows.length+'</b></div>':''}
  ${(function(){var li=lastImpact(f);if(!li)return '';return '<div style="font-size:12px;line-height:1.8;margin:6px 0;padding:6px 8px;background:#fff6f6;border-radius:8px">آخر تغيير سعر: <b>'+esc(li.ev.name)+'</b> من '+f2(li.ev.from)+' لـ '+f2(li.ev.to)+' <span style="color:'+(li.dCost>0?'#b00020':'#0a7a2f')+';font-weight:700">('+(li.dCost>0?'+':'')+fnum(li.dCost)+' ج/لتر)</span></div>'})()}
  <div class="sumline big"><span>${c.applyInd?'تكلفة اللتر النهائية':'تكلفة اللتر (بدون غير مباشرة)'}</span><span>${f2(c.costLTotal)} ج</span></div>
- ${c.missMats.length?'<div class="warnbox">⚠ التكلفة ناقصة: سعر ('+c.missMats.map(esc).join('، ')+') مش محدد. حدّده في تبويب الخامات.</div>':''}`;
- if(c.sell==null)h+=`<div class="sumline"><span>سعر بيع اللتر</span><b>${MISS}</b></div>`;
- else h+=`<div class="sumline"><span>سعر بيع اللتر${f.sellFrom?' (يبدأ من)':''}</span><b>${f2(c.sell)} ج</b></div>
- <div class="sumline"><span>الربح لكل لتر</span><b style="color:${c.profitL<0?'#b00020':'#0a7a2f'}">${fnum(c.profitL)} ج</b></div>
- <div class="sumline"><span>الهامش على سعر البيع</span><b style="color:${c.profitL<0?'#b00020':'inherit'}">${fnum(c.marginPct)}٪</b></div>
- ${c.profitL<0?'<div class="warnbox">⚠ سعر البيع أقل من تكلفة اللتر بـ '+fnum(-c.profitL)+' ج</div>':''}`;
- h+=`<div class="price"><div class="sumline"><span>سعر مقترح بهامش ${f2(c.mgp)}٪</span><span>${f2(c.sellL)} ج/لتر</span></div></div>`;
+ ${c.missMats.length?'<div class="warnbox">⚠ التكلفة ناقصة: سعر ('+c.missMats.map(esc).join('، ')+') مش محدد. حدّده في تبويب الخامات.</div>':''}</div>`;
+ h+=`<div class="psec"><div class="psec-h">البيع والهامش</div>`;
+ if(c.sell==null){
+  h+=`<div class="kpis2"><div class="k2"><span>الربح/لتر</span><b>${MISS}</b></div><div class="k2"><span>الهامش</span><b>${MISS}</b></div></div>
+  <div class="sumline"><span>سعر بيع اللتر</span><b>${MISS}</b></div>`;
+ }else{
+  h+=`<div class="kpis2"><div class="k2"><span>الربح/لتر</span><b class="${c.profitL<0?'neg':'pos'}">${fnum(c.profitL)} ج</b></div><div class="k2"><span>الهامش</span><b class="${c.profitL<0?'neg':''}">${fnum(c.marginPct)}٪</b></div></div>
+  <div class="sumline"><span>سعر بيع اللتر${f.sellFrom?' (يبدأ من)':''}</span><b>${f2(c.sell)} ج</b></div>
+  ${c.profitL<0?'<div class="warnbox">⚠ سعر البيع أقل من تكلفة اللتر بـ '+fnum(-c.profitL)+' ج</div>':''}`;
+ }
+ h+=`<div class="price"><div class="sumline"><span>سعر مقترح بهامش ${f2(c.mgp)}٪</span><span>${f2(c.sellL)} ج/لتر</span></div></div></div>`;
  el.innerHTML=h;
  const pk=document.getElementById('packs');if(pk)pk.innerHTML=packsHTML(f,DESK);
 }
-
+/* ---------- v113: حفظ أسعار الخامات مرة واحدة لكل الجدول ---------- */
+function markPriceDirty(rid){
+ var f=frm(editId);if(!f)return;var r=(f.items||[]).filter(function(x){return x.id===rid})[0];if(!r)return;
+ var m=mat(r.mid);if(!m)return;
+ var el=document.getElementById('mp_'+rid);if(!el)return;
+ var v=num(el.value),cur=num(matCost(m).price);
+ var diff=Math.abs(v-cur)>0.0001;
+ el.classList.toggle('dirty',diff);
+ updatePriceBar();
+}
+function dirtyPrices(){
+ var f=frm(editId);if(!f)return [];
+ var out={};
+ (f.items||[]).forEach(function(r){
+  var el=document.getElementById('mp_'+r.id);if(!el)return;
+  var m=mat(r.mid);if(!m)return;
+  var v=num(el.value),cur=num(matCost(m).price);
+  if(Math.abs(v-cur)>0.0001){out[m.id]={mid:m.id,name:m.name,from:cur,to:v}}
+ });
+ return Object.keys(out).map(function(k){return out[k]});
+}
+function updatePriceBar(){
+ var d=dirtyPrices(),btn=document.getElementById('savePrices');
+ if(!btn)return;
+ btn.disabled=!d.length;
+ btn.textContent='حفظ أسعار الخامات المعدّلة ('+d.length+')';
+}
+function saveAllRowPrices(){
+ var d=dirtyPrices();if(!d.length)return;
+ var used={};d.forEach(function(x){used[x.mid]=(S.forms||[]).filter(function(f){return (f.items||[]).some(function(it){return it.mid===x.mid})}).length});
+ var msg='هتحفظ أسعار '+d.length+' خامة:\n\n'+d.map(function(x){return '• '+x.name+': '+f2(x.from)+' → '+f2(x.to)+' ج'}).join('\n')+'\n\nالأسعار دي في مكتبة الخامات، وكل التركيبات اللي فيها الخامات دي هتتحسب من جديد. تحفظ؟';
+ if(!confirm(msg))return;
+ var today=new Date().toISOString().slice(0,10);
+ d.forEach(function(x){
+  var m=mat(x.mid);if(!m)return;
+  m.price=x.to;m.priceMissing=false;m.updatedAt=today;m.note='سعر اتحدد من صفحة التركيبة — '+today;
+  if(Math.abs(num(x.from)-num(x.to))>0.0001){try{logPrice(x.mid,x.from,x.to,'من صفحة التركيبة')}catch(e){}}
+ });
+ save();render();
+ alert('اتحفظت أسعار '+d.length+' خامة ✓ — تكاليف المنتجات اتحدثت.');
+}
 /* ---------- الخامات ---------- */
 let _mPrev=null;
 function lastChgHtml(){
@@ -5080,6 +5163,7 @@ function dEdit(){
   +'<div><label>الكثافة (كجم/لتر)</label><input inputmode="decimal" value="'+f.density+'" oninput="fEdit(\'density\',num(this.value),1)"></div></div></div>';
  if(f.approved27)h+='<div class="okbox" style="margin-bottom:10px;font-weight:800">✓ التركيبة معتمدة لإنتاج ٢٠٢٧</div>';
  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">تركيبة المنتج ('+f.items.length+')</h2><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div>'
+  +'<div class="remline" id="remLine"></div>'
   +'<table class="dt" id="itemsT"><thead><tr><th style="width:32px">#</th><th>الخامة</th><th style="width:96px">الكمية</th><th style="width:86px">الوحدة</th><th style="width:96px">سعر الوحدة</th><th style="width:100px">التكلفة</th><th style="width:40px"></th></tr></thead><tbody>';
  if(!f.items.length)h+='<tr><td colspan="7" class="dim">مفيش مكوّنات. اضغط «+ إضافة خامة».</td></tr>';
  f.items.forEach(function(r,i){
@@ -5092,18 +5176,16 @@ function dEdit(){
    +'<td><input inputmode="decimal" value="'+r.qty+'" oninput="iEdit(\''+r.id+'\',\'qty\',num(this.value))"></td>'
    +'<td style="text-align:center">'+(mm&&mm.balance?'<label class="chk" style="justify-content:center"><input type="checkbox" '+(r.bal===false?'':'checked')+' onchange="iEdit(\''+r.id+'\',\'bal\',this.checked)">الباقي</label>'
      :(mm&&mm.type==='fixed'?'<input inputmode="decimal" placeholder="كجم" value="'+(r.wkg==null?'':r.wkg)+'" oninput="iEdit(\''+r.id+'\',\'wkg\',this.value===\'\'?null:num(this.value))">':unitSelect(r,mm)))+'</td>'
-   +'<td style="text-align:center"><div class="row" style="gap:4px;justify-content:center;align-items:center;flex-wrap:nowrap">'
-   +'<input inputmode="decimal" id="mp_'+r.id+'" style="width:76px;text-align:center;padding:6px 4px" value="'+(row?row.price:'')+'">'
-   +'<button class="btn ghost sm" style="padding:5px 8px" title="حفظ سعر الخامة في كل التركيبات" onclick="saveRowPrice(\''+r.id+'\')">حفظ</button></div></td>'
-   +'<td style="text-align:center;font-weight:800" id="c_'+r.id+'">'+(row?f2(row.c)+' ج':'—')+'</td>'
+   +'<td style="text-align:center"><input inputmode="decimal" id="mp_'+r.id+'" style="width:86px;text-align:center;padding:6px 4px" value="'+(row?row.price:'')+'" oninput="markPriceDirty(\''+r.id+'\')"></td>'
+   +'<td class="costcell" style="text-align:center" id="c_'+r.id+'">'+(row?f2(row.c)+' ج':'—')+'</td>'
    +'<td><button class="del" onclick="delItem(\''+r.id+'\')">×</button></td></tr>'});
  h+='</tbody></table>';
- h+='<div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div></div>';
+ h+='<div class="row" style="margin-top:10px;gap:8px;align-items:center"><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button><button class="btn red sm" id="savePrices" disabled onclick="saveAllRowPrices()">حفظ أسعار الخامات المعدّلة (0)</button><span class="note" style="margin:0">غيّر السعر في الخانة، وبعدين اضغط الحفظ مرة واحدة للجدول كله.</span></div></div>';
  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">العبوات</h2><button class="btn ghost sm" onclick="addPack()">+ عبوة</button></div>'
   +'<p class="note">التعبئة بند منفصل، مش ضمن تكلفة الكيلو. كل عبوة: الحجم والوحدة وسعر العبوة الفاضية. التكلفة الكاملة = (الكمية × تكلفة الكيلو) + غير المباشرة + سعر العبوة الفاضية. عبوة ٥ لتر: سعر العبوة الفاضية بيتحط ٢٦ ج تلقائيًا (تقدر تغيّره).</p>'
   +'<div id="packs">'+packsHTML(f,true)+'</div></div>';
  h+='</div><div class="dside">';
- h+='<div class="card"><h2>التكلفة</h2><div id="sum"></div></div>';
+ h+='<div class="card"><div id="sum"></div></div>';
  h+='<div class="card"><h2>البيع والعبوة</h2><div class="grid2">'
   +'<div><label>سعر بيع اللتر (ج)</label><input inputmode="decimal" placeholder="ناقص" value="'+(f.sellPerL==null?'':f.sellPerL)+'" oninput="fEdit(\'sellPerL\',this.value===\'\'?null:num(this.value),1)"></div>'
   +'<div><label>نوع السعر</label><select onchange="fEdit(\'sellFrom\',this.value===\'from\',1)"><option value="fixed"'+(f.sellFrom?'':' selected')+'>سعر ثابت</option><option value="from"'+(f.sellFrom?' selected':'')+'>يبدأ من</option></select></div>'
@@ -5275,7 +5357,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=112;
+var APP_V=114;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
