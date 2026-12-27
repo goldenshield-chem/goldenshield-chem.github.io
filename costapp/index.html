@@ -2498,6 +2498,7 @@ function unitSelect(r,m){
 
 /* ---------- حساب التكلفة ---------- */
 function calc(f,runKg,ov,rateObj){
+ if(ov===undefined)ov=livePriceOv();
  const batchKg=num(f.batchKg),run=num(runKg)||batchKg,dens=num(f.density)||1;
  if(!f.items||!f.items.length||!(batchKg>0)||!(run>0)){
   const ddI=dens>0?dens:1;
@@ -2824,6 +2825,21 @@ function markPriceDirty(rid){
  var diff=Math.abs(v-cur)>0.0001;
  el.classList.toggle('dirty',diff);
  updatePriceBar();
+ /* v117: الحساب يتابع الخانة زي ما هي مكتوبة — الحفظ لسه مطلوب للحفظ في المكتبة */
+ try{refreshSum()}catch(e){}
+}
+/* v117: أسعار الخامات المكتوبة في الخانات (حتى لو لسه مااتحفظتش) */
+function livePriceOv(){
+ var f=frm(editId);if(!f)return null;
+ var ov=null;
+ (f.items||[]).forEach(function(r){
+  var el=document.getElementById('mp_'+r.id);if(!el)return;
+  var m=mat(r.mid);if(!m)return;
+  if(String(el.value).trim()==='')return;
+  var v=num(el.value),cur=num(matCost(m).price);
+  if(Math.abs(v-cur)>0.0001){ov=ov||{};ov[m.id]=v}
+ });
+ return ov;
 }
 function dirtyPrices(){
  var f=frm(editId);if(!f)return [];
@@ -5422,7 +5438,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=116;
+var APP_V=117;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
