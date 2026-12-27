@@ -1494,6 +1494,10 @@ function migrate(s){
   if(seedGlass109(s))ch=true;
   s.v=109;ch=true;
  }
+ if(!(s.v>=115)){
+  if(seedPersilSteps115(s))ch=true;
+  s.v=115;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1962,6 +1966,48 @@ function seedGlass109(s){
  f.items=GLASS109.items.map(function(x){return {id:'r_'+Math.random().toString(36).slice(2,9),mid:x[0],qty:x[1],u:x[2],flag:!!x[3],note:x[4]||''}});
  f.warn=GLASS109.warn;f.src=GLASS109.src;f.margin=20;f.approved27=true;
  s.forms.push(f);
+ return true;
+}
+/* ---------- v115: خطوات تصنيع برسيل جل (كلام علاء ٢٧/١٢ حرفيًا) ---------- */
+var PERSIL115={startWater:100,mixMin:'5',ph:'٨ — ٩',
+ specs:{ph:'٨ — ٩',color:'أزرق سماوي',texture:'لزج',density:'١.٠٥ كجم/لتر (افتراض — قابل للتعديل)'},
+ proc:[
+  {step:'١٠٠ كجم مياه',td:'٥ دقايق'},
+  {step:'رشّ التايلوز على المياه',td:'٥ دقايق'},
+  {step:'الصودا القشور',td:'٥ دقايق'},
+  {step:'السلفونيك',td:'٥ دقايق'},
+  {step:'التعادل — التكسابون',td:'٥ دقايق'},
+  {step:'السيماسول (NP-9)',td:'٥ دقايق'},
+  {step:'البيوتيل جليكول',td:'٥ دقايق'},
+  {step:'المادة الحافظة',td:'٥ دقايق'},
+  {step:'الأنتي فوم',td:'٥ دقايق'},
+  {step:'اللون',td:'٥ دقايق'},
+  {step:'الريحة',td:'٥ دقايق'},
+  {step:'الملح — آخر خطوة',td:'—'}
+ ]};
+function seedPersilSteps115(s){
+ var f=(s.forms||[]).filter(function(x){return x.id==='f_persil'||x.code==='LAU-201'})[0];
+ if(!f)return false;
+ f.proc=PERSIL115.proc.map(function(x){return {step:x.step,td:x.td}});
+ f.specs=Object.assign({},f.specs||{},PERSIL115.specs);
+ f.ph=PERSIL115.ph;f.phFlag=false;
+ f.mixMin=PERSIL115.mixMin;f.mixFlag=false;
+ f.density=1.05;
+ f.startWater=PERSIL115.startWater;
+ /* المياه = الباقي بعد الخامات (زي ما قال) — بدل السطر الرمزي ١ كجم */
+ var other=0;
+ (f.items||[]).forEach(function(r){
+  if(r.mid==='m_water'||r.mid==='m_water_n')return;
+  var m=(s.mats||[]).filter(function(x){return x.id===r.mid})[0];if(!m)return;
+  other+=num(r.qty)*(r.u==='g'?0.001:1);
+ });
+ var water=Math.max(0,num(f.batchKg)-other);
+ (f.items||[]).forEach(function(r){
+  if(r.mid!=='m_water'&&r.mid!=='m_water_n')return;
+  r.qty=Math.round(water*1000)/1000;r.u='kg';
+  r.note='١٠٠ كجم في الأول + '+f3(Math.max(0,water-100))+' كجم للإكمال';
+ });
+ f.ver=Math.max(2,num(f.ver)||1);
  return true;
 }
 /* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
@@ -3030,7 +3076,8 @@ function makeBatch(){
  const c=calc(f,kg);const no=nextBatchNo(date);
  const b={id:uid(),no,date,fid:f.id,name:f.name,code:f.code||'',kg,total:c.total,perKg:c.perKg,ph:f.ph,phFlag:f.phFlag,mixMin:f.mixMin,mixFlag:f.mixFlag,steps:f.steps,
   rows:c.rows.map(x=>({mid:x.m.id,name:x.m.name,type:x.m.type,balance:!!x.m.balance&&x.r.bal!==false,q:x.q,u:x.r.u,wkg:x.r.wkg,price:x.price,c:x.c,flag:x.r.flag,note:x.r.note})),
-  labour:c.labour,remainder:c.remainder,status:'مجدولة',note:'',ver:(f.ver||1),exec:null,issued:null,costActual:null,isNew:true};
+  labour:c.labour,remainder:c.remainder,status:'مجدولة',note:'',ver:(f.ver||1),exec:null,issued:null,costActual:null,isNew:true,
+  proc:(f.proc||[]).map(function(x){return {step:x.step,td:x.td}}),specs:f.specs||{},startWater:f.startWater||null};
  S.batches.unshift(b);save();cardState=b.id;setView('card');
 }
 /* ---------- كارت التشغيلة وبطاقة المنتج (v59) ---------- */
@@ -3245,6 +3292,12 @@ function vProdCard(fid){
   +'<div class="fcbn"><small>إصدار التركيبة</small><b>'+(f.ver||1)+'</b></div><img src="'+LOGO+'"></div>';
  h+='<table class="fcmeta"><tr><td><b>المنتج:</b> '+esc(f.name)+'</td><td><b>حجم الدفعة:</b> '+f2(f.batchKg||f.kg||0)+' '+u+'</td><td><b>إصدار التركيبة:</b> '+(f.ver||1)+'</td></tr>'
   +'<tr><td><b>الكود:</b> '+(f.code?esc(f.code):'<span class="nocode">بدون كود — حدده من شاشة المنتج</span>')+'</td><td><b>pH المطلوب:</b> '+(specs.ph?esc(specs.ph):(f.ph?esc(f.ph):'—'))+'</td><td><b>الوحدة:</b> '+u+'</td></tr></table>';
+ var _balRow=(f.items||[]).filter(function(r){var m=mat(r.mid);return m&&m.balance&&r.bal!==false})[0];
+ if(f.startWater||_balRow){
+  var _wrow=(f.items||[]).filter(function(r){return r.mid==='m_water'||r.mid==='m_water_n'})[0];
+  var _tot=(_wrow&&num(_wrow.qty)>0)?num(_wrow.qty):Math.max(0,num(f.batchKg)-rowSumKg(f));
+  h+='<table class="fcmeta"><tr><td><b>مياه البداية (تُوضع أولًا):</b> '+(f.startWater?f3(num(f.startWater))+' كجم':'—')+'</td><td><b>إجمالي المياه في الدفعة:</b> '+f3(_tot)+' كجم (الباقي بعد الخامات)</td></tr></table>';
+ }
  h+='<div class="fcsec">التركيبة (لكل دفعة)</div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th>'+(PCARD_LINE?'الخامة (شفرة)':'الخامة')+'</th><th style="width:130px">الكمية للدفعة</th><th style="width:90px">الوحدة</th></tr>';
  var rows=(c.rows||[]).filter(function(x){return !x.r.flag||true});
@@ -3252,8 +3305,9 @@ function vProdCard(fid){
  rows.forEach(function(x,i){
   var m=x.m||mat(x.r.mid);
   var qtxt,un;
+  var _isBal=!!(m&&m.balance)&&x.r.bal!==false;
   if((m&&m.type==='fixed')||x.r.type==='fixed'){qtxt=(isNum(x.r.wkg)?f3(num(x.r.wkg)):'1');un=(isNum(x.r.wkg)?(x.r.wu||'كجم'):'دفعة')}
-  else {qtxt=(x.r.balance?'الباقي':f3(num(x.q)))+'';un=x.r.balance?'كجم':stkUnit(m);}
+  else {qtxt=(_isBal?'الباقي':f3(num(x.q)))+'';un=_isBal?'كجم':stkUnit(m);}
   var pct=tot?Math.round(num(x.q)/tot*1000)/10:null;
   h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?rmCodeOf(x.r):(x.r.name||(m&&m.name)||''))+'</td><td class="ref">'+qtxt+'</td><td class="ref">'+un+'</td></tr>';
  });
@@ -3338,7 +3392,7 @@ function vCard(){
  <div class="meta"><div><b>المنتج:</b> ${esc(b.name)}${b.code?' ('+esc(b.code)+')':''}</div><div><b>التاريخ:</b> ${esc(b.date)}</div><div><b>الكمية:</b> ${f2(b.kg)} كجم</div><div><b>pH المطلوب:</b> ${esc(b.ph)||'—'}${b.phFlag?' ⚠':''}</div><div><b>خلط بعد كل مادة:</b> ${b.mixMin?esc(b.mixMin)+' دقيقة':'—'}${b.mixFlag?' ⚠':''}</div><div><b>تكلفة التشغيلة:</b> ${f2(b.total)} ج (${f2(b.perKg)} ج/كجم)</div><div><b>الحالة:</b> ${st}</div><div><b>إصدار التركيبة:</b> ${b.ver||1}</div>${b.exec&&b.exec.produced!=null?`<div><b>المنتج الفعلي:</b> ${f2(b.exec.produced)} ${bUnit(b)==='L'?'لتر':'كجم'}</div><div><b>الهالك:</b> ${f2(b.exec.waste||0)}</div>`:''}${b.exec&&b.exec.by?`<div><b>اللي نفّذ:</b> ${esc(b.exec.by)}</div>`:''}${b.exec&&b.exec.start?`<div><b>من:</b> ${esc(b.exec.start)}${b.exec.end?' إلى: '+esc(b.exec.end):''}</div>`:''}${b.costActual!=null?`<div><b>التكلفة الفعلية:</b> ${f2(b.costActual)} ج</div>`:''}</div>
  ${warn.length?`<div class="warnbox">⚠ للمراجعة قبل التشغيل: ${warn.join('، ')}</div>`:''}
  <table><tr><th>#</th><th>الخامة</th><th>الكمية</th><th>تم ✓</th><th>وزن فعلي</th></tr>${rows}</table>
- ${b.steps?`<div class="stp"><b>خطوات:</b> ${esc(b.steps)}</div>`:''}
+ ${(b.proc&&b.proc.length)?`<div class="stp" style="margin-top:6px"><b>خطوات التصنيع:</b></div><table><tr><th style="width:30px">#</th><th>الخطوة</th><th style="width:92px">المدة</th><th style="width:52px">تم ✓</th></tr>${b.proc.map(function(x,i){return `<tr><td>${i+1}</td><td>${esc(x.step||'')}</td><td>${esc(x.td||'')}</td><td></td></tr>`}).join('')}</table>`:(b.steps?`<div class="stp"><b>خطوات:</b> ${esc(b.steps)}</div>`:'')}
  <div class="meta" style="margin-top:8px"><div><b>pH الفعلي:</b></div><div><b>كمية الناتج الفعلي:</b></div><div><b>وقت البدء:</b></div><div><b>وقت الانتهاء:</b></div></div>
  <div class="meta"><div style="grid-column:1/-1;min-height:34px"><b>ملاحظات:</b> ${esc(b.note)}</div></div>
  <div class="sig"><div>المشغّل</div><div>مراقب الجودة</div><div>المدير</div></div></div>`;
@@ -5357,7 +5411,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=114;
+var APP_V=115;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
