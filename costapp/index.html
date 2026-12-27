@@ -1498,6 +1498,10 @@ function migrate(s){
   if(seedPersilSteps115(s))ch=true;
   s.v=115;ch=true;
  }
+ if(!(s.v>=116)){
+  if(approvePersil116(s))ch=true;
+  s.v=116;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -2008,6 +2012,13 @@ function seedPersilSteps115(s){
   r.note='١٠٠ كجم في الأول + '+f3(Math.max(0,water-100))+' كجم للإكمال';
  });
  f.ver=Math.max(2,num(f.ver)||1);
+ return true;
+}
+/* ---------- v116: برسيل جل معتمد لإنتاج ٢٠٢٧ (زي باقي التركيبات المعتمدة) ---------- */
+function approvePersil116(s){
+ var f=(s.forms||[]).filter(function(x){return x&&(x.id==='f_persil'||x.code==='LAU-201')})[0];
+ if(!f||f.approved27===true)return false;
+ f.approved27=true;
  return true;
 }
 /* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
@@ -5411,7 +5422,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=115;
+var APP_V=116;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
