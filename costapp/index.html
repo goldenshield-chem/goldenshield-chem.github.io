@@ -2248,7 +2248,7 @@ function bkCard(){
   +'<p class="note">نسخة يومية على مستودع GitHub خاص بحساب المصنع. التوكن بيتخزن في المتصفح ده بس، مش في الكود.</p>'
   +'<div id="bkStatus" class="note"></div>'
   +'<div class="grid2" style="margin-top:8px"><div><label>المستودع (owner/repo)</label><input id="bkRepo" value="'+esc(c.repo||'goldenshield-chem/goldenshield-backup')+'"></div>'
-  +'<div><label>التوكن (fine-grained)</label><input id="bkTok" type="password" placeholder="'+(c.token?'محفوظ ✓':'github_pat_…')+'" value=""></div></div>'
+  +'<div><label>التوكن</label><input id="bkTok" type="password" placeholder="'+(c.token?'محفوظ ✓':'ألصق التوكن هنا')+'" value=""><div class="note" style="margin-top:4px">يقبل توكن classic (ghp_…) أو fine-grained (github_pat_…) — الاتنين شغالين.</div></div></div>'
   +'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn red sm" onclick="bkSaveForm()">حفظ الإعدادات</button>'
   +'<button class="btn dark sm" onclick="bkPush(true)">ارفع نسخة الآن</button>'
   +'<button class="btn dark sm" onclick="doExport()">نزّل نسخة</button>'
@@ -2260,9 +2260,11 @@ function bkSaveForm(){
  var repo=(document.getElementById('bkRepo')||{}).value||'';
  var tok=(document.getElementById('bkTok')||{}).value||'';
  c.repo=repo.trim();
- if(tok.trim())c.token=tok.trim();
+ var tv=tok.replace(/\s+/g,'');
+ if(tv)c.token=tv;
  bkSaveCfg(c);bkRefresh();
- alert(c.token?'اتحفظت الإعدادات والتوكن على الجهاز ده ✓':'اتحفظ اسم المستودع. التوكن لسه مش متسجل.');
+ if(c.token&&!/^(ghp_|github_pat_)/.test(c.token))alert('اتحفظ التوكن، بس شكله مش توكن GitHub (بيبدأ بـ ghp_ أو github_pat_). لو الرفع فشل، اعمله من جديد.');
+ else alert(c.token?'اتحفظت الإعدادات والتوكن على الجهاز ده ✓':'اتحفظ اسم المستودع. التوكن لسه مش متسجل.');
 }
 function bkForget(){var c=bkCfg();delete c.token;bkSaveCfg(c);bkRefresh();alert('اتمسح التوكن من الجهاز ده.')}
 function bkApi(path,opts){
@@ -5733,7 +5735,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=126;
+var APP_V=127;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
