@@ -1506,6 +1506,11 @@ function migrate(s){
   if(seedOsal118(s))ch=true;
   s.v=118;ch=true;
  }
+ if(!(s.v>=119)){
+  if(seedOsal119(s))ch=true;
+  if(fixOsalSulf119(s))ch=true;
+  s.v=119;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -2048,6 +2053,49 @@ function seedOsal118(s){
   sellPerL:null,sellFrom:false,pack30:null,useIndirect:true,src:'تركيبات جولدن شيلد كيم',
   items:it,packs:[],ver:1,sig:'',specs:{}});
  return true;
+}
+/* ---------- v119: منتج جديد — هاند ووش تصدير السعودية أوسال ٢٩/١٢ ---------- */
+function seedOsal119(s){
+ if((s.forms||[]).some(function(f){return f&&f.code==='HW-OS-1000'}))return false;
+ var it=[
+  {id:'oa119a',mid:'m_texa',qty:125,u:'kg',flag:false,note:''},
+  {id:'oa119b',mid:'m_cocamidopropyl',qty:40,u:'kg',flag:false,note:'كمبرلان'},
+  {id:'oa119c',mid:'m_betaine',qty:40,u:'kg',flag:false,note:''},
+  {id:'oa119d',mid:'m_pres',qty:1,u:'kg',flag:false,note:'إكس جارد'},
+  {id:'oa119e',mid:'m_pres',qty:1,u:'kg',flag:false,note:'فينوكسي إيثانول'},
+  {id:'oa119f',mid:'m_oiles',qty:5,u:'kg',flag:false,note:'رائحة زيت عطري — سعر ناقص'},
+  {id:'oa119g',mid:'m_salt',qty:30,u:'kg',flag:false,note:''},
+  {id:'oa119h',mid:'m_pq7',qty:1,u:'kg',flag:false,note:'Polyquaternium-7'},
+  {id:'oa119i',mid:'m_pg',qty:5,u:'kg',flag:false,note:'مونو بروبلين جليكول'},
+  {id:'oa119j',mid:'m_water_n',qty:752,u:'kg',flag:false,note:'الباقي حتى ١٠٠٠ كجم'}
+ ];
+ s.forms=s.forms||[];
+ s.forms.push({id:'f_osal_hw',name:'هاند ووش — تصدير السعودية أوسال',code:'HW-OS-1000',batchKg:1000,labour:1500,
+  packPerKg:0,jerryEmpty:0,density:1,margin:20,ph:'',phFlag:true,mixMin:'',mixFlag:true,steps:'',
+  sellPerL:null,sellFrom:false,pack30:null,useIndirect:true,src:'تركيبات جولدن شيلد كيم',
+  items:it,packs:[],ver:1,sig:'',specs:{}});
+ return true;
+}
+/* ---------- v119: تصحيح سلفونيك الصابون — ٤٠ غازي + ٤٠ حمضي، وصودا القشور على النوعين ---------- */
+function fixOsalSulf119(s){
+ var f=(s.forms||[]).filter(function(x){return x&&x.code==='SO-OS-1000'})[0];
+ if(!f)return false;
+ var ch=false;
+ var sulf=(f.items||[]).filter(function(r){return r.mid==='m_sulf'});
+ if(sulf.length===1&&num(sulf[0].qty)>=79.9){
+  sulf[0].qty=40;sulf[0].note='سلفونيك غازي ٩٦٪ — إضافة تدريجية';
+  (f.items||[]).splice(f.items.indexOf(sulf[0])+1,0,{id:'oa119s2',mid:'m_sulf',qty:40,u:'kg',flag:false,note:'سلفونيك حمضي بيور ٩٠٪'});
+  ch=true;
+ }
+ var sd=(f.items||[]).filter(function(r){return r.mid==='m_soda'})[0];
+ if(sd&&Math.abs(num(sd.qty)-9.3)>0.0001){sd.qty=9.3;sd.note='معادل النوعين (غازي ٤.٨ + حمضي ٤.٥) — تُذاب منفصلة';ch=true}
+ var wt=(f.items||[]).filter(function(r){return r.mid==='m_water_n'})[0];
+ if(wt){
+  var sum=0;(f.items||[]).forEach(function(r){if(r.mid==='m_water_n')return;sum+=num(r.qty)});
+  var w=Math.round((num(f.batchKg)-sum)*1000)/1000;
+  if(Math.abs(num(wt.qty)-w)>0.0001){wt.qty=w;ch=true}
+ }
+ return ch;
 }
 /* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
 function formRefs(s,f){
@@ -5466,7 +5514,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=118;
+var APP_V=119;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
