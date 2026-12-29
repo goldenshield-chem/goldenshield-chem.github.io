@@ -2217,6 +2217,104 @@ function zoomApply(v,persist){
 }
 function zoomStep(d){zoomApply(_zoom+d*ZOOM_STEP,true)}
 function zoomReset(){zoomApply(100,true)}
+/* ---------- v126: نسخ احتياطي سحابي على مستودع GitHub خاص ---------- */
+var BK_KEY='gsc_backup_cfg',SNAP_PREFIX='gsc_snap_',SNAP_KEEP=7;
+function bkCfg(){try{return JSON.parse(localStorage.getItem(BK_KEY)||'{}')||{}}catch(e){return {}}}
+function bkSaveCfg(c){try{localStorage.setItem(BK_KEY,JSON.stringify(c))}catch(e){}}
+function bkCounts(s){s=s||S;return {forms:(s.forms||[]).length,mats:(s.mats||[]).length,purchases:(s.purchases||[]).length,invoices:(s.invoices||[]).length,exp:(s.exp||[]).length,batches:(s.batches||[]).length,items:(s.forms||[]).reduce(function(a,f){return a+((f.items||[]).length)},0)}}
+function bkToday(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function bkB64(str){return btoa(unescape(encodeURIComponent(str)))}
+function bkSnapLocal(){
+ try{
+  var day=bkToday(),payload=JSON.stringify(S);
+  localStorage.setItem(SNAP_PREFIX+day,payload);
+  var keys=Object.keys(localStorage).filter(function(k){return k.indexOf(SNAP_PREFIX)===0}).sort();
+  while(keys.length>SNAP_KEEP){try{localStorage.removeItem(keys.shift())}catch(e){}}
+  return true;
+ }catch(e){return false}
+}
+function bkLocalDays(){try{return Object.keys(localStorage).filter(function(k){return k.indexOf(SNAP_PREFIX)===0}).sort()}catch(e){return []}}
+function bkSetStatus(html,cls){var el=document.getElementById('bkStatus');if(el){el.innerHTML=html;el.className='note '+(cls||'');}}
+function bkRefresh(){
+ var c=bkCfg(),el=document.getElementById('bkStatus');
+ if(!el)return;
+ if(!c.token||!c.repo){el.className='note';el.innerHTML='النسخ السحابي مش مفعّل — حط التوكن واسم المستودع فوق.';return}
+ if(c.lastAt){el.className='note';el.innerHTML='متصل — آخر نسخة: '+esc(c.lastAt)+(c.lastCounts?' • '+fnum(c.lastCounts.forms)+' منتج، '+fnum(c.lastCounts.mats)+' خامة':'')+' • نسخ محلية: '+fnum(bkLocalDays().length)}
+ else{el.className='note';el.innerHTML='متصل — لسه ما اترفعتش نسخة.'}
+}
+function bkCard(){
+ var c=bkCfg();
+ return '<div class="card"><h2>النسخ الاحتياطي السحابي</h2>'
+  +'<p class="note">نسخة يومية على مستودع GitHub خاص بحساب المصنع. التوكن بيتخزن في المتصفح ده بس، مش في الكود.</p>'
+  +'<div id="bkStatus" class="note"></div>'
+  +'<div class="grid2" style="margin-top:8px"><div><label>المستودع (owner/repo)</label><input id="bkRepo" value="'+esc(c.repo||'goldenshield-chem/goldenshield-backup')+'"></div>'
+  +'<div><label>التوكن (fine-grained)</label><input id="bkTok" type="password" placeholder="'+(c.token?'محفوظ ✓':'github_pat_…')+'" value=""></div></div>'
+  +'<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="btn red sm" onclick="bkSaveForm()">حفظ الإعدادات</button>'
+  +'<button class="btn dark sm" onclick="bkPush(true)">ارفع نسخة الآن</button>'
+  +'<button class="btn dark sm" onclick="doExport()">نزّل نسخة</button>'
+  +'<button class="btn ghost sm" onclick="bkForget()">مسح التوكن من الجهاز</button></div>'
+  +'<p class="note" style="margin-top:8px">النسخ المحلية: آخر '+SNAP_KEEP+' أيام محفوظة جوه المتصفح: '+(bkLocalDays().length?bkLocalDays().map(function(k){return esc(k.replace(SNAP_PREFIX,''))}).join(' • '):'—')+'</p></div>';
+}
+function bkSaveForm(){
+ var c=bkCfg();
+ var repo=(document.getElementById('bkRepo')||{}).value||'';
+ var tok=(document.getElementById('bkTok')||{}).value||'';
+ c.repo=repo.trim();
+ if(tok.trim())c.token=tok.trim();
+ bkSaveCfg(c);bkRefresh();
+ alert(c.token?'اتحفظت الإعدادات والتوكن على الجهاز ده ✓':'اتحفظ اسم المستودع. التوكن لسه مش متسجل.');
+}
+function bkForget(){var c=bkCfg();delete c.token;bkSaveCfg(c);bkRefresh();alert('اتمسح التوكن من الجهاز ده.')}
+function bkApi(path,opts){
+ var c=bkCfg();
+ opts=opts||{};
+ opts.headers=Object.assign({'Authorization':'Bearer '+c.token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},opts.headers||{});
+ return fetch('https://api.github.com/repos/'+c.repo+'/contents/'+path,opts).then(function(r){return r.json().then(function(j){return {ok:r.ok,status:r.status,body:j}})});
+}
+function bkPut(path,text,msg){
+ var c=bkCfg();
+ return bkApi(path,{method:'GET'}).then(function(g){
+  var body={message:msg,content:bkB64(text)};
+  if(g.ok&&g.body&&g.body.sha)body.sha=g.body.sha;
+  return bkApi(path,{method:'PUT',body:JSON.stringify(body)});
+ });
+}
+function bkPush(manual){
+ var c=bkCfg();
+ if(!c.token||!c.repo){if(manual)alert('حط التوكن واسم المستودع الأول.');return Promise.resolve(false)}
+ bkSnapLocal();
+ var day=bkToday(),payload=JSON.stringify(S),counts=bkCounts();
+ bkSetStatus('بترفع النسخة…');
+ return bkPut('backups/'+day+'.json',payload,'backup '+day).then(function(r1){
+  if(!r1.ok)throw new Error((r1.body&&r1.body.message)||('HTTP '+r1.status));
+  return bkPut('latest.json',payload,'latest backup '+day);
+ }).then(function(r2){
+  if(!r2.ok)throw new Error((r2.body&&r2.body.message)||('HTTP '+r2.status));
+  return bkApi('latest.json',{method:'GET'});
+ }).then(function(chk){
+  var got=null;
+  try{got=JSON.parse(decodeURIComponent(escape(atob(String(chk.body.content||'').replace(/\s/g,'')))))}catch(e){got=null}
+  var gc=got?bkCounts(got):null;
+  var match=gc&&gc.forms===counts.forms&&gc.mats===counts.mats&&gc.purchases===counts.purchases&&gc.invoices===counts.invoices&&gc.items===counts.items;
+  var now=new Date();
+  c=bkCfg();c.lastAt=day+' '+('0'+now.getHours()).slice(-2)+':'+('0'+now.getMinutes()).slice(-2);c.lastCounts=counts;c.verified=!!match;
+  bkSaveCfg(c);bkRefresh();
+  if(manual)alert(match?('اترفعت النسخة ✓ والعدد مطابق:\n'+counts.forms+' منتج، '+counts.mats+' خامة، '+counts.items+' سطر تركيبة، '+counts.purchases+' مشترى، '+counts.invoices+' فاتورة'):'اترفعت النسخة، بس العدد مش مطابق — راجع الاتصال.');
+  return !!match;
+ }).catch(function(e){
+  bkSetStatus('الرفع فشل: '+esc(String(e&&e.message||e)),'bad');
+  if(manual)alert('الرفع فشل: '+String(e&&e.message||e));
+  return false;
+ });
+}
+function bkAuto(){
+ var c=bkCfg();
+ if(!c.token||!c.repo)return;
+ bkSnapLocal();
+ var today=bkToday();
+ if(c.lastAt&&c.lastAt.indexOf(today)===0)return;
+ bkPush(false);
+}
 /* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
 function formRefs(s,f){
  var refs=[];
@@ -2792,6 +2890,7 @@ function render(){
  else if(view==='report')a.innerHTML=vReport();
  else if(view==='log')a.innerHTML=DESK?dLog():vLog();
  else if(view==='more')a.innerHTML=DESK?dMore():vMore();
+ try{bkRefresh()}catch(e){}
  if(view==='purch')purPackHint();
  if(view==='edit')refreshSum();
  if(view==='run')refreshRun();
@@ -3648,7 +3747,7 @@ function vMore(){
  <div class="row" style="margin-top:8px"><button class="btn red sm" onclick="doExport()">تنزيل ملف نسخة</button><button class="btn dark sm" onclick="pickImport()">استيراد من ملف</button><input type="file" id="impFile" accept="application/json,.json" style="display:none" onchange="importFile(this)"></div>
  <div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="$('#bk').value=JSON.stringify(S);$('#bk').select();try{document.execCommand('copy')}catch(e){}">نسخ البيانات</button>
  <button class="btn red sm" onclick="restore()">استرجاع من النص</button><button class="btn ghost sm" onclick="resetAll()">إعادة ضبط كاملة</button></div></div>${importReport()}
- <div class="card"><h2>الرئيسية</h2><p class="note">ملخص الشهر والتنبيهات.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('home')">فتح الرئيسية</button></div></div>
+ ${bkCard()}<div class="card"><h2>الرئيسية</h2><p class="note">ملخص الشهر والتنبيهات.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('home')">فتح الرئيسية</button></div></div>
  <div class="card"><h2>المبيعات والخزنة</h2><p class="note">فواتير بيع، تحصيل، أرصدة العملاء، وصافي الخزنة.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('sales')">فتح المبيعات</button><button class="btn ghost sm" onclick="setView('pl')">التقرير الشهري</button></div></div>
  <div class="card"><h2>مخزون الخامات</h2><p class="note">رصيد كل خامة وقيمة المخزون${stkLowCount()?' • <b style="color:#b00020">'+fnum(stkLowCount())+' تحت الحد الأدنى</b>':''}.</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('stock')">فتح المخزون</button></div></div>
  <div class="card"><h2>سجل الموردين (${supList().length})</h2><p class="note">قايمة الموردين اللي بتظهر في «تسجيل فاتورة شراء» وفي «عروض الموردين».</p><div class="row" style="margin-top:8px"><button class="btn dark sm" onclick="setView('sups')">إدارة الموردين</button></div></div>
@@ -5594,6 +5693,7 @@ function dLog(){
 
 function dMore(){
  let h='<div class="dgrid d2"><div>';
+ h+=bkCard();
  h+='<div class="card"><h2>نسخة احتياطية ونقل البيانات</h2>'
   +'<p class="note">البيانات محفوظة على متصفح الجهاز ده فقط. لنقلها من الموبايل للابتوب: على الموبايل «تنزيل ملف نسخة» أو «نسخ البيانات»، وبعدين على اللابتوب «استيراد من ملف» أو الصق النص هنا.</p>'
   +'<div class="row" style="margin-top:8px"><button class="btn red" onclick="doExport()">تنزيل ملف نسخة احتياطية</button>'
@@ -5633,7 +5733,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=125;
+var APP_V=126;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
@@ -6188,6 +6288,8 @@ function boot(){
   if(safe){ setView('more'); }
   render();
   zoomApply(zoomLoad(),false);
+  try{bkRefresh()}catch(e){}
+  setTimeout(function(){try{bkAuto()}catch(e){}},2500);
  }catch(e){ fatalBox(e); }
  /* لو الصفحة فضلت فاضية بعد ٨ ثواني */
  setTimeout(function(){
