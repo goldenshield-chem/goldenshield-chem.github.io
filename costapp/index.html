@@ -130,6 +130,11 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
 .mpitem u{text-decoration:none;font-size:11px;color:#9a9a9a;direction:ltr}
 .mpempty{padding:20px;text-align:center;color:#8a8a8a;font-size:13px}
 @media(max-width:640px){.mpwrap{align-items:flex-end;padding:0}.mpbox{max-width:none;border-radius:14px 14px 0 0;max-height:88vh}}
+.zoomctl{margin-inline-start:auto;display:flex;align-items:center;gap:4px;background:#fff;border:1.5px solid #f0c9cb;border-radius:10px;padding:3px 4px;cursor:default}
+.zoomctl button{background:#fff;border:0;color:#b00020;font-family:inherit;font-weight:900;font-size:13px;padding:4px 8px;border-radius:7px;cursor:pointer;min-width:30px;line-height:1.4}
+.zoomctl button:active{background:#fff2f3}
+.zoomctl #zoomVal{background:#ed1c24;color:#fff;font-size:11.5px;min-width:48px}
+@media print{html{zoom:1!important}html body{zoom:1!important}.zoomctl{display:none!important}}
 .ihead{background:#ed1c24;color:#fff;border-radius:8px;font-weight:800}
 .ihead span{color:#fff}
 .item:hover,.item:focus-within{background:#fff7f7;border-radius:9px}
@@ -349,7 +354,7 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
 }
 </style>
 <div class="wrap">
-<header class="app noprint" onclick="setView('home')" style="cursor:pointer"><img id="logoTop" alt="Golden Shield Chem"><div><div class="t">تكاليف جولدن شيلد كيم</div><div class="s">المنتجات • الخامات • المشتريات • المبيعات • المخزون • التشغيل</div></div><button class="btn ghost sm" style="margin-right:auto" onclick="event.stopPropagation();setView('home')">الرئيسية</button></header>
+<header class="app noprint" onclick="setView('home')" style="cursor:pointer"><img id="logoTop" alt="Golden Shield Chem"><div><div class="t">تكاليف جولدن شيلد كيم</div><div class="s">المنتجات • الخامات • المشتريات • المبيعات • المخزون • التشغيل</div></div><button class="btn ghost sm" style="margin-right:auto" onclick="event.stopPropagation();setView('home')">الرئيسية</button><div class="zoomctl" onclick="event.stopPropagation()"><button type="button" onclick="zoomStep(-1)" title="تصغير">أ−</button><button type="button" id="zoomVal" onclick="zoomReset()" title="رجوع ١٠٠٪">١٠٠٪</button><button type="button" onclick="zoomStep(1)" title="تكبير">أ+</button></div></header>
 <div class="tabs noprint" id="tabs">
  <button data-v="prods">منتجات</button>
  <button data-v="mats">خامات</button>
@@ -2175,6 +2180,17 @@ function matPickFilter(){
  }).join(''):'<div class="mpempty">مفيش خامة بالاسم ده</div>';
 }
 function matPick(mid){var rid=_pickRid;closeMatPicker();if(rid)iEdit(rid,'mid',mid,1)}
+/* ---------- v121: زرار التكبير/التصغير ---------- */
+var ZOOM_KEY='gsc_zoom',ZOOM_MIN=80,ZOOM_MAX=160,ZOOM_STEP=10,_zoom=100;
+function zoomLoad(){var v=null;try{v=localStorage.getItem(ZOOM_KEY)}catch(e){}v=num(v);if(!(v>=ZOOM_MIN&&v<=ZOOM_MAX))v=100;return v}
+function zoomApply(v,persist){
+ _zoom=Math.max(ZOOM_MIN,Math.min(ZOOM_MAX,Math.round(num(v)||100)));
+ try{document.documentElement.style.zoom=String(_zoom/100)}catch(e){}
+ var b=document.getElementById('zoomVal');if(b)b.innerHTML=fnum(_zoom)+'٪';
+ if(persist){try{localStorage.setItem(ZOOM_KEY,String(_zoom))}catch(e){}}
+}
+function zoomStep(d){zoomApply(_zoom+d*ZOOM_STEP,true)}
+function zoomReset(){zoomApply(100,true)}
 /* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
 function formRefs(s,f){
  var refs=[];
@@ -5591,7 +5607,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=120;
+var APP_V=121;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
@@ -6145,6 +6161,7 @@ function boot(){
  try{
   if(safe){ setView('more'); }
   render();
+  zoomApply(zoomLoad(),false);
  }catch(e){ fatalBox(e); }
  /* لو الصفحة فضلت فاضية بعد ٨ ثواني */
  setTimeout(function(){
