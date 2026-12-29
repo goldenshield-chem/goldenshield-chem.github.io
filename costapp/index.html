@@ -13,31 +13,6 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:'Noto Kufi Arabic','Noto Sans Arabic',Tahoma,sans-serif;background:var(--bg);color:var(--dark)}
 .wrap{max-width:760px;margin:0 auto;padding:14px 14px 80px}
-/* ---------- v118: زرار تكبير/تصغير جوه التطبيق ---------- */
-.zctl{display:flex;gap:4px;align-items:center;margin-right:auto}
-.zctl button{border:1.5px solid #d7d7d7;background:#fff;color:var(--dark);border-radius:9px;min-width:36px;height:34px;padding:0 8px;font-size:15px;font-weight:900;line-height:1;cursor:pointer;font-family:inherit}
-.zctl button:active{background:#fdecec;border-color:var(--red);color:var(--red)}
-.zctl button.zp{font-size:11.5px;font-weight:800;color:var(--gray);min-width:44px;direction:ltr}
-@media (max-width:430px){
- header.app{gap:6px;flex-wrap:wrap;row-gap:6px}
- header.app img{height:32px}
- header.app .t{font-size:15px}
- header.app .s{display:none}
- .zctl{margin-right:0}
- .zctl button{min-width:30px;height:30px;padding:0 5px;font-size:14px}
- .zctl button.zp{min-width:38px;font-size:10.5px}
-}
-/* التكبير بيضيّق العرض الفعلي، فالقواعد دي بتخلي الشكل مظبوط في الحالة دي */
-html.zbig header.app{flex-wrap:wrap;row-gap:6px}
-html.zbig header.app img{height:34px}
-html.zbig header.app .s{display:none}
-html.zbig .wrap{padding:12px 10px 80px}
-html.zbig .tabs{flex-wrap:wrap}
-html.zbig .tabs button{flex:1 1 19%;min-width:0;font-size:12px;padding:8px 2px;white-space:nowrap;overflow:hidden;letter-spacing:-0.2px}
-html.zbig .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-html.zbig .kpi{min-width:0;padding:8px 9px}
-html.zbig .kpi b{font-size:16px}
-html.zbig2 .tabs button{flex:1 1 31%;font-size:11px;padding:8px 1px}
 header.app{display:flex;align-items:center;gap:10px;padding:10px 4px 12px}
 header.app img{height:40px}
 header.app .t{font-weight:900;font-size:18px}
@@ -139,7 +114,6 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
 .item:hover,.item:focus-within{background:#fff7f7;border-radius:9px}
 .hide{display:none!important}
 @media print{
- html{zoom:1!important}
  body{background:#fff}.noprint{display:none!important}.wrap{padding:0;max-width:none}
  .sheet{border:0;margin:0;padding:0}
  @page{size:A4;margin:12mm}
@@ -353,11 +327,8 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
  .pt td select,.pt td input{width:100%}
 }
 </style>
-<script>/* v118: الحجم يتطبق قبل أول رسم عشان ما يحصلش رفة */
-try{var zz=parseInt(localStorage.getItem('gsc_cost_zoom'),10);if(zz>=80&&zz<=200){document.documentElement.style.zoom=(zz/100);if(zz>=150)document.documentElement.className='zbig zbig2';else if(zz>=120)document.documentElement.className='zbig'}}catch(e){}
-</script>
 <div class="wrap">
-<header class="app noprint" onclick="setView('home')" style="cursor:pointer"><img id="logoTop" alt="Golden Shield Chem"><div><div class="t">تكاليف جولدن شيلد كيم</div><div class="s">المنتجات • الخامات • المشتريات • المبيعات • المخزون • التشغيل</div></div><button class="btn ghost sm" onclick="event.stopPropagation();setView('home')">الرئيسية</button><div class="zctl" onclick="event.stopPropagation()"><button type="button" onclick="zoomStep(1)" title="تكبير" aria-label="تكبير">أ+</button><button type="button" class="zp" id="zpct" onclick="zoomReset()" title="إعادة الحجم الطبيعي">100%</button><button type="button" onclick="zoomStep(-1)" title="تصغير" aria-label="تصغير">أ−</button></div></header>
+<header class="app noprint" onclick="setView('home')" style="cursor:pointer"><img id="logoTop" alt="Golden Shield Chem"><div><div class="t">تكاليف جولدن شيلد كيم</div><div class="s">المنتجات • الخامات • المشتريات • المبيعات • المخزون • التشغيل</div></div><button class="btn ghost sm" style="margin-right:auto" onclick="event.stopPropagation();setView('home')">الرئيسية</button></header>
 <div class="tabs noprint" id="tabs">
  <button data-v="prods">منتجات</button>
  <button data-v="mats">خامات</button>
@@ -1531,6 +1502,10 @@ function migrate(s){
   if(approvePersil116(s))ch=true;
   s.v=116;ch=true;
  }
+ if(!(s.v>=118)){
+  if(seedOsal118(s))ch=true;
+  s.v=118;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -2048,6 +2023,30 @@ function approvePersil116(s){
  var f=(s.forms||[]).filter(function(x){return x&&(x.id==='f_persil'||x.code==='LAU-201')})[0];
  if(!f||f.approved27===true)return false;
  f.approved27=true;
+ return true;
+}
+/* ---------- v118: منتج جديد — صابون عالي الجودة أوسال (السعودية) ٢٩/١٢ ---------- */
+function seedOsal118(s){
+ if((s.forms||[]).some(function(f){return f&&f.code==='SO-OS-1000'}))return false;
+ var it=[
+  {id:'oa118a',mid:'m_tylose',qty:2,u:'kg',flag:false,note:''},
+  {id:'oa118b',mid:'m_sulf',qty:80,u:'kg',flag:false,note:'LABSA ٩٦٪ — إضافة تدريجية'},
+  {id:'oa118c',mid:'m_soda',qty:10.4,u:'kg',flag:false,note:'معادل السلفونيك — تُذاب منفصلة'},
+  {id:'oa118d',mid:'m_texa',qty:40,u:'kg',flag:false,note:''},
+  {id:'oa118e',mid:'m_edta',qty:1.5,u:'kg',flag:false,note:''},
+  {id:'oa118f',mid:'m_glycerin',qty:2,u:'kg',flag:false,note:''},
+  {id:'oa118g',mid:'m_cocamidopropyl',qty:10,u:'kg',flag:false,note:'كمبرلان'},
+  {id:'oa118h',mid:'m_tea',qty:2,u:'kg',flag:false,note:''},
+  {id:'oa118i',mid:'m_betaine',qty:50,u:'kg',flag:false,note:''},
+  {id:'oa118j',mid:'m_pres',qty:5,u:'kg',flag:false,note:'فينوكسي إيثانول'},
+  {id:'oa118k',mid:'m_lemon',qty:2,u:'kg',flag:false,note:'زيت ليمون'},
+  {id:'oa118l',mid:'m_water_n',qty:795.1,u:'kg',flag:false,note:'الباقي حتى ١٠٠٠ كجم'}
+ ];
+ s.forms=s.forms||[];
+ s.forms.push({id:'f_osal',name:'صابون عالي الجودة أوسال — السعودية',code:'SO-OS-1000',batchKg:1000,labour:1500,
+  packPerKg:0,jerryEmpty:0,density:1,margin:20,ph:'',phFlag:true,mixMin:'',mixFlag:true,steps:'',
+  sellPerL:null,sellFrom:false,pack30:null,useIndirect:true,src:'تركيبات جولدن شيلد كيم',
+  items:it,packs:[],ver:1,sig:'',specs:{}});
  return true;
 }
 /* ---------- v105: حذف الأصناف اللي من غير تركيبة — بس اللي مش مرتبطة بأي سجل ---------- */
@@ -6015,22 +6014,8 @@ function autoUpdate(){
   }catch(e){}
  },1200);
 }
-/* ---------- v118: تكبير/تصغير جوه التطبيق — يفتكر الاختيار على الجهاز ---------- */
-var ZK='gsc_cost_zoom',ZMIN=80,ZMAX=200,ZSTEP=10;
-function zGet(){try{var v=parseInt(localStorage.getItem(ZK),10);if(!v||v<ZMIN||v>ZMAX)return 100;return v}catch(e){return 100}}
-function zApply(v,store){
- v=Math.max(ZMIN,Math.min(ZMAX,Math.round(v/ZSTEP)*ZSTEP));
- try{document.documentElement.style.zoom=(v/100)}catch(e){}
- try{document.documentElement.className=(v>=150?'zbig zbig2':(v>=120?'zbig':''))}catch(e){}
- try{var c=document.getElementById('zpct');if(c)c.textContent=v+'%'}catch(e){}
- if(store){try{localStorage.setItem(ZK,String(v))}catch(e){}}
- return v;
-}
-function zoomStep(d){zApply(zGet()+d*ZSTEP,true)}
-function zoomReset(){zApply(100,true)}
 function boot(){
  var safe=/[?&]safe=1/.test(location.search);
- try{ zApply(zGet(),false); }catch(e){}
  try{ load(); }catch(e){ try{ S=seed(); }catch(e2){ S={v:1,mats:[],forms:[]}; } }
  try{
   if(safe){ setView('more'); }
