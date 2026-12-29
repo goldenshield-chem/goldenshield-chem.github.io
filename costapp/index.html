@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="تكاليف جولدن شيلد">
 <title>تكاليف وتشغيل جولدن شيلد كيم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--red:#ed1c24;--dark:#2b2b2b;--gray:#555;--line:#e3e3e3;--bg:#f4f5f7;--warn:#fff4d6}
 *{box-sizing:border-box}
@@ -17,9 +20,13 @@ header.app{display:flex;align-items:center;gap:10px;padding:10px 4px 12px}
 header.app img{height:40px}
 header.app .t{font-weight:900;font-size:18px}
 header.app .s{font-size:12px;color:var(--gray)}
-.tabs{display:flex;gap:6px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:5}
-.tabs button{flex:1;border:1.5px solid #d7d7d7;background:#fff;border-radius:10px;padding:10px 4px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
-.tabs button.on{background:var(--red);color:#fff;border-color:var(--red)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:5}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15;flex:1 1 0;min-width:0;border:1px solid #e6e6e8;background:#f4f4f5;color:#3a3a3a;border-radius:10px;padding:8px 10px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:'Cairo',system-ui,'Segoe UI',Tahoma,sans-serif;transition:background .15s,color .15s,box-shadow .15s,border-color .15s;white-space:nowrap;overflow:hidden}
+.tabs button .ar{font-weight:600}
+.tabs button .en{font-size:10px;font-weight:400;color:#9b9b9b;direction:ltr;letter-spacing:.2px;font-family:'Cairo',system-ui,'Segoe UI',Tahoma,sans-serif}
+.tabs button:hover{background:#fff;color:#c8102e}
+.tabs button.on{background:#fff;color:#c8102e;border-color:#f0c9cf;box-shadow:0 2px 8px rgba(200,16,46,.10),inset 0 -2.5px 0 #c8102e}
+.tabs button.on .en{color:#c8102e;opacity:.72}
 .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .card h2{margin:0 0 10px;font-size:15px;color:var(--red);font-weight:900}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -248,8 +255,15 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
 .pcard{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:#fff}
 .pcard b.nm{font-size:15px}
 .pcard .sub{font-size:12px;color:var(--gray);display:block;margin-top:2px}
-.tabs{gap:4px;flex-wrap:wrap}
-.tabs button{flex:1 1 17%;min-width:0;font-size:10.5px;padding:9px 2px;white-space:nowrap;overflow:hidden;letter-spacing:-0.3px}
+header.app{flex-wrap:wrap;row-gap:8px}
+header.app>div:not(.zoomctl){flex:1 1 auto;min-width:0}
+header.app .t{font-size:16px;line-height:1.35}
+.zoomctl{order:9;margin-inline-start:0;margin-inline-end:auto;padding:2px 3px;gap:3px}
+.zoomctl button{padding:3px 6px;font-size:12px;min-width:26px}
+.zoomctl #zoomVal{min-width:42px;font-size:11px}
+.tabs{gap:6px;flex-wrap:wrap;padding:7px 0}
+.tabs button{flex:1 1 calc(20% - 6px);min-width:0;font-size:12.5px;padding:7px 4px;border-radius:9px;letter-spacing:0}
+.tabs button .en{font-size:8.5px}
 .mrow{display:flex;justify-content:space-between;align-items:center;margin:-2px 0 6px}
 .item{display:block}
 .ihead{display:flex;gap:6px;font-size:11.5px;color:var(--gray);font-weight:800;margin-bottom:4px}
@@ -295,7 +309,8 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
  header.app .t{font-size:22px}
  header.app .s{font-size:13px}
  .tabs{gap:8px;margin-bottom:16px;padding:8px 0;flex-wrap:nowrap}
- .tabs button{font-size:14.5px;padding:11px 8px;border-radius:11px;flex:1 1 0}
+ .tabs button{font-size:15px;padding:9px 10px;border-radius:11px;flex:1 1 0}
+ .tabs button .en{font-size:10.5px}
  .card{padding:18px 20px;margin-bottom:16px;border-radius:14px}
  .card h2{font-size:16.5px;margin-bottom:12px}
  .grid2{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -356,15 +371,16 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
 <div class="wrap">
 <header class="app noprint" onclick="setView('home')" style="cursor:pointer"><img id="logoTop" alt="Golden Shield Chem"><div><div class="t">تكاليف جولدن شيلد كيم</div><div class="s">المنتجات • الخامات • المشتريات • المبيعات • المخزون • التشغيل</div></div><button class="btn ghost sm" style="margin-right:auto" onclick="event.stopPropagation();setView('home')">الرئيسية</button><div class="zoomctl" onclick="event.stopPropagation()"><button type="button" onclick="zoomStep(-1)" title="تصغير">أ−</button><button type="button" id="zoomVal" onclick="zoomReset()" title="رجوع ١٠٠٪">١٠٠٪</button><button type="button" onclick="zoomStep(1)" title="تكبير">أ+</button></div></header>
 <div class="tabs noprint" id="tabs">
- <button data-v="prods">منتجات</button>
- <button data-v="mats">خامات</button>
- <button data-v="purch">مشتريات</button>
- <button data-v="sales">مبيعات</button>
- <button data-v="invs">فواتير</button>
- <button data-v="custs">عملاء</button>
- <button data-v="exp">مصاريف</button>
- <button data-v="log">تشغيل</button>
- <button data-v="more">مزيد</button>
+ <button data-v="home"><span class="ar">الرئيسية</span><span class="en">Dashboard</span></button>
+ <button data-v="prods"><span class="ar">منتجات</span><span class="en">Products</span></button>
+ <button data-v="mats"><span class="ar">خامات</span><span class="en">Raw Materials</span></button>
+ <button data-v="purch"><span class="ar">مشتريات</span><span class="en">Purchases</span></button>
+ <button data-v="sales"><span class="ar">مبيعات</span><span class="en">Sales</span></button>
+ <button data-v="invs"><span class="ar">فواتير</span><span class="en">Invoices</span></button>
+ <button data-v="custs"><span class="ar">عملاء</span><span class="en">Customers</span></button>
+ <button data-v="exp"><span class="ar">مصاريف</span><span class="en">Expenses</span></button>
+ <button data-v="log"><span class="ar">تشغيل</span><span class="en">Production</span></button>
+ <button data-v="more"><span class="ar">مزيد</span><span class="en">More</span></button>
 </div>
 <div id="app"></div>
 </div>
@@ -5607,7 +5623,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=121;
+var APP_V=122;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
