@@ -3292,6 +3292,12 @@ function matAvail(mid){
  return {qty:qty,hasOpen:has,openDate:st.openDate||'',buys:buys,used:used,adj:adj,lastAdj:lastAdj};
 }
 function matAvailTxt(a,m){return f2(a.qty)+' '+stkUnit(m)}
+function matAvailCell(m){
+ var a=matAvail(m.id),u=stkUnit(m);
+ return '<b style="font-size:13px">'+f2(a.qty)+' '+u+'</b>'
+  +'<div class="dim" style="font-size:10.5px;line-height:1.3">'+(a.hasOpen&&a.openDate?'آخر جرد '+esc(a.openDate):'بدون جرد افتتاحي')+'</div>'
+  +'<button class="lnk" style="font-size:10.5px" onclick="setView(\'stkmat\',\''+m.id+'\')">تفاصيل</button>';
+}
 function vMats(){
  const log=(S.priceLog||[]).slice(-5).reverse();
  let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها</h2><div class="row" style="gap:6px"><button class="btn dark sm" onclick="setView('stock')">المخزون</button><button class="btn ghost sm" onclick="setView('stk')">ورقة الجرد</button><button class="btn red sm" onclick="addMat()">+ خامة</button></div></div>
@@ -5709,19 +5715,20 @@ function dMats(){
  let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها ('+S.mats.length+')</h2><div class="row" style="gap:8px"><button class="btn dark" onclick="setView(\'stock\')">المخزون</button><button class="btn ghost" onclick="setView(\'stk\')">ورقة الجرد</button><button class="btn ghost" onclick="setView(\'keys\')">مفتاح الشفرات</button><button class="btn ghost" onclick="setView(\'rmlabels\')">لاصقات الخامات</button><button class="btn red" onclick="addMat()">+ خامة</button></div></div>'
   +'<p class="note">غيّر السعر هنا مرة واحدة وتتحدث كل المنتجات. «بالكيلو» = سعر الكجم، «باللتر» = سعر اللتر، «مبلغ ثابت» = تكلفة ثابتة للدفعة (لون، ملح).</p>'
   +'<div class="row" style="margin-top:8px">'+searchBox('qm','بحث باسم الخامة')+'</div></div>';
- h+='<div class="card"><table class="dt" id="qmT"><thead><tr><th>الخامة</th><th style="width:100px">النوع</th><th style="width:120px">السعر المستخدم</th><th style="width:150px">المصدر</th><th style="width:100px">التاريخ</th><th style="width:110px">سعر السوق</th><th style="width:56px"></th><th style="width:40px"></th></tr></thead><tbody>';
+ h+='<div class="card"><table class="dt" id="qmT"><thead><tr><th>الخامة</th><th style="width:100px">النوع</th><th style="width:120px">المتاح</th><th style="width:120px">السعر المستخدم</th><th style="width:150px">المصدر</th><th style="width:100px">التاريخ</th><th style="width:110px">سعر السوق</th><th style="width:56px"></th><th style="width:40px"></th></tr></thead><tbody>';
  S.mats.forEach(function(m){
   const mc=matCost(m);
   h+='<tr data-n="'+esc(String(m.name).toLowerCase())+'"><td><input value="'+esc(m.name)+'" oninput="mEdit(\''+m.id+'\',\'name\',this.value)">'
    +(m.note?'<div class="dim" style="font-size:11.5px;margin-top:3px">'+(m.priceMissing?'<span class="miss">سعر ناقص</span> • ':'')+esc(m.note)+'</div>':'')+'</td>'
    +'<td style="text-align:center"><select onchange="mEdit(\''+m.id+'\',\'type\',this.value)"><option value="kg"'+(m.type==='kg'?' selected':'')+'>كجم</option><option value="L"'+(m.type==='L'?' selected':'')+'>لتر</option><option value="fixed"'+(m.type==='fixed'?' selected':'')+'>ثابت</option></select></td>'
+   +'<td style="text-align:center">'+matAvailCell(m)+'</td>'
    +'<td style="text-align:center">'+((mc.src==='buy'||mc.src==='quote')?'<b style="color:'+srcColor(mc.src)+'">'+f2(mc.price)+' ج</b>':'<input inputmode="decimal" value="'+m.price+'" style="'+(m.priceMissing?'border-color:#b00020;background:#fff5f5':'')+'" onfocus="matFocus(\''+m.id+'\')" onblur="matBlur(\''+m.id+'\')" oninput="mEdit(\''+m.id+'\',\'price\',num(this.value))">')+'</td>'
    +'<td style="color:'+srcColor(mc.src)+';font-weight:700">'+(mc.src==='missing'?MT:esc(mc.label))+'</td>'
    +'<td style="text-align:center" class="dim">'+(mc.date||'—')+'</td>'
    +'<td style="text-align:center" class="dim">'+(m.market?f2(m.market.price):'—')+'</td>'
    +'<td><button class="btn ghost sm" onclick="setView(\'mat\',\''+m.id+'\')">عروض</button></td>'
    +'<td><button class="del" onclick="delMat(\''+m.id+'\')">×</button></td></tr>'
-   +'<tr data-n="'+esc(String(m.name).toLowerCase())+'"><td colspan="8" style="padding:0 10px 10px;border-top:0">'+matPackLine(m)+'</td></tr>'});
+   +'<tr data-n="'+esc(String(m.name).toLowerCase())+'"><td colspan="9" style="padding:0 10px 10px;border-top:0">'+matPackLine(m)+'</td></tr>'});
  h+='</tbody></table></div>';
  h+='<div class="card"><h2>أثر تغيير الأسعار</h2><div id="lastchg">'+lastChgHtml()+'</div>';
  if(log.length>1){h+='<div style="margin-top:8px"><label>آخر التغييرات</label>';
@@ -5861,7 +5868,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=129;
+var APP_V=130;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
