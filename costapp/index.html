@@ -1967,6 +1967,23 @@ function markApproved96(s){
 }
 var itemsFilter='all';
 function setItemsFilter(v){itemsFilter=v;_prodCat='all';render()}
+/* ---------- v134: اعتماد / إلغاء اعتماد المنتج لإنتاج ٢٠٢٧ من شاشة المنتج ---------- */
+function toggleApprove(fid){
+ var f=frm(fid);if(!f)return;
+ if(f.approved27){
+  if(!confirm('تلغي اعتماد «'+f.name+'» لإنتاج ٢٠٢٧؟\nالمنتج هيفضل موجود وتركيبته وأسعاره زي ما هي — بس هيطلع من شريحة «معتمد ٢٠٢٧».'))return;
+  f.approved27=false;
+ }else{
+  f.approved27=true;
+ }
+ save();render();
+}
+function approveBar(f,cls){
+ var on=!!f.approved27;
+ return '<div class="row '+(on?'okbox':'warnbox')+'" style="margin:'+(cls||'10px 0')+';gap:10px;align-items:center;flex-wrap:wrap;font-weight:800">'
+  +(on?'<span>✓ التركيبة معتمدة لإنتاج ٢٠٢٧</span>':'<span>مش معتمدة لإنتاج ٢٠٢٧</span>')
+  +'<button class="btn '+(on?'ghost':'red')+' sm" style="margin-inline-start:auto" onclick="toggleApprove(\''+f.id+'\')">'+(on?'إلغاء الاعتماد':'اعتماد ٢٠٢٧')+'</button></div>';
+}
 /* ---------- v102: جل منظف التواليت الثقيل BTH-704 — تركيبة علاء ٢٥/١٢ (دفعة ١٠٠ كجم) ---------- */
 var TOILET102={
  code:'BTH-704',batch:100,
@@ -3126,7 +3143,7 @@ function vEdit(){
  <div><label>مصدر التركيبة</label><input value="${esc(f.src||'')}" placeholder="كارت تشغيل / ورق التركيبات" oninput="fEdit('src',this.value)"></div></div>
  <div class="grid2" style="margin-top:10px"><div><label>حجم الدفعة (كجم)</label><input inputmode="decimal" value="${f.batchKg}" oninput="fEdit('batchKg',num(this.value),1)"></div>
  <div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div>
- ${f.approved27?'<div class="okbox" style="margin-top:10px;font-weight:800">✓ التركيبة معتمدة لإنتاج ٢٠٢٧</div>':''}</div>
+ ${approveBar(f,'10px 0')}</div>
  <div class="card"><h2>تركيبة المنتج</h2><p class="note">كل خامة وكميتها في الدفعة (${f2(f.batchKg)} كجم). ${f.items.length?('عدد الخامات: '+f.items.length):'التركيبة لسه فاضية.'}</p><div class="remline" id="remLine"></div><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
  f.items.forEach((r,i)=>{const mm=mat(r.mid);
   const unit=mm?(mm.balance?'الباقي':(mm.type==='fixed'?'مرات':(mm.type==='L'?'لتر':'كجم'))):'';
@@ -5701,7 +5718,7 @@ function dEdit(){
   +'<div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="'+f.labour+'" oninput="fEdit(\'labour\',num(this.value),1)"></div>'
   +'<div><label>مصدر التركيبة</label><input value="'+esc(f.src||'')+'" oninput="fEdit(\'src\',this.value)"></div>'
   +'<div><label>الكثافة (كجم/لتر)</label><input inputmode="decimal" value="'+f.density+'" oninput="fEdit(\'density\',num(this.value),1)"></div></div></div>';
- if(f.approved27)h+='<div class="okbox" style="margin-bottom:10px;font-weight:800">✓ التركيبة معتمدة لإنتاج ٢٠٢٧</div>';
+ h+=approveBar(f,'0 0 10px');
  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">تركيبة المنتج ('+f.items.length+')</h2><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div>'
   +'<div class="remline" id="remLine"></div>'
   +'<table class="dt" id="itemsT"><thead><tr><th style="width:32px">#</th><th>الخامة</th><th style="width:96px">الكمية</th><th style="width:86px">الوحدة</th><th style="width:96px">سعر الوحدة</th><th style="width:100px">التكلفة</th><th style="width:40px"></th></tr></thead><tbody>';
@@ -5898,7 +5915,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=133;
+var APP_V=134;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
