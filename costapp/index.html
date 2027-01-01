@@ -2003,6 +2003,57 @@ function qtyTxt(q){
  if(Math.abs(r-Math.round(r))<0.05)r=Math.round(r);
  return fnum(r)+' جم';
 }
+/* ---------- v139: محاذير المنتج — خسارة / هامش ضعيف / سعر ناقص / حجم دفعة / اعتماد ---------- */
+function pctSum(f){
+ var B=num(f.batchKg);if(!(B>0))return null;
+ var s=0,any=false;
+ (f.items||[]).forEach(function(r){
+  var m=mat(r.mid);
+  if(m&&m.balance&&r.bal!==false)return;
+  var p=itemPct(f,r);
+  if(p!=null){s+=p;any=true}
+ });
+ return any?s:null;
+}
+function prodWarns(f){
+ var out=[],c=calc(f);
+ if(!f.items||!f.items.length){out.push({lvl:'warn',ic:'⚠',t:MT+' تركيبة — مفيش مكوّنات'});return out}
+ var sell=isNum(f.sellPerL)?num(f.sellPerL):null;
+ var cost=(c.costLTotal!=null)?num(c.costLTotal):null;
+ if(sell!=null&&cost!=null&&sell<cost)out.push({lvl:'bad',ic:'⛔',t:'خسارة: سعر البيع أقل من التكلفة بـ '+f2(cost-sell)+' ج'});
+ if(sell!=null&&sell>0&&cost!=null&&sell>=cost){
+  var mg=(sell-cost)/sell*100;
+  if(mg<15)out.push({lvl:'warn',ic:'⚠',t:'هامش ضعيف: '+(Math.round(mg*10)/10)+'٪'});
+ }
+ if(c.missMats&&c.missMats.length)out.push({lvl:'warn',ic:'⚠',t:'التكلفة ناقصة: سعر ('+c.missMats.join('، ')+') مش محدد'});
+ var ps=pctSum(f);
+ if(ps!=null&&(ps>1.5||ps<0.5))out.push({lvl:'warn',ic:'⚠',t:'راجع حجم الدفعة — مجموع نسب البنود '+Math.round(ps*100)+'٪'});
+ if(!f.approved27)out.push({lvl:'info',ic:'ℹ',t:'التركيبة مش معتمدة ٢٠٢٧'});
+ return out;
+}
+function prodWarnBox(f){
+ var w=prodWarns(f);
+ if(!w.length)return '';
+ var bad=w.filter(function(x){return x.lvl==='bad'});
+ var warn=w.filter(function(x){return x.lvl==='warn'});
+ var info=w.filter(function(x){return x.lvl==='info'});
+ var bg=bad.length?'#fdecec':(warn.length?'#fff7e0':'#f4f4f5');
+ var bd=bad.length?'#f3b4b4':(warn.length?'#f0dfa8':'#e3e3e6');
+ var h='<div style="margin:0 0 10px;padding:8px 10px;border:1px solid '+bd+';background:'+bg+';border-radius:10px">';
+ w.forEach(function(x){
+  var col=x.lvl==='bad'?'#b00020':(x.lvl==='warn'?'#8a5a00':'#555');
+  h+='<div style="display:flex;gap:6px;align-items:flex-start;font-size:12.5px;font-weight:800;color:'+col+';line-height:1.5;padding:1px 0"><span style="flex:none">'+x.ic+'</span><span>'+esc(x.t)+'</span></div>';
+ });
+ return h+'</div>';
+}
+function prodWarnBadge(f){
+ var w=prodWarns(f).filter(function(x){return x.lvl!=='info'});
+ if(!w.length)return '';
+ var bad=w.filter(function(x){return x.lvl==='bad'}).length;
+ var bg=bad?'#b00020':'#f0a800';
+ var txt=bad?('⛔ خسارة'):('⚠ '+(w.length>1?w.length:''))
+ return ' <span title="'+esc(w.map(function(x){return x.t}).join(' | '))+'" style="font-size:10.5px;font-weight:800;color:#fff;background:'+bg+';border-radius:6px;padding:2px 6px;white-space:nowrap">'+txt+'</span>';
+}
 function itemPct(f,r){
  if(!f||!r)return null;
  var B=num(f.batchKg);
@@ -3143,7 +3194,7 @@ function vProds(){
    const fg=fgAvailTxt(f.id);
    h+=`<div class="pcard" data-pc="${esc(k)}" data-ps="${esc(normAr(String(f.name||'')+' '+String(f.code||'')))}" style="padding:9px 10px">
    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap">
-    <span class="row" style="flex:1;min-width:0;gap:6px;align-items:center;flex-wrap:wrap"><b class="nm">${esc(f.name)}</b>${f.approved27?'<span style="font-size:10.5px;font-weight:800;color:#fff;background:#b00020;border-radius:6px;padding:2px 6px;white-space:nowrap">معتمد ٢٠٢٧</span>':''}</span>
+    <span class="row" style="flex:1;min-width:0;gap:6px;align-items:center;flex-wrap:wrap"><b class="nm">${esc(f.name)}</b>${f.approved27?'<span style="font-size:10.5px;font-weight:800;color:#fff;background:#b00020;border-radius:6px;padding:2px 6px;white-space:nowrap">معتمد ٢٠٢٧</span>':''}${prodWarnBadge(f)}</span>
     <span style="flex:none;font-size:13px;font-weight:800">${sell}</span>
     <button class="btn red sm" style="flex:none" onclick="setView('edit','${f.id}')">التركيبة</button></div>
    <div class="sub" style="margin-top:3px">${c.incomplete?MT+' تركيبة — ادخل المكوّنات':costLine(c)}${fg?' • <b style="color:#0a7a2f">متاح '+fg+'</b>':''}</div></div>`;
@@ -3223,7 +3274,7 @@ function vEdit(){
  <div><label>مصدر التركيبة</label><input value="${esc(f.src||'')}" placeholder="كارت تشغيل / ورق التركيبات" oninput="fEdit('src',this.value)"></div></div>
  <div class="grid2" style="margin-top:10px"><div><label>حجم الدفعة (كجم) — الكميات بتتحول لوحدها</label><input inputmode="decimal" value="${f.batchKg}" oninput="fEdit('batchKg',num(this.value),1)"></div>
  <div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div>
- ${approveBar(f,'10px 0')}</div>
+ ${prodWarnBox(f)}${approveBar(f,'10px 0')}</div>
  <div class="card"><h2>تركيبة المنتج</h2><p class="note">كل خامة وكميتها في الدفعة (${f2(f.batchKg)} كجم). ${f.items.length?('عدد الخامات: '+f.items.length):'التركيبة لسه فاضية.'}</p><div class="remline" id="remLine"></div><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
  f.items.forEach((r,i)=>{const mm=mat(r.mid);
   const unit=mm?(mm.balance?'الباقي':(mm.type==='fixed'?'مرات':(mm.type==='L'?'لتر':'كجم'))):'';
@@ -5779,7 +5830,7 @@ function dProds(){
    const pr=c.profitL==null?MISS:'<span style="color:'+(c.profitL<0?'#b00020':'#0a7a2f')+';font-weight:800">'+fnum(c.profitL)+'</span>';
    const note=c.incomplete?MT+' تركيبة':(c.missMats.length?'سعر ناقص: '+c.missMats.map(esc).join('، '):'');
    const fg=fgAvailTxt(f.id);
-   h+='<tr data-pc="'+esc(k)+'" data-ps="'+esc(normAr(String(f.name||'')+' '+String(f.code||'')))+'" data-n="'+esc((f.name+' '+(f.code||'')).toLowerCase())+'"><td>'+dn+'</td><td><b>'+esc(f.name)+'</b>'+(f.approved27?' <span style="font-size:10.5px;font-weight:800;color:#fff;background:#b00020;border-radius:6px;padding:2px 6px;white-space:nowrap">معتمد ٢٠٢٧</span>':'')+(fg?' <span style="font-size:10.5px;font-weight:800;color:#0a7a2f;background:#eaf7ee;border-radius:6px;padding:2px 6px;white-space:nowrap">متاح '+fg+'</span>':'')+'</td>'
+   h+='<tr data-pc="'+esc(k)+'" data-ps="'+esc(normAr(String(f.name||'')+' '+String(f.code||'')))+'" data-n="'+esc((f.name+' '+(f.code||'')).toLowerCase())+'"><td>'+dn+'</td><td><b>'+esc(f.name)+'</b>'+(f.approved27?' <span style="font-size:10.5px;font-weight:800;color:#fff;background:#b00020;border-radius:6px;padding:2px 6px;white-space:nowrap">معتمد ٢٠٢٧</span>':'')+(fg?' <span style="font-size:10.5px;font-weight:800;color:#0a7a2f;background:#eaf7ee;border-radius:6px;padding:2px 6px;white-space:nowrap">متاح '+fg+'</span>':'')+prodWarnBadge(f)+'</td>'
     +'<td style="direction:ltr;text-align:center">'+esc(f.code||'—')+'</td>'
     +'<td style="text-align:center">'+(f.batchKg?f2(f.batchKg):MT)+'</td>'
     +'<td style="text-align:center;font-weight:800">'+(c.incomplete?MT:f2(c.costLTotal)+' ج')+'</td>'
@@ -5803,6 +5854,7 @@ function dEdit(){
   +'<div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="'+f.labour+'" oninput="fEdit(\'labour\',num(this.value),1)"></div>'
   +'<div><label>مصدر التركيبة</label><input value="'+esc(f.src||'')+'" oninput="fEdit(\'src\',this.value)"></div>'
   +'<div><label>الكثافة (كجم/لتر)</label><input inputmode="decimal" value="'+f.density+'" oninput="fEdit(\'density\',num(this.value),1)"></div></div></div>';
+ h+=prodWarnBox(f);
  h+=approveBar(f,'0 0 10px');
  h+='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">تركيبة المنتج ('+f.items.length+')</h2><button class="btn ghost sm" onclick="addItem()">+ إضافة خامة</button></div>'
   +'<div class="remline" id="remLine"></div>'
@@ -6001,7 +6053,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=138;
+var APP_V=139;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
