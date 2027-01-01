@@ -182,11 +182,12 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
 .fcard table.fcmeta{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:12.5px}
 .fcard table.fcmeta td{border:1px solid #d8dadd;padding:5px 7px}
 .fcard .fcsec{margin:12px 0 5px;font-weight:800;font-size:13.5px;color:#ed1c24;border-bottom:1px solid #f0c9cb;padding-bottom:3px}
-.fcard table.fct{width:100%;border-collapse:collapse;font-size:12.5px}
-.fcard table.fct th{background:#ed1c24;color:#fff;font-weight:700;padding:5px 6px;border:1px solid #ed1c24;font-size:12px}
+.fcard table.fct{width:100%;border-collapse:collapse;font-size:13.5px}
+.fcard table.fct th{background:#ed1c24;color:#fff;font-weight:800;padding:6px 6px;border:1px solid #ed1c24;font-size:12.5px}
 .fcard table.fct td{border:1px solid #cfd2d6;padding:5px 6px;height:26px}
-.fcard table.fct td.nm{font-weight:700}
+.fcard table.fct td.nm{font-weight:800;color:#111}
 .fcard table.fct td.ref{color:#8a8f96}
+.fcard table.fct td.qty{color:#111;font-weight:800;font-size:14px}
 .fcard table.fct td.blank{background:#fff}
 .fcard table.fct td.box{text-align:center;font-size:15px}
 .fcard .fclines .ln{border-bottom:1px solid #cfd2d6;height:26px}
@@ -198,7 +199,7 @@ input.dirty{border-color:#b00020!important;background:#fff5f5!important}
 .fcard .fcsig>div b{display:block;font-size:12.5px;color:#111;margin-top:2px}
 .fcard .nocode{color:#b00020;font-weight:800}
 .fcard .fcfoot{margin-top:10px;border-top:1px solid #ddd;padding-top:5px;font-size:10.5px;color:#666;text-align:center}
-@media print{.fcard{font-size:10.5px;line-height:1.35}.fcard.prod{font-size:13px}.fcard.prod table.fct td{height:24px}.fcard.prod .fcsec{font-size:13px}.fcard.prod .fcti{font-size:22px}.fcard.prod table.fct th{font-size:12px}.fcard .fcti{font-size:17px}.fcard .fcco{font-size:10px}.fcard .fcref{font-size:10px}.fcard .fchd img{height:40px}.fcard .fcbn b{font-size:15px}.fcard .fcbn{padding:3px 10px}.fcard table.fcmeta{margin:5px 0 2px;font-size:10.5px}.fcard table.fcmeta td{padding:3px 5px}.fcard .fcsec{margin:4px 0 2px;font-size:11px;padding-bottom:2px}.fcard table.fct{font-size:10.5px}.fcard table.fct th{padding:2px 4px;font-size:10px}.fcard table.fct td{height:16px;padding:1px 4px}.fcard table.fct td.box{font-size:12px}.fcard .fclines .ln{height:14px}.fcard .fcdec{margin:3px 0;font-size:11px}.fcard .fcsig{margin-top:4px;gap:10px}.fcard .fcsig>div{min-height:24px;font-size:10px;padding-top:2px}.fcard .fcfoot{margin-top:5px;padding-top:3px;font-size:9px}}
+@media print{.fcard{font-size:10.5px;line-height:1.35}.fcard.prod{font-size:13px}.fcard.prod table.fct td{height:24px}.fcard.prod .fcsec{font-size:13px}.fcard.prod .fcti{font-size:22px}.fcard.prod table.fct th{font-size:12px}.fcard .fcti{font-size:17px}.fcard .fcco{font-size:10px}.fcard .fcref{font-size:10px}.fcard .fchd img{height:40px}.fcard .fcbn b{font-size:15px}.fcard .fcbn{padding:3px 10px}.fcard table.fcmeta{margin:5px 0 2px;font-size:10.5px}.fcard table.fcmeta td{padding:3px 5px}.fcard .fcsec{margin:4px 0 2px;font-size:11px;padding-bottom:2px}.fcard table.fct{font-size:12.5px}.fcard table.fct th{padding:3px 4px;font-size:11.5px}.fcard table.fct td{height:20px;padding:2px 4px}.fcard table.fct td.qty{font-size:13px}.fcard table.fct td.nm{color:#000}.fcard table.fct td.box{font-size:12px}.fcard .fclines .ln{height:14px}.fcard .fcdec{margin:3px 0;font-size:11px}.fcard .fcsig{margin-top:4px;gap:10px}.fcard .fcsig>div{min-height:24px;font-size:10px;padding-top:2px}.fcard .fcfoot{margin-top:5px;padding-top:3px;font-size:9px}}
 </style>
 
 
@@ -1991,6 +1992,17 @@ function toggleApprove(fid){
  save();render();
 }
 /* ---------- v136: نسب البنود (pct) — الكمية = النسبة × حجم الدفعة، أوتوماتيك ---------- */
+/* ---------- v138: كارت التشغيل — الكميات الصغيرة بالجرام + خط أوضح ---------- */
+function qtyTxt(q){
+ var v=num(q);
+ if(!isFinite(v))return '—';
+ if(Math.abs(v)>=1)return f3(v);
+ var g=v*1000;
+ if(!isFinite(g))return f3(v);
+ var r=Math.round(g*10)/10;
+ if(Math.abs(r-Math.round(r))<0.05)r=Math.round(r);
+ return fnum(r)+' جم';
+}
 function itemPct(f,r){
  if(!f||!r)return null;
  var B=num(f.batchKg);
@@ -2038,6 +2050,8 @@ function syncItemInputs(f){
   if(q&&document.activeElement!==q)q.value=r.qty;
   var w=document.getElementById('w_'+r.id);
   if(w&&document.activeElement!==w)w.value=(r.wkg==null?'':r.wkg);
+  var g=document.getElementById('g_'+r.id);
+  if(g)g.textContent=(num(r.qty)<1&&num(r.qty)>0?('≈ '+qtyTxt(r.qty)):'');
   var pc=document.getElementById('pc_'+r.id);
   if(pc)pc.textContent=pctTxt(itemPct(f,r));
   var pc2=document.getElementById('pcm_'+r.id);
@@ -3221,7 +3235,7 @@ function vEdit(){
     ${mm&&mm.balance?`<label class="chk" style="flex:none;margin:0;font-size:11px"><input type="checkbox" ${r.bal===false?'':'checked'} onchange="iEdit('${r.id}','bal',this.checked)">الباقي</label>`:''}
     ${mm&&mm.type==='fixed'?`<input inputmode="decimal" title="وزن بالكيلو (اختياري)" style="width:52px;flex:none;padding:8px 2px;font-size:12.5px;text-align:center" placeholder="كجم" value="${r.wkg==null?'':r.wkg}" oninput="iEdit('${r.id}','wkg',this.value===''?null:num(this.value))">`:unitSelect(r,mm)}
     <button class="del" onclick="delItem('${r.id}')">×</button></div>
-   <div class="sub"><button class="lnk" onclick="toggleNote('${r.id}')">ملاحظة / تأكيد ⚠</button><button class="lnk" onclick="askRowPrice('${r.id}')">تعديل سعر الخامة</button><span class="costcell" id="c_${r.id}"></span><span class="dim" style="font-size:11px">٪ الدفعة: <b id="pcm_${r.id}">${pctTxt(itemPct(f,r))}</b></span></div>
+   <div class="sub"><button class="lnk" onclick="toggleNote('${r.id}')">ملاحظة / تأكيد ⚠</button><button class="lnk" onclick="askRowPrice('${r.id}')">تعديل سعر الخامة</button><span class="costcell" id="c_${r.id}"></span><span class="dim" style="font-size:11px">٪ الدفعة: <b id="pcm_${r.id}">${pctTxt(itemPct(f,r))}</b></span>${num(r.qty)<1&&num(r.qty)>0?`<span class="dim" style="font-size:11px" id="g_${r.id}">≈ ${qtyTxt(r.qty)}</span>`:''}</div>
    <div id="n_${r.id}" class="${open?'':'hide'}"><input style="padding:5px 8px;font-size:12.5px;margin-bottom:4px" placeholder="ملاحظة (اختياري)" value="${esc(r.note)}" oninput="iEdit('${r.id}','note',this.value)">
    <label class="chk"><input type="checkbox" ${r.flag?'checked':''} onchange="iEdit('${r.id}','flag',this.checked,1)">غير مؤكد ⚠</label></div>
   </div>`});
@@ -3869,10 +3883,10 @@ function vProdCard(fid){
   var m=x.m||mat(x.r.mid);
   var qtxt,un;
   var _isBal=!!(m&&m.balance)&&x.r.bal!==false;
-  if((m&&m.type==='fixed')||x.r.type==='fixed'){qtxt=(isNum(x.r.wkg)?f3(num(x.r.wkg)):'1');un=(isNum(x.r.wkg)?(x.r.wu||'كجم'):'دفعة')}
-  else {qtxt=(_isBal?'الباقي':f3(num(x.q)))+'';un=_isBal?'كجم':stkUnit(m);}
+  if((m&&m.type==='fixed')||x.r.type==='fixed'){qtxt=(isNum(x.r.wkg)?qtyTxt(x.r.wkg):'1');un=(isNum(x.r.wkg)?(x.r.wu||'كجم'):'دفعة')}
+  else {qtxt=(_isBal?'الباقي':qtyTxt(x.q))+'';un=_isBal?'كجم':stkUnit(m);}
   var pct=tot?Math.round(num(x.q)/tot*1000)/10:null;
-  h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?rmCodeOf(x.r):(x.r.name||(m&&m.name)||''))+'</td><td class="ref">'+qtxt+'</td><td class="ref">'+(_isBal?'—':pctTxt(itemPct(f,x.r)))+'</td><td class="ref">'+un+'</td></tr>';
+  h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?rmCodeOf(x.r):(x.r.name||(m&&m.name)||''))+'</td><td class="qty">'+qtxt+'</td><td class="ref">'+(_isBal?'—':pctTxt(itemPct(f,x.r)))+'</td><td class="ref">'+un+'</td></tr>';
  });
  if(!rows.length&&f.pending)h+='<tr><td colspan="5" class="ref">'+esc(f.pending)+'</td></tr>';
  h+='</table>';
@@ -5800,7 +5814,7 @@ function dEdit(){
   const unit=mm?(mm.balance?'الباقي':(mm.type==='fixed'?'مرات':(mm.type==='L'?'لتر':'كجم'))):'';
   h+='<tr><td>'+(i+1)+'</td><td>'+matSelHTML(r.id)
    +'<input style="margin-top:4px;font-size:11.5px;padding:4px 6px" placeholder="ملاحظة" value="'+esc(r.note||'')+'" oninput="iEdit(\''+r.id+'\',\'note\',this.value)"></td>'
-   +'<td><input inputmode="decimal" id="q_'+r.id+'" value="'+r.qty+'" oninput="iEdit(\''+r.id+'\',\'qty\',num(this.value))"></td>'
+   +'<td><input inputmode="decimal" id="q_'+r.id+'" value="'+r.qty+'" oninput="iEdit(\''+r.id+'\',\'qty\',num(this.value))"><div class="dim" style="font-size:10.5px;margin-top:2px" id="g_'+r.id+'">'+(num(r.qty)<1&&num(r.qty)>0?('≈ '+qtyTxt(r.qty)):'')+'</div></td>'
    +'<td style="text-align:center;font-weight:800;color:#555" id="pc_'+r.id+'">'+pctTxt(itemPct(f,r))+'</td>'
    +'<td style="text-align:center">'+(mm&&mm.balance?'<label class="chk" style="justify-content:center"><input type="checkbox" '+(r.bal===false?'':'checked')+' onchange="iEdit(\''+r.id+'\',\'bal\',this.checked)">الباقي</label>'
      :(mm&&mm.type==='fixed'?'<input inputmode="decimal" id="w_'+r.id+'" placeholder="كجم" value="'+(r.wkg==null?'':r.wkg)+'" oninput="iEdit(\''+r.id+'\',\'wkg\',this.value===\'\'?null:num(this.value))">':unitSelect(r,mm)))+'</td>'
@@ -5987,7 +6001,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=137;
+var APP_V=138;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
