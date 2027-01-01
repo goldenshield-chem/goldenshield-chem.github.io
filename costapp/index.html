@@ -1978,6 +1978,35 @@ function toggleApprove(fid){
  }
  save();render();
 }
+/* ---------- v135: تحجيم الدفعة — تحويل كل كميات البنود بنسبة الحجم الجديد ---------- */
+function smartRound(q){
+ if(!isFinite(q))return 0;
+ var a=Math.abs(q),r;
+ if(a>=100)r=Math.round(q*10)/10;
+ else if(a>=10)r=Math.round(q*100)/100;
+ else if(a>=1)r=Math.round(q*1000)/1000;
+ else r=Math.round(q*10000)/10000;
+ return r;
+}
+function scaleBatch(fid){
+ var f=frm(fid);if(!f)return;
+ var old=num(f.batchKg);
+ if(!(old>0)){alert('حجم الدفعة الحالي صفر أو فاضي — اكتب حجم دفعة صحيح الأول وبعدها استخدم الزرار.');return}
+ var v=prompt('حجم الدفعة الجديد (كجم) — الحالي '+fnum(old)+' كجم',String(old));
+ if(v===null)return;
+ var nw=num(v);
+ if(!(nw>0)){alert('اكتب رقم أكبر من صفر.');return}
+ if(Math.abs(nw-old)<1e-9){alert('نفس الحجم — مفيش تغيير.');return}
+ var ratio=nw/old;
+ if(!confirm('هتحوّل كل الكميات من '+fnum(old)+' كجم لـ '+fnum(nw)+' كجم؟\n\nكل بند هيتضرب في '+f3(ratio)+' — بعد الموافقة بس التركيبة هتتغير، وهتتسجل كإصدار جديد.'))return;
+ (f.items||[]).forEach(function(r){
+  r.qty=smartRound(num(r.qty)*ratio);
+  if(isNum(r.wkg))r.wkg=smartRound(num(r.wkg)*ratio);
+ });
+ f.batchKg=nw;
+ try{fBump(f)}catch(e){}
+ save();render();
+}
 function approveBar(f,cls){
  var on=!!f.approved27;
  return '<div class="row '+(on?'okbox':'warnbox')+'" style="margin:'+(cls||'10px 0')+';gap:10px;align-items:center;flex-wrap:wrap;font-weight:800">'
@@ -3141,7 +3170,7 @@ function vEdit(){
  <div style="margin-top:10px"><label>اسم المنتج</label><input value="${esc(f.name)}" oninput="fEdit('name',this.value)"></div>
  <div class="grid2" style="margin-top:10px"><div><label>كود المنتج (اختياري)</label><input value="${esc(f.code||'')}" placeholder="مثال: P-001" oninput="fEdit('code',this.value)"></div>
  <div><label>مصدر التركيبة</label><input value="${esc(f.src||'')}" placeholder="كارت تشغيل / ورق التركيبات" oninput="fEdit('src',this.value)"></div></div>
- <div class="grid2" style="margin-top:10px"><div><label>حجم الدفعة (كجم)</label><input inputmode="decimal" value="${f.batchKg}" oninput="fEdit('batchKg',num(this.value),1)"></div>
+ <div class="grid2" style="margin-top:10px"><div><label>حجم الدفعة (كجم)</label><div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center"><input inputmode="decimal" value="${f.batchKg}" oninput="fEdit('batchKg',num(this.value),1)"><button class="btn dark sm" style="flex:none" onclick="scaleBatch('${f.id}')">حجّم الدفعة</button></div></div>
  <div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div>
  ${approveBar(f,'10px 0')}</div>
  <div class="card"><h2>تركيبة المنتج</h2><p class="note">كل خامة وكميتها في الدفعة (${f2(f.batchKg)} كجم). ${f.items.length?('عدد الخامات: '+f.items.length):'التركيبة لسه فاضية.'}</p><div class="remline" id="remLine"></div><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
@@ -5714,7 +5743,7 @@ function dEdit(){
   +'<div class="grid4" style="margin-top:12px">'
   +'<div><label>اسم المنتج</label><input value="'+esc(f.name)+'" oninput="fEdit(\'name\',this.value)"></div>'
   +'<div><label>الكود</label><input value="'+esc(f.code||'')+'" placeholder="P-001" oninput="fEdit(\'code\',this.value)"></div>'
-  +'<div><label>حجم الدفعة (كجم)</label><input inputmode="decimal" value="'+f.batchKg+'" oninput="fEdit(\'batchKg\',num(this.value),1)"></div>'
+  +'<div><label>حجم الدفعة (كجم)</label><div class="row" style="gap:6px;flex-wrap:nowrap;align-items:center"><input inputmode="decimal" value="'+f.batchKg+'" oninput="fEdit(\'batchKg\',num(this.value),1)"><button class="btn dark sm" style="flex:none" onclick="scaleBatch(\''+f.id+'\')">حجّم الدفعة</button></div></div>'
   +'<div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="'+f.labour+'" oninput="fEdit(\'labour\',num(this.value),1)"></div>'
   +'<div><label>مصدر التركيبة</label><input value="'+esc(f.src||'')+'" oninput="fEdit(\'src\',this.value)"></div>'
   +'<div><label>الكثافة (كجم/لتر)</label><input inputmode="decimal" value="'+f.density+'" oninput="fEdit(\'density\',num(this.value),1)"></div></div></div>';
@@ -5915,7 +5944,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=134;
+var APP_V=135;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
