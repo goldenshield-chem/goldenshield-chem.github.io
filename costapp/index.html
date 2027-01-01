@@ -1110,7 +1110,48 @@ function applyCodeV2(s){
  return ch;
 }
 
+/* ---------- v141: tombstones — المحذوف ما يرجعش مع أي ترقية ---------- */
+function tomb(s){
+ s.deleted=(s.deleted&&typeof s.deleted==='object')?s.deleted:{};
+ var d=s.deleted;
+ ['forms','mats','codes','names','matCodes'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
+ return d;
+}
+function tombHas(s,kind,val){var d=tomb(s);var v=(val==null?'':String(val).trim());return !!v&&d[kind].indexOf(v)>=0}
+function tombAdd(s,kind,val){var d=tomb(s);var v=(val==null?'':String(val).trim());if(!v)return false;if(d[kind].indexOf(v)>=0)return false;d[kind].push(v);return true}
+function tombDrop(s,kind,val){var d=tomb(s);var v=(val==null?'':String(val).trim());var i=d[kind].indexOf(v);if(i<0)return false;d[kind].splice(i,1);return true}
+function formDead(s,f){
+ if(!f)return true;
+ if(tombHas(s,'forms',f.id))return true;
+ if(f.code&&tombHas(s,'codes',f.code))return true;
+ /* قاعدة الاسم بتشتغل بس على منتج بدون كود وبدون بنود (عشان ما نمسحش منتج شغال بالغلط) */
+ if(!f.code&&!(f.items&&f.items.length)&&f.name&&tombHas(s,'names',f.name))return true;
+ return false;
+}
+function matDead(s,m){
+ if(!m)return true;
+ if(tombHas(s,'mats',m.id))return true;
+ if(m.code&&tombHas(s,'matCodes',m.code))return true;
+ return false;
+}
+function tombMarkForm(s,f){if(!f)return;tombAdd(s,'forms',f.id);if(f.code)tombAdd(s,'codes',f.code);if(f.name&&String(f.name).trim()!=='منتج جديد')tombAdd(s,'names',f.name)}
+function tombMarkMat(s,m){if(!m)return;tombAdd(s,'mats',m.id);if(m.code)tombAdd(s,'matCodes',m.code)}
+/* أي حاجة موجودة فعليًا في البيانات بتتشال من قايمة المحذوف (علاء رجّعها بنفسه) */
+function tombReconcile(s){
+ var ch=false;
+ (s.forms||[]).forEach(function(f){if(tombDrop(s,'forms',f.id))ch=true;if(f.code&&tombDrop(s,'codes',f.code))ch=true;if(f.name&&tombDrop(s,'names',f.name))ch=true});
+ (s.mats||[]).forEach(function(m){if(tombDrop(s,'mats',m.id))ch=true;if(m.code&&tombDrop(s,'matCodes',m.code))ch=true});
+ return ch;
+}
+/* الحارس النهائي: أي seed/ترقية ضافت حاجة محذوفة، بتتشال في آخر migrate */
+function tombSweep(s){
+ var f0=(s.forms||[]).length,m0=(s.mats||[]).length;
+ s.forms=(s.forms||[]).filter(function(f){return !formDead(s,f)});
+ s.mats=(s.mats||[]).filter(function(m){return !matDead(s,m)});
+ return (s.forms.length!==f0||s.mats.length!==m0);
+}
 function migrate(s){
+ tomb(s);
  let ch=false;
  if(!s.exp){s.exp=[];ch=true}
  if(!s.months){s.months={};ch=true}
@@ -1608,6 +1649,12 @@ function migrate(s){
   if(_d105&&!_d105.approved27){_d105.approved27=true;ch=true}
   s.v=131;ch=true;
  }
+ if(!(s.v>=141)){
+  /* v141: قايمة المحذوفات (tombstones) — أي تركيبة/خامة حذفها علاء ما ترجعش مع الترقية */
+  tomb(s);
+  if(tombSweep(s))ch=true;
+  s.v=141;ch=true;
+ }
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -1999,8 +2046,8 @@ function qtyTxt(q){
  if(Math.abs(v)>=1)return f3(v);
  var g=v*1000;
  if(!isFinite(g))return f3(v);
- var r=Math.round(g*10)/10;
- if(Math.abs(r-Math.round(r))<0.05)r=Math.round(r);
+ /* v141: الجرام بيتقرب لعدد صحيح (أسهل للعامل) — وأقل من ١٠ جم يفضل بمنزلة عشرية */
+ var r=(Math.abs(g)>=10)?Math.round(g):Math.round(g*10)/10;
  return fnum(r)+' جم';
 }
 /* ---------- v139/v140: محاذير المنتج + مفتاح ألوان ---------- */
@@ -2200,9 +2247,11 @@ function ensureMat108(s,id,name,note){
 }
 function seedRustOven108(s){
  var ch=false;
+ if(tombHas(s,'codes','SPE-1305')&&tombHas(s,'codes','DGR-805'))return false;
  if(ensureMat108(s,'m_oxalic','حمض أوكزاليك (أوكساليك أسيد)','سعر ناقص — محتاج سعر علاء'))ch=true;
  if(ensureMat108(s,'m_np20','NP-20 (نونيل فينول ٢٠ مول)','الكمية ٢٠ كجم — محتاجة تأكيد علاء • سعر ناقص'))ch=true;
  function mk(cfg){
+  if(tombHas(s,'codes',cfg.code))return false;
   if((s.forms||[]).some(function(x){return x.code===cfg.code}))return false;
   var f=emptyProduct(cfg.name,null,false);
   f.code=cfg.code;f.unit='kg';f.batchKg=cfg.batch;f.density=cfg.density;
@@ -2230,6 +2279,7 @@ var GLASS109={code:'GLS-605',name:'ملمع زجاج — تركيبة ٢ (٢٠٠
  warn:['النشادر ٣٠٪ مش داخلة التركيبة (قرار علاء ٢٦/١٢ — «هنطلعها بره»)','سعر العطر ناقص','الكثافة مفترضة ١ — لو مختلفة التكلفة/لتر تتغير'],
  src:'تركيبة علاء — ٢٦/١٢/٢٠٢٦'};
 function seedGlass109(s){
+ if(tombHas(s,'codes',GLASS109.code))return false;
  if((s.forms||[]).some(function(x){return x.code===GLASS109.code}))return false;
  var f=emptyProduct(GLASS109.name,null,false);
  f.code=GLASS109.code;f.unit='kg';f.batchKg=GLASS109.batch;f.density=GLASS109.density;
@@ -2282,6 +2332,7 @@ function seedPersilSteps115(s){
 }
 /* ---------- v116: برسيل جل معتمد لإنتاج ٢٠٢٧ (زي باقي التركيبات المعتمدة) ---------- */
 function approvePersil116(s){
+ if(tombHas(s,'codes','LAU-201'))return false;
  var f=(s.forms||[]).filter(function(x){return x&&(x.id==='f_persil'||x.code==='LAU-201')})[0];
  if(!f||f.approved27===true)return false;
  f.approved27=true;
@@ -2289,6 +2340,7 @@ function approvePersil116(s){
 }
 /* ---------- v118: منتج جديد — صابون عالي الجودة أوسال (السعودية) ٢٩/١٢ ---------- */
 function seedOsal118(s){
+ if(tombHas(s,'codes','SO-OS-1000'))return false;
  if((s.forms||[]).some(function(f){return f&&f.code==='SO-OS-1000'}))return false;
  var it=[
   {id:'oa118a',mid:'m_tylose',qty:2,u:'kg',flag:false,note:''},
@@ -2313,6 +2365,7 @@ function seedOsal118(s){
 }
 /* ---------- v119: منتج جديد — هاند ووش تصدير السعودية أوسال ٢٩/١٢ ---------- */
 function seedOsal119(s){
+ if(tombHas(s,'codes','HW-OS-1000'))return false;
  if((s.forms||[]).some(function(f){return f&&f.code==='HW-OS-1000'}))return false;
  var it=[
   {id:'oa119a',mid:'m_texa',qty:125,u:'kg',flag:false,note:''},
@@ -3337,6 +3390,8 @@ function vEdit(){
  return h;
 }
 function fEdit(k,v,re){const f=frm(editId);if(!f)return;
+ if(k==='code')tombDrop(S,'codes',v);
+ if(k==='name')tombDrop(S,'names',v);
  if(k==='batchKg'){f[k]=v;applyBatchPct(f);syncItemInputs(f)}
  else f[k]=v;
  save();if(re)refreshSum()}
@@ -3373,7 +3428,7 @@ function applyMatPrice(mid,val){
 }
 function addItem(){const f=frm(editId);f.items.push({id:uid(),mid:S.mats[0]?S.mats[0].id:'',qty:0,u:'',flag:false,note:''});fBump(f);save();render()}
 function dupForm(id){const f=JSON.parse(JSON.stringify(frm(id)));f.id='f_'+uid();f.name+=' (نسخة)';f.items.forEach(r=>r.id=uid());S.forms.push(f);save();setView('edit',f.id)}
-function delForm(id){if(!confirm('حذف المنتج؟ سجل التشغيل القديم يفضل محفوظ.'))return;S.forms=S.forms.filter(f=>f.id!==id);save();setView('prods')}
+function delForm(id){if(!confirm('حذف المنتج؟ سجل التشغيل القديم يفضل محفوظ.'))return;var _df=(S.forms||[]).filter(x=>x.id===id)[0];tombMarkForm(S,_df);S.forms=S.forms.filter(f=>f.id!==id);save();setView('prods')}
 function rowSumKg(f){
  var sum=0;
  (f.items||[]).forEach(function(r){var m=mat(r.mid);if(!m)return;if(m.balance&&r.bal!==false)return;sum+=qBase(r,m)});
@@ -3605,10 +3660,11 @@ function matBlur(id){
  }
  _mPrev=null;
 }
-function addMat(){S.mats.push({id:'m_'+uid(),name:'خامة جديدة',price:0,type:'kg',note:'',updatedAt:null});assignMatCodes(S);save();render()}
+function addMat(){var _nm={id:'m_'+uid(),name:'خامة جديدة',price:0,type:'kg',note:'',updatedAt:null};S.mats.push(_nm);tombDrop(S,'mats',_nm.id);assignMatCodes(S);tombDrop(S,'matCodes',_nm.code);save();render()}
 function delMat(id){const used=S.forms.filter(f=>f.items.some(r=>r.mid===id));
  if(used.length&&!confirm('الخامة مستخدمة في: '+used.map(f=>f.name).join('، ')+'. حذفها يشيلها من المنتجات. متأكد؟'))return;
  if(!used.length&&!confirm('حذف الخامة؟'))return;
+ var _dm=(S.mats||[]).filter(x=>x.id===id)[0];tombMarkMat(S,_dm);
  S.mats=S.mats.filter(m=>m.id!==id);S.forms.forEach(f=>f.items=f.items.filter(r=>r.mid!==id));save();render()}
 
 /* ---------- أثر تغيير سعر خامة ---------- */
@@ -3962,6 +4018,7 @@ function vProdCard(fid){
   var _isBal=!!(m&&m.balance)&&x.r.bal!==false;
   if((m&&m.type==='fixed')||x.r.type==='fixed'){qtxt=(isNum(x.r.wkg)?qtyTxt(x.r.wkg):'1');un=(isNum(x.r.wkg)?(x.r.wu||'كجم'):'دفعة')}
   else {qtxt=(_isBal?'الباقي':qtyTxt(x.q))+'';un=_isBal?'كجم':stkUnit(m);}
+  if(/جم$/.test(qtxt))un='جم'; /* v141: لما الكمية بالجرام، الوحدة «جم» */
   var pct=tot?Math.round(num(x.q)/tot*1000)/10:null;
   h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?rmCodeOf(x.r):(x.r.name||(m&&m.name)||''))+'</td><td class="qty">'+qtxt+'</td><td class="ref">'+(_isBal?'—':pctTxt(itemPct(f,x.r)))+'</td><td class="ref">'+un+'</td></tr>';
  });
@@ -5808,7 +5865,7 @@ function applyImportText(txt,srcName){
  var before=counts(S),fileC=counts(d);
  if(!confirm('هيتم استبدال بيانات الجهاز ده ببيانات الملف.\n\nالموجود دلوقتي: '+summ(before)+'\n\nالملف: '+summ(fileC)+'\n\nمتأكد؟'))return;
  S_prev=JSON.stringify(S);
- d.skipPurge105=true; S=d;migrate(S);save();
+ d.skipPurge105=true; S=d;tombReconcile(S);migrate(S);save();
  var back=null;try{back=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  var after=back?counts(back):null;
  var same=false;try{same=!!back&&JSON.stringify(back)===JSON.stringify(S)}catch(e){}
@@ -6080,7 +6137,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=140;
+var APP_V=141;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
