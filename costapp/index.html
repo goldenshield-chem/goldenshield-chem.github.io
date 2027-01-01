@@ -2010,6 +2010,15 @@ function syncPct(f,r){
  r.pct=num(r.qty)/B;
  if(r.wkg!=null&&isNum(r.wkg))r.pctW=num(r.wkg)/B;
 }
+function smartRound(q){
+ if(!isFinite(q))return 0;
+ var a=Math.abs(q),r;
+ if(a>=100)r=Math.round(q*10)/10;
+ else if(a>=10)r=Math.round(q*100)/100;
+ else if(a>=1)r=Math.round(q*1000)/1000;
+ else r=Math.round(q*10000)/10000;
+ return r;
+}
 function applyBatchPct(f){
  if(!f)return;
  var B=num(f.batchKg);
@@ -5978,7 +5987,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=136;
+var APP_V=137;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
