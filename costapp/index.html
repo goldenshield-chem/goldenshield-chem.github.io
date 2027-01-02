@@ -4210,7 +4210,7 @@ function vProdCard(fid){
  h+='<div class="sheet fcard prod"><div class="fchd"><div><div class="fcco">جولدن شيلد كيم</div><div class="fcti">بطاقة المنتج المعيارية</div><div class="fcref">'+_refTxt+'</div></div>'
   +'<div class="fcbn"><small>إصدار التركيبة</small><b>'+(f.ver||1)+'</b></div><img src="'+LOGO+'"></div>';
  h+='<table class="fcmeta"><tr><td><b>المنتج:</b> '+esc(f.name)+'</td><td><b>حجم الدفعة:</b> '+f2(f.batchKg||f.kg||0)+' '+u+'</td><td><b>إصدار التركيبة:</b> '+(f.ver||1)+'</td></tr>'
-  +'<tr><td><b>الكود:</b> '+(f.code?esc(f.code):'<span class="nocode">بدون كود — حدده من شاشة المنتج</span>')+'</td><td><b>pH المطلوب:</b> '+(specs.ph?esc(specs.ph):(f.ph?esc(f.ph):'—'))+'</td><td><b>الوحدة:</b> '+u+'</td></tr></table>';
+  +'<tr><td><b>الكود:</b> '+(f.code?esc(f.code):'<span class="nocode">بدون كود — حدده من شاشة المنتج</span>')+'</td><td><b>الأس الهيدروجيني:</b> '+(specs.ph?esc(specs.ph):(f.ph?esc(f.ph):'—'))+'</td><td><b>الوحدة:</b> '+u+'</td></tr></table>';
  var _balRow=(f.items||[]).filter(function(r){var m=mat(r.mid);return m&&m.balance&&r.bal!==false})[0];
  if(f.startWater||_balRow){
   var _wrow=(f.items||[]).filter(function(r){return r.mid==='m_water'||r.mid==='m_water_n'})[0];
@@ -4240,8 +4240,8 @@ function vProdCard(fid){
  steps.forEach(function(s,i){h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(PCARD_LINE?scrubNames(s.step||''):(s.step||''))+'</td><td class="ref">'+esc(s.td||'')+'</td></tr>'});
  h+='</table>';
  h+='<div class="fcsec">مواصفات المنتج</div>';
- h+='<table class="fct"><tr><th>pH</th><th>اللون</th><th>القوام</th><th>الكثافة / وزن اللتر</th><th>الرغوة</th></tr><tr>'
-  +['ph','color','texture','density','foam'].map(function(k){return '<td class="ref">'+(specs[k]?esc(specs[k]):'—')+'</td>'}).join('')+'</tr></table>';
+ h+='<table class="fct"><tr><th>الأس الهيدروجيني</th><th>اللون</th><th>الكثافة / وزن اللتر</th><th>اللزوجة</th><th>المادة الفعالة</th><th>الصلاحية</th><th>الرغوة</th></tr><tr>'
+  +['ph','color','density','texture','active','shelf','foam'].map(function(k){return '<td class="ref">'+(specs[k]?esc(specs[k]):'—')+'</td>'}).join('')+'</tr></table>';
  if(f.warn)h+='<div class="fcsec">تحذيرات وملاحظات</div><div class="fclines"><div class="fcnote">'+esc(f.warn)+'</div></div>';
 h+='<div class="fcsig"><div><span>توقيع الجودة</span><b></b></div><div><span>التاريخ</span><b></b></div></div>';
  h+='<div class="fcfoot">مرجع — لا يُكتب عليه • جولدن شيلد كيم • '+esc(f.name)+' • إصدار '+(f.ver||1)+'</div></div>';
@@ -4258,7 +4258,7 @@ function prodStdEditor(f){
   +'<p class="note">اللي بتكتبه هنا بيطلع في «بطاقة المنتج» المطبوعة (مرجع) وفي كارت التشغيلة.</p>';
  var sp=f.specs||{};
  h+='<div class="grid2">'
-  +[['ph','pH المطلوب'],['color','اللون'],['texture','القوام'],['density','الكثافة / وزن اللتر'],['foam','الرغوة']].map(function(x){
+  +[['ph','الأس الهيدروجيني'],['color','اللون'],['density','الكثافة / وزن اللتر'],['texture','اللزوجة'],['active','المادة الفعالة'],['shelf','الصلاحية'],['foam','الرغوة']].map(function(x){
     return '<div><label>'+x[1]+'</label><input value="'+esc(sp[x[0]]||'')+'" oninput="specSet(\''+f.id+'\',\''+x[0]+'\',this.value)"></div>'}).join('')
   +'</div>';
  var pr=f.proc||[];
@@ -6346,7 +6346,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=143;
+var APP_V=144;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
