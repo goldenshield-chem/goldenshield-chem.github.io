@@ -4015,7 +4015,7 @@ var _PAGE_W=794,_PAGE_H=1123; /* A4 بـ96dpi */
 function _cardHolder(el){
  var holder=document.createElement('div');
  holder.setAttribute('dir','rtl');
- holder.style.cssText='position:fixed;left:-20000px;top:0;width:'+_PAGE_W+'px;background:#fff';
+ holder.style.cssText='position:fixed;left:-20000px;top:0;width:'+_PAGE_W+'px;background:#fff;zoom:1';
  var st=document.createElement('style');st.textContent=_flattenPrint(_cssText());
  holder.appendChild(st);
  var clone=el.cloneNode(true);
@@ -4024,29 +4024,38 @@ function _cardHolder(el){
  document.body.appendChild(holder);
  return holder;
 }
-function _cardPages(el,scale){
+var _HDR_H=64; /* ارتفاع ترويسة التكملة في أعلى الصفحات اللي بعد الأولى */
+function _cardPages(el,scale,f){
  return new Promise(function(resolve,reject){
   var holder=null;
   try{
    holder=_cardHolder(el);
    var H=Math.ceil(holder.scrollHeight);
    var clone=holder.lastChild;
-   var cand=[];
-   Array.prototype.forEach.call(clone.querySelectorAll('tr,.fcsec,table,.fcmeta,.fchd,.fcsig,.fcfoot,.fcnote'),function(n){
-    var t=n.offsetTop;if(t>0)cand.push(t);
+   var cand=[],_base=clone.getBoundingClientRect().top;
+   Array.prototype.forEach.call(clone.querySelectorAll('tr,.fcsec,table,.fcmeta,.fchd,.fcsig,.fcfoot,.fcnote,.fct'),function(n){
+    var r=n.getBoundingClientRect();
+    var t=Math.round(r.top-_base);
+    if(t>0)cand.push(t);
+    var b=Math.round(r.bottom-_base);
+    if(b>0)cand.push(b);
    });
+   cand=cand.filter(function(v){return v>60&&v<H-4});
    cand.sort(function(a,b){return a-b});
-   var breaks=[0],y=0;
-   while(y+_PAGE_H<H){
-    var limit=y+_PAGE_H,pick=null;
+   /* تقسيم على حدود الصفوف، وبنحجز مساحة ترويسة في كل صفحة بعد الأولى */
+   var breaks=[0],y=0,idx=0;
+   while(y<H-2){
+    var avail=_PAGE_H-(idx>0?_HDR_H:0);
+    var limit=y+avail,pick=null;
     for(var i=0;i<cand.length;i++){
      if(cand[i]>y+60&&cand[i]<=limit)pick=cand[i];
      else if(cand[i]>limit)break;
     }
-    if(!pick||pick<=y+60)pick=limit;
-    breaks.push(pick);y=pick;
+    if(!pick||pick<=y+60)pick=Math.min(H,limit);
+    if(pick>=H-4){breaks.push(H);break}
+    if(H-pick<140){breaks.push(H);break}
+    breaks.push(pick);y=pick;idx++;
    }
-   breaks.push(H);
    var wrap=document.createElement('div');
    wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
    wrap.setAttribute('dir','rtl');
@@ -4067,13 +4076,33 @@ function _cardPages(el,scale){
       for(var q=0;q<dd.length;q+=4){if(dd[q]<245||dd[q+1]<245||dd[q+2]<245){ink++;if(ink>800)break}}
      }catch(e){}
      if(ink<=800)throw new Error('blank render');
-     var pages=[];
-     for(var pi=0;pi<breaks.length-1;pi++){
+     /* لو البطاقة أطول من صفحة بحاجة بسيطة، بنصغّرها شوية بدل ما نعمل صفحة تانية شبه فاضية */
+     if(breaks.length===2&&(breaks[1]-breaks[0])<=_PAGE_H*1.30){
+      var cvf=document.createElement('canvas');
+      cvf.width=big.width;cvf.height=Math.round(_PAGE_H*scale);
+      var cxf=cvf.getContext('2d');cxf.fillStyle='#fff';cxf.fillRect(0,0,cvf.width,cvf.height);
+      var dh=Math.min(cvf.height,big.height),dw=big.width*(dh/big.height);
+      cxf.drawImage(big,0,0,big.width,big.height,(cvf.width-dw)/2,0,dw,dh);
+      resolve([cvf]);return;
+     }
+     var total=breaks.length-1,pages=[];
+     var nm=(f&&(f.name||''))||'',cd=(f&&f.code)?(' ('+f.code+')'):'';
+     for(var pi=0;pi<total;pi++){
+      var top=(pi>0?_HDR_H:0);
       var y0=Math.round(breaks[pi]*scale),y1=Math.round(breaks[pi+1]*scale);
       var cv=document.createElement('canvas');
       cv.width=big.width;cv.height=Math.round(_PAGE_H*scale);
       var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
-      cx.drawImage(big,0,y0,big.width,y1-y0,0,0,big.width,y1-y0);
+      if(pi>0){
+       var hh=_HDR_H*scale;
+       cx.fillStyle='#f2f2f2';cx.fillRect(0,0,cv.width,hh);
+       cx.fillStyle='#b00020';cx.fillRect(0,hh-Math.round(2*scale),cv.width,Math.round(2*scale));
+       cx.fillStyle='#111';cx.textBaseline='middle';
+       cx.font='bold '+Math.round(15*scale)+'px system-ui,"Segoe UI",Tahoma,Arial';
+       cx.direction='rtl';cx.textAlign='right';
+       cx.fillText('بطاقة المنتج المعيارية — '+nm+cd+' — تكملة  (صفحة '+(pi+1)+' من '+total+')',cv.width-Math.round(18*scale),hh/2);
+      }
+      cx.drawImage(big,0,y0,big.width,y1-y0,0,top*scale,big.width,y1-y0);
       pages.push(cv);
      }
      resolve(pages);
@@ -4119,7 +4148,7 @@ function _fileName(f){
 function prodCardPDF(fid){
  var f=frm(fid),el=document.querySelector('.fcard.prod');
  if(!f||!el)return Promise.reject(new Error('no card'));
- return _cardPages(el,2).then(function(canvases){
+ return _cardPages(el,2,f).then(function(canvases){
   return Promise.all(canvases.map(function(cv){
    return new Promise(function(res){
     cv.toBlob(function(b){
@@ -4166,7 +4195,6 @@ function _dlPdf(bytes,name){
  document.body.appendChild(a);a.click();
  setTimeout(function(){try{document.body.removeChild(a);URL.revokeObjectURL(url)}catch(e){}},1500);
 }
-
 function vProdCard(fid){
  var f=frm(fid);
  if(!f)return '<div class="card">المنتج مش موجود</div>';
@@ -6318,7 +6346,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=142;
+var APP_V=143;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
