@@ -3988,77 +3988,127 @@ function vBatchCard(bid){
 var PCARD_LINE=false;
 function pcardMode(m){PCARD_LINE=(m==='line');render()}
 /* ---------- v145: مشاركة بطاقة المنتج كـPDF على واتساب أو أي تطبيق ---------- */
-function _cardNode(fid){
- var el=document.querySelector('.fcard.prod');
- return el||null;
-}
 function _cssText(){
  var out=[];
  try{
   Array.prototype.forEach.call(document.querySelectorAll('style'),function(st){out.push(st.textContent||'')});
-  Array.prototype.forEach.call(document.styleSheets,function(ss){
-   try{Array.prototype.forEach.call(ss.cssRules,function(r){out.push(r.cssText)})}catch(e){}
-  });
  }catch(e){}
  return out.join('\n');
 }
-function _cardCanvas(el,scale){
+/* بنحوّل قواعد @media print لقواعد عادية عشان الكارت يطلع بنفس شكل الطباعة */
+function _flattenPrint(css){
+ var res='',i=0;
+ while(true){
+  var k=css.indexOf('@media print',i);
+  if(k<0){res+=css.slice(i);break}
+  res+=css.slice(i,k);
+  var open=css.indexOf('{',k);
+  if(open<0){res+=css.slice(k);break}
+  var depth=0,j=open;
+  for(;j<css.length;j++){var c=css[j];if(c==='{')depth++;else if(c==='}'){depth--;if(depth===0)break}}
+  res+='\n'+css.slice(open+1,j)+'\n';
+  i=j+1;
+ }
+ return res;
+}
+var _PAGE_W=794,_PAGE_H=1123; /* A4 بـ96dpi */
+function _cardHolder(el){
+ var holder=document.createElement('div');
+ holder.setAttribute('dir','rtl');
+ holder.style.cssText='position:fixed;left:-20000px;top:0;width:'+_PAGE_W+'px;background:#fff';
+ var st=document.createElement('style');st.textContent=_flattenPrint(_cssText());
+ holder.appendChild(st);
+ var clone=el.cloneNode(true);
+ clone.style.width=_PAGE_W+'px';clone.style.margin='0';clone.style.boxShadow='none';
+ holder.appendChild(clone);
+ document.body.appendChild(holder);
+ return holder;
+}
+function _cardPages(el,scale){
  return new Promise(function(resolve,reject){
+  var holder=null;
   try{
-   var W=Math.max(760,Math.ceil(el.scrollWidth||794));
-   var H=Math.max(900,Math.ceil(el.scrollHeight||1123));
-   var css=_cssText();
-   var clone=el.cloneNode(true);
+   holder=_cardHolder(el);
+   var H=Math.ceil(holder.scrollHeight);
+   var clone=holder.lastChild;
+   var cand=[];
+   Array.prototype.forEach.call(clone.querySelectorAll('tr,.fcsec,table,.fcmeta,.fchd,.fcsig,.fcfoot,.fcnote'),function(n){
+    var t=n.offsetTop;if(t>0)cand.push(t);
+   });
+   cand.sort(function(a,b){return a-b});
+   var breaks=[0],y=0;
+   while(y+_PAGE_H<H){
+    var limit=y+_PAGE_H,pick=null;
+    for(var i=0;i<cand.length;i++){
+     if(cand[i]>y+60&&cand[i]<=limit)pick=cand[i];
+     else if(cand[i]>limit)break;
+    }
+    if(!pick||pick<=y+60)pick=limit;
+    breaks.push(pick);y=pick;
+   }
+   breaks.push(H);
    var wrap=document.createElement('div');
    wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
    wrap.setAttribute('dir','rtl');
-   wrap.style.background='#fff';wrap.style.width=W+'px';wrap.style.padding='0';
-   var st=document.createElement('style');st.textContent=css;
-   wrap.appendChild(st);wrap.appendChild(clone);
-   var html=new XMLSerializer().serializeToString(wrap);
-   var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+W+'" height="'+H+'">'+html+'</foreignObject></svg>';
+   wrap.style.cssText='width:'+_PAGE_W+'px;background:#fff';
+   var stc=document.createElement('style');stc.textContent=_flattenPrint(_cssText());
+   var cl2=el.cloneNode(true);cl2.style.width=_PAGE_W+'px';cl2.style.margin='0';cl2.style.boxShadow='none';
+   wrap.appendChild(stc);wrap.appendChild(cl2);
+   var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+_PAGE_W+'" height="'+H+'"><foreignObject x="0" y="0" width="'+_PAGE_W+'" height="'+H+'">'+new XMLSerializer().serializeToString(wrap)+'</foreignObject></svg>';
    var img=new Image();
-   var url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
    img.onload=function(){
     try{
-     var cv=document.createElement('canvas');
-     cv.width=Math.round(W*scale);cv.height=Math.round(H*scale);
-     var ctx=cv.getContext('2d');
-     ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);
-     ctx.drawImage(img,0,0,cv.width,cv.height);
-     /* لو الرسم طلع فاضي (متصفحات بتفشل في foreignObject) نرمي خطأ عشان نرجع للطباعة */
-     try{
-      var d=ctx.getImageData(0,0,cv.width,Math.min(cv.height,400)).data,ink=0;
-      for(var i=0;i<d.length;i+=4){if(d[i]<245||d[i+1]<245||d[i+2]<245){ink++;if(ink>500)break}}
-      if(ink<=500)throw new Error('blank render');
-     }catch(e){throw e}
-     resolve(cv);
+     var big=document.createElement('canvas');
+     big.width=Math.round(_PAGE_W*scale);big.height=Math.round(H*scale);
+     var bx=big.getContext('2d');bx.fillStyle='#fff';bx.fillRect(0,0,big.width,big.height);
+     bx.drawImage(img,0,0,big.width,big.height);
+     var ink=0;try{
+      var dd=bx.getImageData(0,0,big.width,Math.min(big.height,600)).data;
+      for(var q=0;q<dd.length;q+=4){if(dd[q]<245||dd[q+1]<245||dd[q+2]<245){ink++;if(ink>800)break}}
+     }catch(e){}
+     if(ink<=800)throw new Error('blank render');
+     var pages=[];
+     for(var pi=0;pi<breaks.length-1;pi++){
+      var y0=Math.round(breaks[pi]*scale),y1=Math.round(breaks[pi+1]*scale);
+      var cv=document.createElement('canvas');
+      cv.width=big.width;cv.height=Math.round(_PAGE_H*scale);
+      var cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);
+      cx.drawImage(big,0,y0,big.width,y1-y0,0,0,big.width,y1-y0);
+      pages.push(cv);
+     }
+     resolve(pages);
     }catch(e){reject(e)}
    };
    img.onerror=function(){reject(new Error('svg load failed'))};
-   img.src=url;
+   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   }catch(e){reject(e)}
+  finally{try{if(holder&&holder.parentNode)holder.parentNode.removeChild(holder)}catch(e){}}
  });
 }
-function _pdfFromJpeg(bytes,w,h){
+function _pdfFromPages(pages){
  var enc=new TextEncoder(),chunks=[],offsets=[],len=0;
  function push(b){if(typeof b==='string')b=enc.encode(b);chunks.push(b);len+=b.length}
  function off(){return len}
- var pw=595.28,ph=841.89;
+ var pw=595.28,ph=841.89,N=pages.length;
  push('%PDF-1.4\n');
  offsets[1]=off();push('1 0 obj\n<</Type/Catalog/Pages 2 0 R>>\nendobj\n');
- offsets[2]=off();push('2 0 obj\n<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');
- offsets[3]=off();push('3 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw+' '+ph+']/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>\nendobj\n');
- offsets[4]=off();push('4 0 obj\n<</Type/XObject/Subtype/Image/Width '+w+'/Height '+h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+bytes.length+'>>\nstream\n');push(bytes);push('\nendstream\nendobj\n');
- var sc=Math.min(pw/w,ph/h),dw=w*sc,dh=h*sc,dx=(pw-dw)/2,dy=(ph-dh)/2;
- var cs='q '+dw.toFixed(2)+' 0 0 '+dh.toFixed(2)+' '+dx.toFixed(2)+' '+dy.toFixed(2)+' cm /Im0 Do Q\n';
- offsets[5]=off();push('5 0 obj\n<</Length '+enc.encode(cs).length+'>>\nstream\n'+cs+'endstream\nendobj\n');
+ var kids=[];for(var i=0;i<N;i++)kids.push((3+3*i)+' 0 R');
+ offsets[2]=off();push('2 0 obj\n<</Type/Pages/Kids['+kids.join(' ')+']/Count '+N+'>>\nendobj\n');
+ for(var k=0;k<N;k++){
+  var pg=pages[k],pobj=3+3*k,iobj=4+3*k,cobj=5+3*k;
+  offsets[pobj]=off();push(pobj+' 0 obj\n<</Type/Page/Parent 2 0 R/MediaBox[0 0 '+pw+' '+ph+']/Resources<</XObject<</Im0 '+iobj+' 0 R>>>>/Contents '+cobj+' 0 R>>\nendobj\n');
+  offsets[iobj]=off();push(iobj+' 0 obj\n<</Type/XObject/Subtype/Image/Width '+pg.w+'/Height '+pg.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+pg.bytes.length+'>>\nstream\n');push(pg.bytes);push('\nendstream\nendobj\n');
+  var m=20,sc=Math.min((pw-2*m)/pg.w,(ph-2*m)/pg.h),dw=pg.w*sc,dh=pg.h*sc,dx=(pw-dw)/2,dy=(ph-dh)/2;
+  var cs='q '+dw.toFixed(2)+' 0 0 '+dh.toFixed(2)+' '+dx.toFixed(2)+' '+dy.toFixed(2)+' cm /Im0 Do Q\n';
+  offsets[cobj]=off();push(cobj+' 0 obj\n<</Length '+enc.encode(cs).length+'>>\nstream\n'+cs+'endstream\nendobj\n');
+ }
+ var total=2+3*N;
  var xr=off();
- var x='xref\n0 6\n0000000000 65535 f \n';
- for(var i=1;i<=5;i++)x+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
- push(x);push('trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF\n');
- var total=0;chunks.forEach(function(c){total+=c.length});
- var out=new Uint8Array(total),p=0;
+ var x='xref\n0 '+(total+1)+'\n0000000000 65535 f \n';
+ for(var o=1;o<=total;o++)x+=String(offsets[o]||0).padStart(10,'0')+' 00000 n \n';
+ push(x);push('trailer\n<</Size '+(total+1)+'/Root 1 0 R>>\nstartxref\n'+xr+'\n%%EOF\n');
+ var sz=0;chunks.forEach(function(c){sz+=c.length});
+ var out=new Uint8Array(sz),p=0;
  chunks.forEach(function(c){out.set(c,p);p+=c.length});
  return out;
 }
@@ -4067,21 +4117,23 @@ function _fileName(f){
  return 'بطاقة-'+base+'.pdf';
 }
 function prodCardPDF(fid){
- var f=frm(fid);
- var el=_cardNode(fid);
+ var f=frm(fid),el=document.querySelector('.fcard.prod');
  if(!f||!el)return Promise.reject(new Error('no card'));
- return _cardCanvas(el,2).then(function(cv){
-  return new Promise(function(res){
-   cv.toBlob(function(b){
-    if(!b){res(null);return}
-    b.arrayBuffer().then(function(ab){
-     var pdf=_pdfFromJpeg(new Uint8Array(ab),cv.width,cv.height);
-     res({pdf:pdf,name:_fileName(f)});
-    });
-   },'image/jpeg',0.92);
+ return _cardPages(el,2).then(function(canvases){
+  return Promise.all(canvases.map(function(cv){
+   return new Promise(function(res){
+    cv.toBlob(function(b){
+     if(!b){res(null);return}
+     b.arrayBuffer().then(function(ab){res({bytes:new Uint8Array(ab),w:cv.width,h:cv.height})});
+    },'image/jpeg',0.92);
+   });
+  })).then(function(pgs){
+   if(!pgs.length||pgs.some(function(p){return !p}))return null;
+   return {pdf:_pdfFromPages(pgs),name:_fileName(f),pages:pgs.length};
   });
  });
 }
+function _restoreShareBtn(){try{var b=document.getElementById('shareBtn');if(b){b.disabled=false;b.textContent='مشاركة PDF (واتساب)'}}catch(e){}}
 function shareProdCard(fid){
  var f=frm(fid);
  var btn=document.getElementById('shareBtn');
@@ -4091,20 +4143,18 @@ function shareProdCard(fid){
   var file=new File([r.pdf],r.name,{type:'application/pdf'});
   var can=(navigator.canShare&&navigator.share)?navigator.canShare({files:[file]}):false;
   if(can){
-   navigator.share({files:[file],title:'بطاقة '+((f&&f.name)||''),text:'بطاقة المنتج المعيارية — '+((f&&f.name)||'')}).then(function(){
-    try{if(btn){btn.disabled=false;btn.textContent='مشاركة PDF (واتساب)'}}catch(e){}
-   }).catch(function(e){
-    try{if(btn){btn.disabled=false;btn.textContent='مشاركة PDF (واتساب)'}}catch(e2){}
+   navigator.share({files:[file],title:'بطاقة '+((f&&f.name)||''),text:'بطاقة المنتج المعيارية — '+((f&&f.name)||'')}).then(_restoreShareBtn).catch(function(e){
+    _restoreShareBtn();
     if(e&&e.name==='AbortError')return;
     _dlPdf(r.pdf,r.name);
    });
    return;
   }
   _dlPdf(r.pdf,r.name);
+  _restoreShareBtn();
   alert('الجهاز ده مش بيدعم المشاركة المباشرة — الملف اتنزّل في التنزيلات، ابعته من هناك على واتساب.');
-  try{if(btn){btn.disabled=false;btn.textContent='مشاركة PDF (واتساب)'}}catch(e){}
  }).catch(function(e){
-  try{if(btn){btn.disabled=false;btn.textContent='مشاركة PDF (واتساب)'}}catch(e2){}
+  _restoreShareBtn();
   alert('مقدرتش أجهّز PDF على المتصفح ده — هفتح الطباعة، اختار «حفظ PDF» وبعدين ابعته.');
   try{window.print()}catch(e3){}
  });
@@ -4116,7 +4166,6 @@ function _dlPdf(bytes,name){
  document.body.appendChild(a);a.click();
  setTimeout(function(){try{document.body.removeChild(a);URL.revokeObjectURL(url)}catch(e){}},1500);
 }
-
 
 function vProdCard(fid){
  var f=frm(fid);
