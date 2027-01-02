@@ -482,12 +482,8 @@ function mergeDupes(s){
 /* أسعار سوق استرشادية (موردين مصريين) — 15 ديسمبر 2026 */
 const MARKET=[{"name": "تايلوز (نايلوز)", "price_egp_per_kg": 342.24, "pack": "كيس 25 كجم = 8,556 ج (342.24 ج/كجم)", "concentration": "HEC", "supplier": "Lab Supply Group (مصر)", "source_url": "https://lab-supply.net/product/hydroxyethyl-cellulose-25-kg-bag-%d9%83%d9%8a%d8%b3-hydroxyethyl-cellulose-25-%d9%83%d8%ac%d9%85", "confidence": "معلن على موقع"}, {"name": "صودا قشور (هيدروكسيد الصوديوم)", "price_egp_per_kg": 80.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "99% (نقاء غير مذكور بدقة في الصفحة)", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f33af0601b687604f3", "confidence": "معلن على موقع"}, {"name": "سلفونيك (حمض السلفونيك)", "price_egp_per_kg": 270.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "90%", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d50d3af0601b68760d7e", "confidence": "معلن على موقع"}, {"name": "تكسابون N70", "price_egp_per_kg": 160.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "SLES 70%", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f23af0601b68760457", "confidence": "معلن على موقع"}, {"name": "سيماسول NB9", "price_egp_per_kg": 225.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "NP9 — 9 مول إيثوكسيلات", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f13af0601b68760283", "confidence": "معلن على موقع"}, {"name": "رائحة ليمون", "price_egp_per_kg": 1300.0, "pack": "كجم", "concentration": "عطر مركّز للمنظفات — ليمون بريل كارينزا", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d50d3af0601b68760d95", "confidence": "معلن على موقع"}, {"name": "زيت صنوبر", "price_egp_per_kg": 405.0, "pack": "كجم", "concentration": "زيت صنوبر", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f23af0601b68760346", "confidence": "معلن على موقع"}, {"name": "ايثانول", "price_egp_per_kg": 117.28, "pack": "برميل/جالون — 95 ج/لتر × كثافة 0.81 = 117.28 ج/كجم", "concentration": "96%", "supplier": "InStock (Cristalco فرنسي)", "source_url": "https://instock-app.com/to-buy/products/604", "confidence": "من إعلان/دليل"}, {"name": "ايزو بروبانول", "price_egp_per_kg": 229.0, "pack": "عبوة 1 لتر = 180 ج ÷ كثافة 0.786 = 229 ج/كجم", "concentration": "99%", "supplier": "SOVC Egypt", "source_url": "https://sovc-eg.com/product/isopropyl-alcohol-propanol-99-usp-bp-saif-alnaser-european", "confidence": "معلن على موقع"}, {"name": "بروبلين جليكول", "price_egp_per_kg": 200.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "MPG", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4eb3af0601b6875fbf6", "confidence": "معلن على موقع"}, {"name": "نشادر 30%", "price_egp_per_kg": 213.3, "pack": "لتر = 192 ج ÷ كثافة 0.9 = 213.3 ج/كجم", "concentration": "30–33%", "supplier": "Piochem", "source_url": "https://piochem.com/product/ammonium-hydroxide-solution-30-33", "confidence": "معلن على موقع"}, {"name": "توين 20", "price_egp_per_kg": 235.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "بولي سوربات 20", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d5183af0601b68761473", "confidence": "معلن على موقع"}, {"name": "كمبرلان", "price_egp_per_kg": 260.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "CDEA", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f23af0601b687603e2", "confidence": "معلن على موقع"}, {"name": "بيتاين", "price_egp_per_kg": 64.0, "pack": "برميل 220 كجم (64 ج/كجم داخل البرميل)", "concentration": "CAPB 35%", "supplier": "GoldCure", "source_url": "https://gold-cure.com/product/%d8%a8%d9%8a%d8%aa%d8%a7%d8%a6%d9%8a%d9%86-%d9%85%d8%a7%d9%84%d9%8a%d8%b2%d9%89-cocoamidopropyl-betaine-capb", "confidence": "معلن على موقع"}, {"name": "اديتا رباعي الصوديوم (EDTA)", "price_egp_per_kg": 228.0, "pack": "شيكارة 25 كجم = 5,700 ج (228 ج/كجم)", "concentration": "تتراسوديوم EDTA", "supplier": "InStock (R. Chemicals)", "source_url": "https://instock-app.com/ar/products/20229", "confidence": "معلن على موقع"}, {"name": "مونو بروبلين جليكول", "price_egp_per_kg": 200.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "MPG", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4eb3af0601b6875fbf6", "confidence": "معلن على موقع"}, {"name": "جلسرين", "price_egp_per_kg": 195.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "USP", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f03af0601b68760199", "confidence": "معلن على موقع"}, {"name": "حمض الستريك", "price_egp_per_kg": 76.0, "pack": "شيكارة 25 كجم = 1,900 ج (76 ج/كجم)", "concentration": "مونوهيدرات 99.5% (E330)", "supplier": "GoldCure", "source_url": "https://gold-cure.com/product/citric-acid-monohydrate-25kg", "confidence": "معلن على موقع"}, {"name": "PQ7", "price_egp_per_kg": 160.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "PQ-7", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f13af0601b687602aa", "confidence": "معلن على موقع"}, {"name": "مونو ايثانول امين", "price_egp_per_kg": 71.57, "pack": "برميل 210 كجم (الصفحة بتذكر 210 كجم والسعر رقم واحد)", "concentration": "MEA", "supplier": "El Ezz Group", "source_url": "https://elezzgroup.com/product/mono-ethanol-amin", "confidence": "من إعلان/دليل"}, {"name": "الفا أولفين سلفونات (AOS)", "price_egp_per_kg": 180.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "التركيز غير مذكور", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d50c3af0601b68760d0a", "confidence": "معلن على موقع"}, {"name": "حمض فسفوريك 85%", "price_egp_per_kg": 297.6, "pack": "صفيحة 35 كجم = 10,416 ج (297.6 ج/كجم)", "concentration": "85%", "supplier": "Lab Supply Group (مصر)", "source_url": "https://lab-supply.net/product/phosphoric-acid-85-35-kg-can-%d8%ad%d9%85%d8%b6-phosphoric-85-35-%d9%83%d8%ac%d9%85-can", "confidence": "معلن على موقع"}, {"name": "رائحة لافندر", "price_egp_per_kg": 920.0, "pack": "كجم", "concentration": "لافندر كارينزا 619", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d50d3af0601b68760d52", "confidence": "معلن على موقع"}, {"name": "صوديوم ميتا سيليكات", "price_egp_per_kg": 85.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "لامائي", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/6a4138086b766b18f524de69", "confidence": "معلن على موقع"}, {"name": "هيدروكسيد بوتاسيوم", "price_egp_per_kg": 110.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "KOH", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d5163af0601b6876128a", "confidence": "معلن على موقع"}, {"name": "حمض الخل الثلجي", "price_egp_per_kg": 161.9, "pack": "لتر = 170 ج ÷ كثافة 1.05 = 161.9 ج/كجم", "concentration": "99.8%", "supplier": "Power Chem", "source_url": "https://pwrchemical.com/product/%d8%ad%d9%85%d8%b6-%d8%a7%d9%84%d8%a3%d8%b3%d9%8a%d8%aa%d9%8a%d9%83-%d8%a7%d9%84%d8%ab%d9%84%d8%ac%d9%8a-99-8-acetic-acid-glacial", "confidence": "معلن على موقع"}, {"name": "نونيل فينول 9 مول (NP9 / NPE)", "price_egp_per_kg": 225.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "NP9", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4f13af0601b68760283", "confidence": "معلن على موقع"}, {"name": "ثيويوريا", "price_egp_per_kg": 360.0, "pack": "عبوة Piochem (الحجم غير مذكور) — يحتاج تأكيد", "concentration": "99%+", "supplier": "Piochem", "source_url": "https://piochem.com/product/thiourea", "confidence": "من إعلان/دليل"}, {"name": "ملح ليمون (صوديوم سيترات)", "price_egp_per_kg": 165.0, "pack": "عبوة 500 جم/1 كجم = 165 ج (الحجم يحتاج تأكيد)", "concentration": "99% ثنائي الهيدرات", "supplier": "Power Chem", "source_url": "https://pwrchemical.com/product/%d8%b3%d8%aa%d8%b1%d8%a7%d8%aa-%d8%ab%d9%84%d8%a7%d8%ab%d9%8a-%d8%a7%d9%84%d8%b5%d9%88%d8%af%d9%8a%d9%88%d9%85-%d8%ab%d9%86%d8%a7%d8%a6%d9%8a%d8%a9-%d8%a7%d9%84%d9%87%d9%8a%d8%af%d8%b1%d8%a7%d8%aa-99", "confidence": "من إعلان/دليل"}, {"name": "صمغ الكثراء", "price_egp_per_kg": 260.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "زانثان", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d5043af0601b687609aa", "confidence": "معلن على موقع"}, {"name": "نراي إيثانول أمين (تراي إيثانول أمين)", "price_egp_per_kg": 285.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "TEA", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d4ee3af0601b6875feb4", "confidence": "معلن على موقع"}, {"name": "PEG-7 Glyceryl Cocoate", "price_egp_per_kg": 150.0, "pack": "كجم", "concentration": "Cetiol HE", "supplier": "Bmaroma", "source_url": "https://bmaroma.co/products/cetiol-he", "confidence": "معلن على موقع"}, {"name": "كاربوبول", "price_egp_per_kg": 615.0, "pack": "كجم (تجزئة AlexChem)", "concentration": "كاربوبول 940", "supplier": "AlexChem (الإسكندرية)", "source_url": "https://www.alexchemy.com/en/catalogue/69e0d50b3af0601b68760c99", "confidence": "معلن على موقع"}, {"name": "بنزالكونيوم كلوريد 50%", "price_egp_per_kg": 1850.0, "pack": "عبوة 1 لتر", "concentration": "50% مائي", "supplier": "InStock (B. Group)", "source_url": "https://instock-app.com/products/11018", "confidence": "معلن على موقع"}];
 
-/* ---------- v142: العمالة والكهرباء والمياه = ثابت على الدفعة + متغير لكل كجم ---------- */
-function labFixed(f){return num(f&&f.labour)}
-function labVar(f){return num(f&&f.labourVar)}
-function labTotal(f,batchKg){var b=(batchKg==null?num(f&&f.batchKg):num(batchKg));return labFixed(f)+labVar(f)*b}
 function emptyProduct(name,sell,from){
- return {id:'f_'+uid(),name:name,code:'',batchKg:0,labour:0,labourVar:0,packPerKg:0,jerryEmpty:0,density:1,margin:20,
+ return {id:'f_'+uid(),name:name,code:'',batchKg:0,labour:0,packPerKg:0,jerryEmpty:0,density:1,margin:20,
   ph:'',phFlag:false,mixMin:'',mixFlag:false,steps:'',items:[],
   packs:[{id:'pk'+Math.random().toString(36).slice(2,8),size:30,unit:'kg',cost:null},{id:'pk'+Math.random().toString(36).slice(2,8),size:20,unit:'L',cost:0}],
   sellPerL:sell,sellFrom:!!from,pack30:null,useIndirect:true,src:'قائمة أسعار ١٥ ديسمبر ٢٠٢٦'};
@@ -1118,7 +1114,7 @@ function applyCodeV2(s){
 function tomb(s){
  s.deleted=(s.deleted&&typeof s.deleted==='object')?s.deleted:{};
  var d=s.deleted;
- ['forms','mats','codes','names','matCodes','matNames'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
+ ['forms','mats','codes','names','matCodes'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[]});
  return d;
 }
 function tombHas(s,kind,val){var d=tomb(s);var v=(val==null?'':String(val).trim());return !!v&&d[kind].indexOf(v)>=0}
@@ -1136,7 +1132,6 @@ function matDead(s,m){
  if(!m)return true;
  if(tombHas(s,'mats',m.id))return true;
  if(m.code&&tombHas(s,'matCodes',m.code))return true;
- if(m.name&&tombHas(s,'matNames',m.name))return true;
  return false;
 }
 function tombMarkForm(s,f){if(!f)return;tombAdd(s,'forms',f.id);if(f.code)tombAdd(s,'codes',f.code);if(f.name&&String(f.name).trim()!=='منتج جديد')tombAdd(s,'names',f.name)}
@@ -1155,58 +1150,6 @@ function tombSweep(s){
  s.mats=(s.mats||[]).filter(function(m){return !matDead(s,m)});
  return (s.forms.length!==f0||s.mats.length!==m0);
 }
-function tombMerge(dst,src){
- if(!dst||!src)return false;var ch=false;
- ['forms','mats','codes','names','matCodes','matNames'].forEach(function(k){
-  if(!Array.isArray(dst[k]))dst[k]=[];
-  (src[k]||[]).forEach(function(v){
-   var x=String(v==null?'':v).trim();if(!x)return;
-   if(dst[k].indexOf(x)<0){dst[k].push(x);ch=true}
-  });
- });
- return ch;
-}
-function tombRows(){
- var d=tomb(S),out=[];
- d.codes.forEach(function(v){out.push({kind:'منتج',type:'كود',v:v,lst:'codes'})});
- d.names.forEach(function(v){out.push({kind:'منتج',type:'اسم',v:v,lst:'names'})});
- d.matCodes.forEach(function(v){out.push({kind:'خامة',type:'كود',v:v,lst:'matCodes'})});
- d.matNames.forEach(function(v){out.push({kind:'خامة',type:'اسم',v:v,lst:'matNames'})});
- return out;
-}
-function tombUnblock(lst,v){tombDrop(S,lst,v);save();render()}
-function tombManual(kind){
- var el=document.getElementById(kind==='mat'?'tombMat':'tombProd');
- var v=String((el&&el.value)||'').trim();
- if(!v){alert('اكتب الكود أو الاسم الأول');return}
- if(kind==='mat'){tombAdd(S,'matCodes',v);tombAdd(S,'matNames',v)}
- else{tombAdd(S,'codes',v);tombAdd(S,'names',v)}
- save();render();
-}
-function tombBlockForm(id){
- var f=frm(id);if(!f)return;
- if(!confirm('«'+f.name+'» هيتشال من القايمة نهائي، ومش هيرجع مع أي ترقية أو استيراد. متأكد؟'))return;
- tombMarkForm(S,f);
- S.forms=S.forms.filter(function(x){return x.id!==f.id});
- save();setView('prods');
-}
-function vDeleted(){
- var rows=tombRows();
- var d=tomb(S);
- var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المحذوفات</h2><button class="btn ghost sm" onclick="setView(\'prods\')">رجوع</button></div>'
-  +'<p class="note">أي حاجة هنا ممنوعة ترجع: بتتشال من القايمة نهائي ومش بترجع مع أي ترقية أو استيراد. الحذف اللي اتعمل من نسخة 141 وطالع بيتسجل لوحده؛ اللي اتحذف قبل كده اكتب كوده أو اسمه هنا مرة واحدة.</p>';
- h+='<div class="grid2"><div><label>كود أو اسم منتج</label><div class="row" style="gap:6px"><input id="tombProd" placeholder="مثال: DSH-103"><button class="btn dark sm" onclick="tombManual(\'prod\')">امنع</button></div></div>'
-  +'<div><label>كود أو اسم خامة</label><div class="row" style="gap:6px"><input id="tombMat" placeholder="مثال: RM-086"><button class="btn dark sm" onclick="tombManual(\'mat\')">امنع</button></div></div></div>';
- h+='<div class="sumline"><span>منتجات ممنوعة</span><b>'+fnum((d.codes||[]).length+(d.names||[]).length)+'</b></div>'
-  +'<div class="sumline"><span>خامات ممنوعة</span><b>'+fnum((d.matCodes||[]).length+(d.matNames||[]).length)+'</b></div>';
- if(!rows.length){h+='<p class="note">مفيش حاجة ممنوعة لحد الآن.</p></div>';return h}
- h+='<table class="dt" style="margin-top:8px"><thead><tr><th>النوع</th><th>الكود / الاسم</th><th style="width:80px">النوع</th><th style="width:80px"></th></tr></thead><tbody>';
- rows.forEach(function(r){
-  h+='<tr><td>'+esc(r.kind)+'</td><td>'+esc(r.v)+'</td><td style="font-size:11px">'+esc(r.type)+'</td><td><button class="lnk" onclick="tombUnblock(\''+r.lst+'\',\''+String(r.v).replace(/'/g,"\\'")+'\')">شيل</button></td></tr>';
- });
- h+='</tbody></table></div>';
- return h;
-}
 function migrate(s){
  tomb(s);
  let ch=false;
@@ -1223,18 +1166,12 @@ function migrate(s){
  });
  (s.forms||[]).forEach(f=>{if(f.code===undefined){f.code='';ch=true}});
  (s.removedCodes=s.removedCodes||[]);
- /* v144: الزرع الدائم اتقفل — PRODUCTS14 وخامة «رائحة ليمون» بيتزرعوا مرة واحدة بس (لأي نسخة قبل ١٤)،
-    وبعد كده مفيش أي فتح للتطبيق بيرجّع اللي علاء حذفه. */
- if(!(s.v>=14)){
-  PRODUCTS14.forEach(p=>{
-   if(s.removedCodes.indexOf(p.name)>=0)return;
-   if(s.forms.some(f=>String(f.name).trim()===p.name))return;
-   if(tombHas(s,'names',p.name))return;
-   s.forms.push(emptyProduct(p.name,p.sell,p.from));ch=true;
-  });
-  if(!s.mats.some(m=>m.id==='m_lemon')&&!tombHas(s,'mats','m_lemon')){
-   s.mats.push({id:'m_lemon',name:'رائحة ليمون',price:0,type:'kg',note:'السعر ناقص — كارت صابون سائل فئة 1 بيقول 250 جرام للطن من غير سعر',updatedAt:null,priceMissing:true});ch=true;
-  }
+ PRODUCTS14.forEach(p=>{
+  if(s.removedCodes.indexOf(p.name)>=0)return;
+  if(!s.forms.some(f=>String(f.name).trim()===p.name)){s.forms.push(emptyProduct(p.name,p.sell,p.from));ch=true}
+ });
+ if(!s.mats.some(m=>m.id==='m_lemon')){
+  s.mats.push({id:'m_lemon',name:'رائحة ليمون',price:0,type:'kg',note:'السعر ناقص — كارت صابون سائل فئة 1 بيقول 250 جرام للطن من غير سعر',updatedAt:null,priceMissing:true});ch=true;
  }
  if(!(s.v>=4)){
   if(!s.forms.some(f=>f.code==='P-001'||f.id==='f_p001')){s.forms.push(formulaP001());ch=true}
@@ -1715,30 +1652,9 @@ function migrate(s){
  if(!(s.v>=141)){
   /* v141: قايمة المحذوفات (tombstones) — أي تركيبة/خامة حذفها علاء ما ترجعش مع الترقية */
   tomb(s);
+  if(tombSweep(s))ch=true;
   s.v=141;ch=true;
  }
- if(!(s.v>=142)){
-  /* v142: العمالة والكهرباء والمياه = ثابت على الدفعة (القيمة القديمة) + متغير لكل كجم (افتراضي ٠) */
-  (s.forms||[]).forEach(function(f){
-   if(f.labourVar===undefined||f.labourVar===null||isNaN(num(f.labourVar))){f.labourVar=0;ch=true}
-  });
-  s.v=142;ch=true;
- }
- if(!(s.v>=143)){
-  /* v143: مخزون العبوات والفوارغ */
-  if(!Array.isArray(s.packItems)){s.packItems=[];ch=true}
-  if(!s.pkStock||typeof s.pkStock!=='object'){s.pkStock={};ch=true}
-  if(!Array.isArray(s.packBuys)){s.packBuys=[];ch=true}
-  if(!Array.isArray(s.packAdj)){s.packAdj=[];ch=true}
-  s.v=143;ch=true;
- }
- if(!(s.v>=144)){
-  /* v144: قايمة المحذوفات الكاملة + قفل الزرع الدائم (PRODUCTS14 اتقفل فوق) */
-  tomb(s);
-  s.v=144;ch=true;
- }
- /* الحارس بيشتغل مع كل فتح، مش مرة واحدة — أي حاجة في قايمة المحذوفات بتتشال دايمًا */
- if(tombSweep(s))ch=true;
  return ch;
 }
 /* ---------- شفرات الخامات RM ---------- */
@@ -3159,7 +3075,7 @@ function calc(f,runKg,ov,rateObj){
   if(m.type==='fixed'&&isNum(r.wkg))kg+=num(r.wkg)*ratio;
   if(mc.src==='missing'&&!over)missMats.push(m.name);
   rows.push({r,m,q,c,price,src:mc.src});});
- const labour=(labFixed(f)+labVar(f)*num(f.batchKg))*ratio,total=mats+labour,perKg=total/run;
+ const labour=num(f.labour)*ratio,total=mats+labour,perKg=total/run;
  const perL=perKg*dens,packL=num(f.packPerKg)*dens,costL=perL+packL;
  const rate=(rateObj===undefined)?indirectRate():rateObj;
  const applyInd=(f.useIndirect!==false)&&!!rate&&rate.rate!=null;
@@ -3196,7 +3112,7 @@ function calc(f,runKg,ov,rateObj){
 let view='home',editId=null,cardState=null;
 function setView(v,id){view=v;editId=id||null;render();window.scrollTo(0,0)}
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
-const TABOF={home:'home',items:'prods',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',pstock:'mats',deleted:'prods',stk:'mats',fg:'mats',stkmat:'mats',keys:'mats',rmlabels:'mats',att:'more',issue:'more',pack:'more',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
+const TABOF={home:'home',items:'prods',prods:'prods',edit:'prods',run:'prods',card:'prods',qc:'prods',bcard:'prods',pcard:'prods',mats:'mats',mat:'mats',impact:'mats',stock:'mats',stk:'mats',fg:'mats',stkmat:'mats',keys:'mats',rmlabels:'mats',att:'more',issue:'more',pack:'more',purch:'purch',sups:'purch',sales:'sales',inv:'sales',invprint:'sales',invs:'invs',inv:'invs',invprint:'invs',custs:'custs',cust:'custs',pl:'sales',exp:'exp',report:'exp',log:'log',more:'more'};
 function render(){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===TABOF[view]));
  var _onb=document.querySelector('#tabs button.on');if(_onb&&_onb.scrollIntoView){try{_onb.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}}
@@ -3221,8 +3137,6 @@ function render(){
  else if(view==='impact')a.innerHTML=vImpact(editId);
  else if(view==='purch')a.innerHTML=DESK?dPurch():vPurch();
  else if(view==='sups')a.innerHTML=vSups();
- else if(view==='pstock')a.innerHTML=vPackStock();
- else if(view==='deleted')a.innerHTML=vDeleted();
  else if(view==='stock')a.innerHTML=vStock();  else if(view==='stk')a.innerHTML=vStkSheet();  else if(view==='fg')a.innerHTML=vFG();
  else if(view==='stkmat')a.innerHTML=vStkMat(editId);
  else if(view==='sales')a.innerHTML=vSales();
@@ -3332,7 +3246,7 @@ function prodFilter(){
 function vProds(){
  const rate=indirectRate();
  const miss=S.forms.filter(f=>calc(f).incomplete).length;
- let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المنتجات والتكلفة</h2><div class="row" style="gap:6px"><button class="btn ghost sm" onclick="setView('deleted')">المحذوفات</button><button class="btn red sm" onclick="newForm()">+ منتج</button></div></div>
+ let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المنتجات والتكلفة</h2><button class="btn red sm" onclick="newForm()">+ منتج</button></div>
  <div class="sumline"><span>عدد المنتجات</span><b>${S.forms.length}</b></div>
  <div class="sumline"><span>تركيبتها ناقصة</span><b class="${miss?'miss':''}">${miss}</b></div>
  <div class="sumline"><span>خامات بسعر استرشادي (سوق)</span><b style="color:#8a5a00">${S.mats.filter(m=>m.marketUsed).length}</b></div>
@@ -3433,16 +3347,12 @@ function packsHTML(f,desk){
 /* ---------- محرر المنتج ---------- */
 function vEdit(){
  const f=frm(editId);if(!f)return vProds();
- let h=`<div class="card noprint"><div class="row" style="justify-content:space-between"><h2 style="margin:0">تعديل المنتج</h2><button class="btn red sm" onclick="setView('pcard','${f.id}')">طباعة بطاقة المنتج</button><button class="btn ghost sm" onclick="tombBlockForm('${f.id}')">امنع الرجوع</button><button class="btn ghost sm" onclick="setView('prods')">رجوع</button></div>
+ let h=`<div class="card noprint"><div class="row" style="justify-content:space-between"><h2 style="margin:0">تعديل المنتج</h2><button class="btn red sm" onclick="setView('pcard','${f.id}')">طباعة بطاقة المنتج</button><button class="btn ghost sm" onclick="setView('prods')">رجوع</button></div>
  <div style="margin-top:10px"><label>اسم المنتج</label><input value="${esc(f.name)}" oninput="fEdit('name',this.value)"></div>
  <div class="grid2" style="margin-top:10px"><div><label>كود المنتج (اختياري)</label><input value="${esc(f.code||'')}" placeholder="مثال: P-001" oninput="fEdit('code',this.value)"></div>
  <div><label>مصدر التركيبة</label><input value="${esc(f.src||'')}" placeholder="كارت تشغيل / ورق التركيبات" oninput="fEdit('src',this.value)"></div></div>
  <div class="grid2" style="margin-top:10px"><div><label>حجم الدفعة (كجم) — الكميات بتتحول لوحدها</label><input inputmode="decimal" value="${f.batchKg}" oninput="fEdit('batchKg',num(this.value),1)"></div>
- <div class="grid2" style="margin-top:10px"><div><label>نوع العبوة اللي بيستهلكها (من مخزون العبوات)</label><select onchange="fEdit('packItem',this.value)"><option value="">— مفيش —</option>${pkList().map(p=>`<option value="${p.id}"${f.packItem===p.id?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
- <div><label>&nbsp;</label><button class="btn ghost sm" onclick="setView('pstock')">فتح مخزون العبوات</button></div></div>
- <div><label>عمالة + كهرباء + مياه — ثابت على الدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div>
- <div class="grid2" style="margin-top:10px"><div><label>عمالة + كهرباء + مياه — متغير لكل كجم (ج)</label><input inputmode="decimal" value="${f.labourVar||0}" oninput="fEdit('labourVar',num(this.value),1)"></div>
- <div><label>إجمالي العمالة والكهرباء والمياه في الدفعة</label><div class="sumline" style="margin:0"><span>ثابت ${f2(labFixed(f))} + متغير ${f2(labVar(f))}×${f2(f.batchKg)}</span><b>${f2(labTotal(f))} ج</b></div></div></div>
+ <div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="${f.labour}" oninput="fEdit('labour',num(this.value),1)"></div></div>
  ${prodWarnBox(f)}${approveBar(f,'10px 0')}</div>
  <div class="card"><h2>تركيبة المنتج</h2><p class="note">كل خامة وكميتها في الدفعة (${f2(f.batchKg)} كجم). ${f.items.length?('عدد الخامات: '+f.items.length):'التركيبة لسه فاضية.'}</p><div class="remline" id="remLine"></div><div class="ihead"><span>الخامة</span><span>الكمية</span><span></span><span></span></div><div id="items">`;
  f.items.forEach((r,i)=>{const mm=mat(r.mid);
@@ -3540,7 +3450,7 @@ function refreshSum(){
  const rate=indirectRate();
  let h=`<div class="psec"><div class="psec-h">التكلفة</div>
  <div class="sumline"><span>خامات الدفعة</span><b>${f2(c.mats)} ج</b></div>
- <div class="sumline"><span>عمالة وكهرباء ومياه${labVar(f)>0?(' (ثابت '+f2(labFixed(f))+' + متغير '+f2(labVar(f))+'×'+f2(f.batchKg)+')'):''}</span><b>${f2(c.labour)} ج</b></div>
+ <div class="sumline"><span>عمالة وكهرباء ومياه</span><b>${f2(c.labour)} ج</b></div>
  <div class="sumline big"><span>تكلفة الدفعة (${f2(c.run)} كجم)</span><span>${f2(c.total)} ج</span></div>
  <div class="sumline"><span>تكلفة الكيلو (خامات وعمالة، بدون تعبئة)</span><b>${f2(c.perKg)} ج</b></div>
  <div class="sumline"><span>تكلفة اللتر (خامات + عمالة)</span><b>${f2(c.perL)} ج</b></div>
@@ -3654,7 +3564,7 @@ function matAvailCell(m){
 }
 function vMats(){
  const log=(S.priceLog||[]).slice(-5).reverse();
- let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها</h2><div class="row" style="gap:6px"><button class="btn dark sm" onclick="setView('stock')">المخزون</button><button class="btn dark sm" onclick="setView('pstock')">العبوات</button><button class="btn ghost sm" onclick="setView('stk')">ورقة الجرد</button><button class="btn red sm" onclick="addMat()">+ خامة</button></div></div>
+ let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">الخامات وأسعارها</h2><div class="row" style="gap:6px"><button class="btn dark sm" onclick="setView('stock')">المخزون</button><button class="btn ghost sm" onclick="setView('stk')">ورقة الجرد</button><button class="btn red sm" onclick="addMat()">+ خامة</button></div></div>
  <p class="note" style="color:#b00020;font-weight:800${stkLowCount()?"":""}">${stkLowCount()?"⚠ "+fnum(stkLowCount())+" خامات تحت الحد الأدنى في المخزون":""}</p>
  <p class="note">غيّر السعر هنا مرة واحدة وتتحدث كل المنتجات. «بالكيلو» = سعر الكجم، «باللتر» = سعر اللتر، «مبلغ ثابت» = تكلفة ثابتة للدفعة (لون، ملح).</p><div style="margin-top:8px">
  <div class="mat" style="font-size:11.5px;color:var(--gray);font-weight:800"><span>الاسم</span><span>السعر (ج)</span><span>الوحدة</span><span></span></div>`;
@@ -4077,7 +3987,6 @@ function vBatchCard(bid){
 }
 var PCARD_LINE=false;
 function pcardMode(m){PCARD_LINE=(m==='line');render()}
-
 /* ---------- v145: مشاركة بطاقة المنتج كـPDF على واتساب أو أي تطبيق ---------- */
 function _cardNode(fid){
  var el=document.querySelector('.fcard.prod');
@@ -4208,6 +4117,7 @@ function _dlPdf(bytes,name){
  setTimeout(function(){try{document.body.removeChild(a);URL.revokeObjectURL(url)}catch(e){}},1500);
 }
 
+
 function vProdCard(fid){
  var f=frm(fid);
  if(!f)return '<div class="card">المنتج مش موجود</div>';
@@ -4246,9 +4156,6 @@ function vProdCard(fid){
  });
  if(!rows.length&&f.pending)h+='<tr><td colspan="5" class="ref">'+esc(f.pending)+'</td></tr>';
  h+='</table>';
- h+='<div class="fcsec">عمالة وكهرباء ومياه</div>';
- h+='<table class="fct"><tr><th>ثابت على الدفعة (ج)</th><th>متغير لكل كجم (ج)</th><th>حجم الدفعة</th><th>الإجمالي في الدفعة (ج)</th></tr><tr>'
-  +'<td class="qty">'+f2(labFixed(f))+'</td><td class="qty">'+f2(labVar(f))+'</td><td class="ref">'+f2(num(f.batchKg))+' '+u+'</td><td class="qty">'+f2(labTotal(f))+'</td></tr></table>';
  h+='<div class="fcsec">خطوات التصنيع</div>';
  h+='<table class="fct"><tr><th style="width:34px">#</th><th>الخطوة</th><th style="width:150px">الحرارة / المدة</th></tr>';
  var steps=(f.proc||[]);
@@ -4380,7 +4287,7 @@ function vMore(){
  <div class="sumline"><span>الربح</span><b>سعر البيع − تكلفة اللتر النهائية</b></div>
  <p class="note">الخامات بأسعارها الحالية وقت الفتح. تغيير أي سعر بيسجل في «أثر تغيير الأسعار».</p></div>`;
 }
-function restore(){try{const d=JSON.parse($('#bk').value);if(!d.mats||!d.forms)throw 0;if(!confirm('سيتم استبدال كل البيانات الحالية. متأكد؟'))return;var _tk=JSON.parse(JSON.stringify(tomb(S)));S=d;tomb(S);tombMerge(S.deleted,_tk);migrate(S);save();setView('prods')}catch(e){alert('النص غير صالح')}}
+function restore(){try{const d=JSON.parse($('#bk').value);if(!d.mats||!d.forms)throw 0;if(!confirm('سيتم استبدال كل البيانات الحالية. متأكد؟'))return;S=d;migrate(S);save();setView('prods')}catch(e){alert('النص غير صالح')}}
 function resetAll(){if(confirm('مسح كل البيانات والرجوع للبيانات الأولى؟')){S=seed();save();setView('prods')}}
 
 /* ================= عروض الموردين + المشتريات + مصدر السعر ================= */
@@ -4991,188 +4898,6 @@ function stkPastePanel(){
  return h;
 }
 
-
-/* ---------- v143: مخزون العبوات والفوارغ (جيركن/غطاء/بخاخة/طبة/بمب) ---------- */
-function pkList(){S.packItems=S.packItems||[];return S.packItems}
-function pkById(id){return pkList().filter(function(p){return p.id===id})[0]||null}
-function pkRec(id){S.pkStock=S.pkStock||{};if(!S.pkStock[id])S.pkStock[id]={open:null,openDate:'',min:null};return S.pkStock[id]}
-function pkKey(t){return String(t==null?'':t).replace(/[\s\u0640\-_]+/g,'').replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632)}).toLowerCase()}
-function pkFind(raw){
- var q=pkKey(raw);if(!q)return null;
- var hit=pkList().filter(function(p){return pkKey(p.name)===q})[0];
- if(hit)return hit;
- var c=pkList().filter(function(p){var k=pkKey(p.name);return k&&(k.indexOf(q)>=0||q.indexOf(k)>=0)});
- return c.length===1?c[0]:null;
-}
-function pkAdd(name,qty,date){
- var p={id:'pk_'+uid(),name:String(name||'').trim()||'صنف عبوة',cost:null,note:''};
- pkList().push(p);
- if(qty!=null&&qty!==''&&isNum(qty)){var r=pkRec(p.id);r.open=num(qty);r.openDate=date||new Date().toISOString().slice(0,10)}
- return p;
-}
-function pkDel(id){
- var used=(S.forms||[]).filter(function(f){return f.packItem===id});
- if(used.length&&!confirm('الصنف مستخدم في: '+used.map(function(f){return f.name}).join('، ')+'. متأكد من الحذف؟'))return;
- if(!used.length&&!confirm('حذف صنف العبوة؟'))return;
- S.packItems=pkList().filter(function(p){return p.id!==id});
- (S.forms||[]).forEach(function(f){if(f.packItem===id)f.packItem=''});
- save();render();
-}
-function pkSet(id,k,v){
- var r=pkRec(id);
- if(k==='open')r.open=(v===''||v==null?null:num(v));
- else if(k==='min')r.min=(v===''||v==null?null:num(v));
- else if(k==='openDate')r.openDate=v||'';
- else {var p=pkById(id);if(!p)return;if(k==='cost')p.cost=(v===''||v==null?null:num(v));else p[k]=v}
- save();render();
-}
-function pkMoves(id){
- var st=pkRec(id),od=st.openDate||'',out=[];
- if(st.open!=null&&st.open!==''&&isNum(st.open))out.push({date:od,type:'open',qty:num(st.open),label:'جرد افتتاحي'});
- (S.packBuys||[]).forEach(function(x){
-  if(x.pid!==id)return;if(od&&x.date&&x.date<od)return;
-  out.push({date:x.date||'',type:'buy',qty:num(x.qty),label:'شراء'+(x.supplier?' — '+x.supplier:'')});
- });
- (S.batches||[]).forEach(function(b){
-  if(od&&b.date&&b.date<od)return;
-  if(b.isNew&&!(bStatus(b)==='قيد التنفيذ'||bStatus(b)==='تم'))return;
-  var f=b.fid?frm(b.fid):null;
-  if(!f||f.packItem!==id)return;
-  var c=(b.q&&b.q.pack)?num(b.q.pack.count):0;
-  if(c)out.push({date:b.date||'',type:'use',qty:-c,label:'تعبئة '+b.no});
- });
- (S.packAdj||[]).forEach(function(x){
-  if(x.pid!==id)return;
-  out.push({date:x.date||'',type:'adj',qty:num(x.qty),label:x.note||'تسوية'});
- });
- out.sort(function(a,b){return (a.date<b.date)?-1:(a.date>b.date?1:0)});
- return out;
-}
-function pkBal(id){
- var st=pkRec(id),mv=pkMoves(id);
- var has=(st.open!=null&&st.open!==''&&isNum(st.open));
- var bal=has?num(st.open):null;
- if(has)mv.forEach(function(x){if(x.type!=='open')bal+=x.qty});
- var last=null;for(var i=mv.length-1;i>=0;i--){if(mv[i].type!=='open'){last=mv[i];break}}
- var min=(st.min==null||st.min==='')?null:num(st.min);
- return {has:has,balance:bal,moves:mv,last:last,min:min,low:(bal!=null&&min!=null&&bal<min)};
-}
-function pkRows(){
- return pkList().map(function(p){
-  var b=pkBal(p.id);
-  return {p:p,b:b,val:(b.balance!=null&&p.cost!=null)?b.balance*num(p.cost):null};
- });
-}
-function pkQuickBuy(id){
- var p=pkById(id);if(!p)return;
- var q=prompt('عدد «'+p.name+'» اللي دخل المخزن (قطعة)',1);if(q===null)return;
- var c=prompt('سعر القطعة (ج) — سيبه فاضي لو مش معروف',(p.cost==null?'':p.cost));
- var d=prompt('التاريخ (سنة-شهر-يوم)',new Date().toISOString().slice(0,10));if(d===null)return;
- S.packBuys=S.packBuys||[];
- S.packBuys.push({id:'pb_'+uid(),pid:id,date:d||'',qty:num(q),cost:(c===''||c==null?null:num(c))});
- if(p.cost==null&&c!==''&&c!=null)p.cost=num(c);
- save();render();
-}
-function pkAdjust(id){
- var p=pkById(id);if(!p)return;
- var q=prompt('تسوية مخزون «'+p.name+'» (+ زيادة / − نقص) بالقطعة',0);if(q===null)return;
- var n=prompt('السبب','تسوية جرد')||'تسوية';
- S.packAdj=S.packAdj||[];
- S.packAdj.push({id:'pa_'+uid(),pid:id,date:new Date().toISOString().slice(0,10),qty:num(q),note:n});
- save();render();
-}
-/* ---- لصق جرد العبوات ---- */
-function pkParsePaste(){
- var lines=String(pkPasteRaw||'').split(/\r?\n/),out=[],seen={},seenNew={};
- lines.forEach(function(line){
-  var sp=stkSplit(line);if(!sp)return;
-  var q=stkNum(sp.qty);
-  var m=pkFind(sp.name);
-  var nk=pkKey(sp.name);
-  var it={raw:String(line).trim(),name:String(sp.name).trim(),qty:q,p:m};
-  if(!nk||/^[=\-:.\s]+$/.test(it.name))it.status='badqty';
-  else if(q==null)it.status='badqty';
-  else if(m&&seen[m.id]){it.status='dup';it.dupOf=seen[m.id]}
-  else if(!m&&seenNew[nk]){it.status='dup';it.dupOf=seenNew[nk]}
-  else if(m){it.status='ok';seen[m.id]=it.raw}
-  else {it.status='none';seenNew[nk]=it.raw}
-  out.push(it);
- });
- pkParsed=out;render();
-}
-function pkPasteStats(){var s={ok:0,none:0,dup:0,badqty:0};(pkParsed||[]).forEach(function(x){s[x.status]=(s[x.status]||0)+1});return s}
-function pkApplyPaste(){
- if(!pkParsed||!pkParsed.length){alert('اضغط «راجع السطور» الأول');return}
- var d=pkPasteDate||new Date().toISOString().slice(0,10),added=0,ok=0;
- pkParsed.forEach(function(x){
-  if(x.status==='none'){
-   if(!pkPasteAdd)return;
-   pkAdd(x.name,x.qty,d);added++;
-   return;
-  }
-  if(x.status!=='ok')return;
-  var r=pkRec(x.p.id);r.open=x.qty;r.openDate=d;ok++;
- });
- save();pkParsed=null;pkPasteOpen=false;
- alert('اتسجل جرد '+fnum(ok)+' صنف بتاريخ '+d+(added?' + '+fnum(added)+' صنف جديد':''));
- render();
-}
-function pkPastePanel(){
- if(!pkPasteOpen)return '';
- var st=pkPasteStats();
- var h='<div class="card" style="border:2px solid #ed1c24"><div class="row" style="justify-content:space-between"><h2 style="margin:0">لصق جرد العبوات</h2><button class="btn ghost sm" onclick="pkPasteOpen=false;render()">إغلاق</button></div>'
-  +'<p class="note">سطر لكل صنف بالشكل: <b>اسم العبوة = عدد القطع</b>. أرقام عربي وعادي الاتنين مقبولين.</p>'
-  +'<textarea id="pkPasteBox" style="width:100%;min-height:150px;font-size:14px" placeholder="جيركن 10 لتر = 24&#10;غطاء جيركن = 120" oninput="pkPasteRaw=this.value">'+esc(pkPasteRaw||'')+'</textarea>'
-  +'<div class="grid2" style="margin-top:8px"><div><label>تاريخ الجرد</label><input type="date" value="'+esc(pkPasteDate||'')+'" onchange="pkPasteDate=this.value"></div>'
-  +'<div><label>&nbsp;</label><label class="chk"><input type="checkbox" '+(pkPasteAdd?'checked':'')+' onchange="pkPasteAdd=this.checked">أنشئ صنف جديد لو الاسم مش موجود</label></div></div>'
-  +'<div class="row" style="gap:8px;margin-top:10px"><button class="btn dark" onclick="pkParsePaste()">راجع السطور</button>'
-  +(pkParsed&&st.ok?'<button class="btn red" onclick="pkApplyPaste()">طبّق على الجرد ('+fnum(st.ok)+')</button>':'')+'</div>';
- if(pkParsed){
-  h+='<div class="sumline"><span>جاهز للتسجيل</span><b>'+(st.ok||0)+'</b></div>'
-   +'<div class="sumline"><span>هيتعمل صنف جديد</span><b class="'+(st.none?'miss':'')+'">'+(st.none||0)+'</b></div>'
-   +'<div class="sumline"><span>مكرر / رقم مش واضح</span><b>'+(st.dup||0)+' / '+(st.badqty||0)+'</b></div>';
-  h+='<table class="dt" style="margin-top:8px"><thead><tr><th>السطر</th><th>الصنف في التطبيق</th><th style="width:90px">العدد</th><th style="width:120px">الحالة</th></tr></thead><tbody>';
-  pkParsed.forEach(function(x){
-   var t=x.status==='ok'?'<span style="color:#0a7a34;font-weight:800">تمام</span>'
-    :x.status==='none'?'<span style="color:#b26a00;font-weight:800">جديد</span>'
-    :x.status==='dup'?'<span class="miss">مكرر</span>':'<span class="miss">الرقم مش واضح</span>';
-   h+='<tr><td>'+esc(x.raw)+'</td><td>'+(x.p?esc(x.p.name):'—')+'</td><td style="text-align:center;font-weight:800">'+(x.qty==null?MT:f2(x.qty))+'</td><td>'+t+'</td></tr>';
-  });
-  h+='</tbody></table>';
- }
- return h+'</div>';
-}
-function vPackStock(){
- var rows=pkRows();
- var low=rows.filter(function(r){return r.b.low}).length;
- var noOpen=rows.filter(function(r){return !r.b.has}).length;
- var val=0,valMiss=0;
- rows.forEach(function(r){if(r.val==null)valMiss++;else val+=r.val});
- var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">مخزون العبوات ('+rows.length+')</h2>'
-  +'<div class="row" style="gap:6px"><button class="btn dark sm" onclick="pkPasteOpen=true;pkParsed=null;render()">لصق جرد</button><button class="btn red sm" onclick="pkAdd();save();render()">+ صنف</button><button class="btn ghost sm" onclick="setView(\'mats\')">رجوع</button></div></div>'
-  +pkPastePanel()
-  +'<p class="note">الرصيد = الجرد الافتتاحي + المشتريات ± التسويات − الاستهلاك من تعبئة الباتشات (عدد العبوات المسجل في كارت التشغيل لكل منتج مربوط بنوع عبوة).</p>'
-  +'<div class="sumline"><span>أصناف تحت الحد الأدنى</span><b class="'+(low?'miss':'')+'">'+fnum(low)+'</b></div>'
-  +'<div class="sumline"><span>أصناف من غير جرد افتتاحي</span><b class="'+(noOpen?'miss':'')+'">'+fnum(noOpen)+' من '+rows.length+'</b></div>'
-  +'<div class="sumline"><span>قيمة المخزون</span><b>'+f2(val)+' ج'+(valMiss?' • بدون سعر: '+fnum(valMiss):'')+'</b></div>';
- if(!rows.length){h+='<p class="note">مفيش أصناف عبوات لسه — اضغط «لصق جرد» وحط الأصناف مرة واحدة.</p></div>';return h}
- h+='<div class="tw" style="margin-top:8px"><table class="dt"><thead><tr><th>الصنف</th><th style="width:90px">الرصيد</th><th style="width:90px">حد أدنى</th><th style="width:90px">تكلفة القطعة</th><th style="width:100px">قيمة المخزون</th><th style="width:130px">آخر حركة</th><th style="width:120px"></th></tr></thead><tbody>';
- rows.forEach(function(r){
-  var p=r.p,b=r.b;
-  var bal=b.has?f2(b.balance):'<span class="miss">ناقص</span>';
-  h+='<tr'+(b.low?' style="background:#fff5f5"':'')+'><td>'+esc(p.name)+(b.low?' <span class="miss" style="font-size:11px">تحت الحد</span>':'')+'</td>'
-   +'<td style="text-align:center;font-weight:800">'+bal+'</td>'
-   +'<td><input inputmode="decimal" style="width:70px" value="'+(b.min==null?'':b.min)+'" oninput="pkSet(\''+p.id+'\',\'min\',this.value)"></td>'
-   +'<td><input inputmode="decimal" style="width:70px" value="'+(p.cost==null?'':p.cost)+'" oninput="pkSet(\''+p.id+'\',\'cost\',this.value)"></td>'
-   +'<td style="text-align:center">'+(r.val==null?'—':f2(r.val)+' ج')+'</td>'
-   +'<td style="font-size:11px">'+(b.last?esc(b.last.label)+'<br>'+esc(b.last.date):'—')+'</td>'
-   +'<td><button class="lnk" onclick="pkQuickBuy(\''+p.id+'\')">شراء</button> <button class="lnk" onclick="pkAdjust(\''+p.id+'\')">تسوية</button> <button class="lnk" onclick="pkDel(\''+p.id+'\')">حذف</button></td></tr>';
- });
- h+='</tbody></table></div></div>';
- return h;
-}
-var pkPasteOpen=false,pkPasteRaw='',pkPasteDate='',pkPasteAdd=true,pkParsed=null;
-
 function vStock(){
  var rows=stkRows();
  var openMissing=rows.filter(function(r){return r.b.balance==null}).length;
@@ -5180,7 +4905,7 @@ function vStock(){
  var valSum=0,valMissing=0;
  rows.forEach(function(r){if(r.v==null)valMissing++;else valSum+=r.v});
  var h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">مخزون الخامات ('+rows.length+')</h2>'
-  +'<div class="row" style="gap:6px"><button class="btn red sm" onclick="setView(\'stk\')">طباعة ورقة الجرد</button><button class="btn dark sm" onclick="pasteOpen=true;pasteParsed=null;render()">لصق جرد</button><button class="btn dark sm" onclick="setView(\'pstock\')">مخزون العبوات</button><button class="btn dark sm" onclick="setView(\'fg\')">المنتج التام</button><button class="btn ghost sm" onclick="setView(\'mats\')">الخامات</button></div></div>'+stkPastePanel()
+  +'<div class="row" style="gap:6px"><button class="btn red sm" onclick="setView(\'stk\')">طباعة ورقة الجرد</button><button class="btn dark sm" onclick="pasteOpen=true;pasteParsed=null;render()">لصق جرد</button><button class="btn dark sm" onclick="setView(\'fg\')">المنتج التام</button><button class="btn ghost sm" onclick="setView(\'mats\')">الخامات</button></div></div>'+stkPastePanel()
   +'<p class="note">الرصيد = الجرد الافتتاحي + المشتريات − الاستهلاك من كارت التشغيل ± التسويات. الحركات اللي قبل تاريخ الجرد مش بتتحسب.</p>'
   +'<div class="sumline"><span>عليها جرد افتتاحي</span><b>'+(rows.length-openMissing)+' من '+rows.length+'</b></div>'
   +'<div class="sumline"><span>قيمة المخزون (بآخر سعر شراء)</span><b>'+f2(valSum)+' ج'+(valMissing?' • '+fnum(valMissing)+' خامة بدون تقييم':'')+'</b></div>'
@@ -6020,7 +5745,6 @@ function vHome(){
   +'<button class="btn red" onclick="setView(\'items\')">افتح</button></div></div>';
  h+='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">الرئيسية</h2><span class="dim" style="font-size:12px">'+mLabel(m)+'</span></div>'
   +'<p class="note">نظرة سريعة على الشغل: مبيعات الشهر، الخزنة، المخزون، واللي محتاج تصرف.</p>'
-  +'<p class="note" style="font-size:11px;color:#8a8a8a">البيانات على الجهاز ده بس — الحذف أو التعديل هنا مش بيوصل لجهاز تاني.</p>'
   +'<div class="kpis">'
   +'<div class="kpi"><small>منتجات</small><b>'+fnum(S.forms.length)+'</b></div>'
   +'<div class="kpi"><small>فواتير الشهر</small><b>'+fnum(mInv.length)+'</b></div>'
@@ -6273,8 +5997,7 @@ function applyImportText(txt,srcName){
  var before=counts(S),fileC=counts(d);
  if(!confirm('هيتم استبدال بيانات الجهاز ده ببيانات الملف.\n\nالموجود دلوقتي: '+summ(before)+'\n\nالملف: '+summ(fileC)+'\n\nمتأكد؟'))return;
  S_prev=JSON.stringify(S);
- var _tombKeep=JSON.parse(JSON.stringify(tomb(S)));
- d.skipPurge105=true; S=d; tomb(S); tombMerge(S.deleted,_tombKeep); migrate(S);save();
+ d.skipPurge105=true; S=d;tombReconcile(S);migrate(S);save();
  var back=null;try{back=JSON.parse(localStorage.getItem(KEY))}catch(e){}
  var after=back?counts(back):null;
  var same=false;try{same=!!back&&JSON.stringify(back)===JSON.stringify(S)}catch(e){}
@@ -6300,7 +6023,7 @@ function importReport(){
 function dProds(){
  const rate=indirectRate();
  const miss=S.forms.filter(function(f){return calc(f).incomplete}).length;
- let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المنتجات والتكلفة</h2><div class="row" style="gap:8px"><button class="btn ghost" onclick="setView(\'deleted\')">المحذوفات</button><button class="btn red" onclick="newForm()">+ منتج</button></div></div>'
+ let h='<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">المنتجات والتكلفة</h2><button class="btn red" onclick="newForm()">+ منتج</button></div>'
   +'<div class="kpis">'+kpi('عدد المنتجات',S.forms.length)+kpi('تركيبتها ناقصة',miss,miss>0)+kpi('خامات بسعر سوق',S.mats.filter(function(m){return m.marketUsed}).length)+kpi('معدل غير المباشرة',rate?f2(rate.rate)+' ج/لتر':MT,!rate)+'</div>'
   +'<div class="row" style="margin-top:12px"><input class="dsearch" id="qp" placeholder="بحث باسم المنتج أو الكود" oninput="dFilter(this,\'qpT\');prodFilter()"></div>'
   +'<div class="row" style="margin-top:10px;gap:8px">'
@@ -6344,10 +6067,7 @@ function dEdit(){
   +'<div><label>اسم المنتج</label><input value="'+esc(f.name)+'" oninput="fEdit(\'name\',this.value)"></div>'
   +'<div><label>الكود</label><input value="'+esc(f.code||'')+'" placeholder="P-001" oninput="fEdit(\'code\',this.value)"></div>'
   +'<div><label>حجم الدفعة (كجم) — الكميات بتتحول لوحدها</label><input inputmode="decimal" value="'+f.batchKg+'" oninput="fEdit(\'batchKg\',num(this.value),1)"></div>'
-  +'<div><label>نوع العبوة اللي بيستهلكها</label><select onchange="fEdit(\'packItem\',this.value)"><option value="">— مفيش —</option>'+pkList().map(function(p){return '<option value="'+p.id+'"'+(f.packItem===p.id?' selected':'')+'>'+esc(p.name)+'</option>'}).join('')+'</select></div>'
-  +'<div><label>عمالة + كهرباء + مياه — ثابت على الدفعة (ج)</label><input inputmode="decimal" value="'+f.labour+'" oninput="fEdit(\'labour\',num(this.value),1)"></div>'
-  +'<div><label>متغير لكل كجم (ج)</label><input inputmode="decimal" value="'+(f.labourVar||0)+'" oninput="fEdit(\'labourVar\',num(this.value),1)"></div>'
-  +'<div><label>إجمالي العمالة في الدفعة (ثابت + متغير × الكمية)</label><div style="font-weight:800;padding:6px 0">'+f2(labTotal(f))+' ج</div></div>'
+  +'<div><label>عمالة + كهرباء + مياه للدفعة (ج)</label><input inputmode="decimal" value="'+f.labour+'" oninput="fEdit(\'labour\',num(this.value),1)"></div>'
   +'<div><label>مصدر التركيبة</label><input value="'+esc(f.src||'')+'" oninput="fEdit(\'src\',this.value)"></div>'
   +'<div><label>الكثافة (كجم/لتر)</label><input inputmode="decimal" value="'+f.density+'" oninput="fEdit(\'density\',num(this.value),1)"></div></div></div>';
  h+=prodWarnBox(f);
@@ -6549,7 +6269,7 @@ function dMore(){
 
 
 /* ---------- تواريخ بصيغة يوم/شهر/سنة (مش معتمدة على لغة المتصفح) ---------- */
-var APP_V=144;
+var APP_V=141;
 function dShim(){
  try{
   var list=document.querySelectorAll('input[type="date"]:not([data-dw])');
